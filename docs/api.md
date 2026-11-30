@@ -1,86 +1,270 @@
-# Yuzuy HTTP API Contract
+# API contract
 
-> **Contract-first rule:** Every endpoint, status code, or field change lands here (with a changelog entry) before changing `Yuzuy.Api` or `mobile/`.
+The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mobile/`). It changes **before** the API or the app do, and each side uses only what it describes ([AGENTS.md](../AGENTS.md)).
+
+> **Status: Phase 1.1 (Auth, Devices & Teams) defined.** The table below shows which endpoints the API implements. Until an endpoint is implemented, the app develops against `DEMO=true` fake repositories shaped like the examples below. Every change goes in the [changelog](#changelog).
+
+| Endpoint | Purpose | Implemented |
+|---|---|---|
+| `GET /health` | Unauthenticated liveness/readiness check | Yes |
+| `GET /api/me` | Signed-in user profile, teams, and pending invitations | No |
+| `PATCH /api/me` | Update caller's time zone and quiet hours | No |
+| `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | No |
+| `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | No |
+| `POST /api/teams` | Create a team (caller becomes `admin`) | No |
+| `GET /api/teams/{teamId}` | Get a team and its members | No |
+| `PATCH /api/teams/{teamId}` | Rename a team (`admin`) | No |
+| `PATCH /api/teams/{teamId}/members/{userId}` | Change a member's role (`admin`) | No |
+| `DELETE /api/teams/{teamId}/members/{userId}` | Remove a member (`admin`) or leave the team (yourself) | No |
+| `GET /api/teams/{teamId}/invitations` | List open invitations of a team (`admin`) | No |
+| `POST /api/teams/{teamId}/invitations` | Invite someone by email (`admin`, 7-day expiry) | No |
+| `DELETE /api/teams/{teamId}/invitations/{invitationId}` | Cancel an open invitation (`admin`) | No |
+| `POST /api/invitations/{invitationId}/accept` | Accept an invitation sent to the caller's verified email | No |
+| `POST /api/invitations/{invitationId}/decline` | Decline an invitation | No |
+
+---
 
 ## Conventions
 
-- **Base URL:** `https://api.getyuzuy.com` (local Android emulator: `http://10.0.2.2:5080`)
-- **Authentication:** `Authorization: Bearer <access_token>` (Microsoft Entra External ID v2 JWT with scope `access_as_user`) on all endpoints except `GET /health`.
-  - In `Development` when `Entra` config is absent, the API accepts `X-Dev-User-Id`, `X-Dev-User-Email`, and `X-Dev-User-Name`.
-- **Multi-tenancy:** all team-scoped endpoints live under `/api/teams/{teamId}/...`. Non-members **always** receive `404 Not Found` (never `403`).
-- **Timestamps:** ISO-8601 UTC (`2026-11-30T16:00:00Z`).
-- **Errors:** RFC 7807 `application/problem+json`.
+- **Base URL:** production `https://api.getyuzuy.com`; local `http://localhost:5080` (`http://10.0.2.2:5080` from the Android emulator). All API paths start with `/api` (except `/health` and `/alive`).
+- **JSON:** `camelCase`. Fields marked *nullable* may be `null`; all other fields are always present. Unknown fields must be ignored by the app so adding a field is never a breaking change.
+- **IDs:** UUIDs as strings (`userId`, `teamId`, `invitationId`, `installationId`). Treat as opaque strings.
+- **Timestamps:** UTC ISO-8601 (`"2026-11-30T16:00:00Z"`). Local wall times (quiet hours) use `"HH:mm"` (`"23:00"`, `"07:30"`) interpreted in the user's IANA `timeZone` (e.g. `"Europe/Madrid"`).
+- **PATCH:** sends only the fields that change. To clear a nullable field, send `null` explicitly.
+- **Auth** ([ADR 0001](adr/0001-authentication-with-entra-external-id.md)):
+  - Every request except `/health` and `/alive` requires `Authorization: Bearer <token>` issued by Microsoft Entra External ID (`yuzuy` tenant) with scope `access_as_user`. Missing or invalid tokens return `401 Unauthorized`.
+  - In `Development` when `Entra` configuration is absent, the API accepts `X-Dev-User-Id` (UUID or opaque ID), `X-Dev-User-Email`, and `X-Dev-User-Name` to simulate multiple users locally.
+- **Teams** ([ADR 0002](adr/0002-teams-are-the-tenants.md)):
+  - Any `/api/teams/{teamId}/...` endpoint returns `404 Not Found` if the team does not exist **or the caller is not a member** (never `403`, to prevent ID probing).
+  - Endpoints marked *admin* return `403 Forbidden` to a team member whose role is `member`.
+- **Errors:** RFC 9457 `ProblemDetails` (`Content-Type: application/problem+json`):
+  ```json
+  {
+    "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+    "title": "Not Found",
+    "status": 404,
+    "detail": "Team 0c9a... was not found."
+  }
+  ```
+  - Validation errors (`400`) include an `errors` map (`field -> string[]`).
+  - Business rule errors (`409 Conflict`) include a user-facing `detail` **in Spanish** ready to display in the mobile UI.
 
 ---
 
 ## Health
 
 ### `GET /health`
-Unauthenticated liveness/readiness check.
+Unauthenticated liveness/readiness probe.
 
-- **200 OK:** `{"status":"Healthy"}`
+- `200 OK`: `Healthy`
 
 ---
 
-## Identity & Invitations
+## Me & Devices
 
 ### `GET /api/me`
-Upserts the authenticated user by Entra `oid`, returns profile, teams, and pending email-verified invitations.
+Creates the user on first call (keyed by Entra `oid`) and refreshes `displayName` and `email` from the token on every call.
 
-- **200 OK:**
+`200 OK`
 ```json
 {
-  "id": "usr_01...",
-  "email": "dev@getyuzuy.com",
+  "userId": "6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c",
   "displayName": "Ada Lovelace",
+  "email": "ada@getyuzuy.com",
   "timeZone": "Europe/Madrid",
+  "quietHoursStart": "23:00",
+  "quietHoursEnd": "07:30",
   "teams": [
     {
-      "id": "team_01...",
+      "teamId": "0c9a7e52-3b1f-4d6a-8e2c-1f2a3b4c5d6e",
       "name": "Core API",
-      "role": "Admin"
+      "role": "admin",
+      "memberCount": 3
     }
   ],
-  "pendingInvitations": [
+  "invitations": [
     {
-      "id": "inv_01...",
-      "teamId": "team_02...",
-      "teamName": "Staging",
-      "expiresAtUtc": "2026-12-07T16:00:00Z"
+      "invitationId": "9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b",
+      "team": {
+        "teamId": "1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
+        "name": "Staging"
+      },
+      "invitedBy": "Grace",
+      "expiresAt": "2026-12-07T16:00:00Z"
     }
   ]
 }
 ```
 
-### `PUT /api/me/devices`
-Registers or refreshes an FCM push token for the current user's device.
+- `displayName`, `email`, `quietHoursStart`, `quietHoursEnd`: *nullable*.
+- `timeZone`: IANA time zone string (defaults to `"UTC"`).
+- `role`: `"admin"` or `"member"`.
+- `teams`: ordered alphabetically by `name`.
+- `invitations`: open (unexpired) invitations matching the caller's verified email (case-insensitive), newest first, excluding teams the caller already belongs to. `invitedBy` is *nullable* (app falls back to `"Alguien"`).
+
+### `PATCH /api/me`
+Updates personal notification preferences (`timeZone`, `quietHoursStart`, `quietHoursEnd`).
+
+Request:
+```json
+{
+  "timeZone": "Europe/Madrid",
+  "quietHoursStart": "23:00",
+  "quietHoursEnd": "07:00"
+}
+```
+- `timeZone` must be a valid IANA time zone ID.
+- `quietHoursStart` and `quietHoursEnd` must either both be `"HH:mm"` or both be `null` (disables quiet hours).
+- `200 OK`: returns the updated user profile (same shape as `GET /api/me`).
+- `400 Bad Request`: invalid time zone or quiet hours format.
+
+### `PUT /api/me/devices/{installationId}`
+Registers or rotates the FCM push token for this app installation (`installationId` is a client-generated UUID). If another user previously registered the same `installationId`, ownership moves to the caller.
+
+Request:
+```json
+{
+  "platform": "android",
+  "pushToken": "fcm-registration-token"
+}
+```
+- `platform`: `"android"` or `"ios"`.
+- `204 No Content`.
+- `400 Bad Request`: invalid platform or empty `pushToken`.
+
+### `DELETE /api/me/devices/{installationId}`
+Unregisters a device on sign out.
+
+- `204 No Content` (idempotent; also `204` if not found or owned by another user).
 
 ---
 
-## Teams (Phase 1)
+## Teams, Members & Invitations
 
-- `POST /api/teams` — create a team (caller becomes `Admin`)
-- `PATCH /api/teams/{teamId}` — rename team (`Admin`)
-- `GET /api/teams/{teamId}/members` — list members and roles
-- `POST /api/teams/{teamId}/invitations` — invite by email (`Admin`, 7-day expiry)
-- `POST /api/invitations/{invitationId}/accept` — accept pending invitation for caller's verified email
-- `POST /api/invitations/{invitationId}/decline` — decline pending invitation
-- `DELETE /api/teams/{teamId}/members/{userId}` — remove member or leave team
+### `POST /api/teams`
+Creates a new team and adds the caller as its first `admin`.
+
+Request:
+```json
+{
+  "name": "Core API"
+}
+```
+- `name`: required, trimmed, 1–80 characters.
+- `201 Created` (`Location: /api/teams/{teamId}`):
+```json
+{
+  "teamId": "0c9a7e52-3b1f-4d6a-8e2c-1f2a3b4c5d6e",
+  "name": "Core API",
+  "createdAt": "2026-11-30T16:00:00Z",
+  "members": [
+    {
+      "userId": "6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c",
+      "displayName": "Ada Lovelace",
+      "email": "ada@getyuzuy.com",
+      "role": "admin",
+      "joinedAt": "2026-11-30T16:00:00Z"
+    }
+  ]
+}
+```
+
+### `GET /api/teams/{teamId}`
+Returns the team details and its members (ordered by `role` desc, then `displayName` / `email`).
+
+- `200 OK`: same shape as `POST /api/teams`.
+- `404 Not Found`: team does not exist or caller is not a member.
+
+### `PATCH /api/teams/{teamId}` (*admin*)
+Renames the team.
+
+Request:
+```json
+{
+  "name": "Platform API"
+}
+```
+- `200 OK`: updated team details.
+- `403 Forbidden`: caller is a `member`.
+- `404 Not Found`: team does not exist or caller is not a member.
+
+### `PATCH /api/teams/{teamId}/members/{userId}` (*admin*)
+Changes a member's role (`"admin"` or `"member"`).
+
+Request:
+```json
+{
+  "role": "admin"
+}
+```
+- `204 No Content`.
+- `409 Conflict`: cannot demote the last remaining admin of the team (`detail`: `"El equipo debe tener al menos un administrador."`).
+- `403 Forbidden` / `404 Not Found`.
+
+### `DELETE /api/teams/{teamId}/members/{userId}`
+Removes a member (`admin` can remove anyone; a `member` can only remove themselves to leave).
+- If the last remaining member leaves, the team and its resources are deleted.
+- If other members remain and the target is the sole `admin`, returns `409 Conflict` (`detail`: `"Asigna otro administrador antes de salir del equipo."`).
+- `204 No Content`.
+
+### `GET /api/teams/{teamId}/invitations` (*admin*)
+Lists open (unexpired) invitations for the team, newest first.
+
+`200 OK`
+```json
+{
+  "invitations": [
+    {
+      "invitationId": "9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b",
+      "email": "dev@getyuzuy.com",
+      "invitedBy": "Ada Lovelace",
+      "createdAt": "2026-11-30T16:00:00Z",
+      "expiresAt": "2026-12-07T16:00:00Z"
+    }
+  ]
+}
+```
+
+### `POST /api/teams/{teamId}/invitations` (*admin*)
+Creates an email-verified invitation (normalized to trimmed lowercase, 7-day expiry).
+
+Request:
+```json
+{
+  "email": "dev@getyuzuy.com"
+}
+```
+- `201 Created`: returns the created invitation object.
+- `409 Conflict`: user with that email is already a member (`"Esa persona ya forma parte del equipo."`) or an open invitation already exists (`"Ya existe una invitación pendiente para ese correo."`).
+
+### `DELETE /api/teams/{teamId}/invitations/{invitationId}` (*admin*)
+Cancels an open invitation.
+
+- `204 No Content`.
+- `404 Not Found`.
+
+### `POST /api/invitations/{invitationId}/accept`
+Accepts an open invitation whose `email` matches the caller's verified email, adding them as `member`.
+
+- `200 OK`: returns the joined team (`GET /api/teams/{teamId}` shape).
+- `404 Not Found`: invitation does not exist, belongs to another email, or is expired.
+
+### `POST /api/invitations/{invitationId}/decline`
+Declines and deletes an open invitation matching the caller's verified email.
+
+- `204 No Content`.
+- `404 Not Found`: invitation does not exist, belongs to another email, or is expired.
 
 ---
 
-## Projects, Monitors & Incidents (Phase 1)
+## Upcoming Phases (routes reserved)
 
-- `GET /api/teams/{teamId}/projects` / `POST /api/teams/{teamId}/projects`
-- `GET /api/teams/{teamId}/monitors` / `POST /api/teams/{teamId}/monitors`
-- `GET /api/teams/{teamId}/monitors/{monitorId}` / `PATCH` / `DELETE`
-- `POST /api/teams/{teamId}/monitors/{monitorId}/check-now` — trigger an immediate cloud check
-- `GET /api/teams/{teamId}/monitors/{monitorId}/checks` — recent check results with DNS/TCP/TLS/TTFB timings
-- `GET /api/teams/{teamId}/incidents` / `GET /api/teams/{teamId}/incidents/{incidentId}`
-- `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge`
+- **Phase 1.2 (Projects, Monitors & Assertions):** `/api/teams/{teamId}/projects`, `/api/teams/{teamId}/monitors`, `POST /api/teams/{teamId}/monitors/{monitorId}/check-now`, `GET /api/teams/{teamId}/monitors/{monitorId}/checks`.
+- **Phase 1.3 (Incidents):** `/api/teams/{teamId}/incidents`, `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge`.
 
 ---
 
 ## Changelog
 
-- **2026-11-30:** Initial Phase 0 baseline contract (`GET /health`, `GET /api/me`, and Phase 1 route map).
+- **2026-11-30:** Defined full Phase 1.1 contract for Auth, `GET/PATCH /api/me`, FCM device registration (`PUT/DELETE /api/me/devices/{installationId}`), Teams, Members, and email-verified Invitations.
+- **2026-11-30:** Initial Phase 0 baseline contract (`GET /health`).
