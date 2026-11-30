@@ -1,0 +1,122 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:yuzuy/app/app.dart';
+import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/models/monitor_status.dart';
+import 'package:yuzuy/core/providers.dart';
+import 'package:yuzuy/features/monitors/data/fake_monitors_repository.dart';
+import 'package:yuzuy/features/monitors/data/monitor_models.dart';
+import 'package:yuzuy/features/monitors/data/projects_repository.dart';
+import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/features/teams/data/fake_teams_repository.dart';
+import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
+
+final testNow = DateTime.utc(2026, 11, 30, 18);
+
+const demoConfig = AppConfig(apiBaseUrl: 'http://api.test', demoMode: true);
+
+/// The demo repository plus call recording and failure injection.
+class SpyMonitorsRepository extends FakeMonitorsRepository {
+  SpyMonitorsRepository() : super(clock: () => testNow);
+
+  /// Thrown by reads and writes while set.
+  Object? failure;
+
+  /// While set, reads never complete.
+  bool hang = false;
+
+  var listCalls = 0;
+  var checkNowCalls = 0;
+  final drafts = <MonitorDraft>[];
+  final patches = <MonitorPatch>[];
+
+  Future<void> _gate() async {
+    if (hang) await Future<void>.delayed(const Duration(days: 1));
+    if (failure case final error?) throw error;
+  }
+
+  @override
+  Future<List<MonitorSummary>> listMonitors(
+    String teamId, {
+    String? projectId,
+    MonitorStatus? status,
+  }) async {
+    listCalls++;
+    await _gate();
+    return super.listMonitors(teamId, projectId: projectId, status: status);
+  }
+
+  @override
+  Future<MonitorDetail> getMonitor(String teamId, String monitorId) async {
+    await _gate();
+    return super.getMonitor(teamId, monitorId);
+  }
+
+  @override
+  Future<MonitorDetail> createMonitor(String teamId, MonitorDraft draft) async {
+    await _gate();
+    drafts.add(draft);
+    return super.createMonitor(teamId, draft);
+  }
+
+  @override
+  Future<MonitorDetail> updateMonitor(
+    String teamId,
+    String monitorId,
+    MonitorPatch patch,
+  ) async {
+    await _gate();
+    patches.add(patch);
+    return super.updateMonitor(teamId, monitorId, patch);
+  }
+
+  @override
+  Future<CheckResult> checkNow(String teamId, String monitorId) async {
+    await _gate();
+    checkNowCalls++;
+    return super.checkNow(teamId, monitorId);
+  }
+}
+
+/// Pumps the whole app on a phone-sized screen with demo data.
+Future<void> pumpApp(
+  WidgetTester tester, {
+  String location = '/',
+  FakeTeamsRepository? teams,
+  SpyMonitorsRepository? monitors,
+  bool settle = true,
+}) async {
+  await initializeDateFormatting('es_ES');
+  tester.view
+    ..physicalSize = const Size(412, 915)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final monitorsRepository = monitors ?? SpyMonitorsRepository();
+  await tester.pumpWidget(
+    YuzuyScope(
+      config: demoConfig,
+      overrides: [
+        clockProvider.overrideWithValue(() => testNow),
+        teamsRepositoryProvider.overrideWithValue(
+          teams ?? FakeTeamsRepository(clock: () => testNow),
+        ),
+        monitorsRepositoryProvider.overrideWithValue(monitorsRepository),
+        projectsRepositoryProvider.overrideWithValue(
+          FakeProjectsRepository(monitorsRepository),
+        ),
+      ],
+      child: YuzuyApp(initialLocation: location),
+    ),
+  );
+  if (settle) await tester.pumpAndSettle();
+}
+
+/// Scrolls until [finder] is on screen, then taps it.
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
