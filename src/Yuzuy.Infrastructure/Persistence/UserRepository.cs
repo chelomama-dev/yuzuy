@@ -1,0 +1,27 @@
+using Microsoft.EntityFrameworkCore;
+using Yuzuy.Application.Common;
+using Yuzuy.Domain.Users;
+
+namespace Yuzuy.Infrastructure.Persistence;
+
+public sealed class UserRepository(YuzuyDbContext db) : IUserRepository
+{
+    public Task<User?> GetByEntraOidAsync(string entraOid, CancellationToken ct) =>
+        db.Users.FirstOrDefaultAsync(u => u.EntraOid == entraOid, ct);
+
+    public Task<User?> GetByIdAsync(Guid userId, CancellationToken ct) =>
+        db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+
+    public async Task AddAsync(User user, CancellationToken ct) =>
+        await db.Users.AddAsync(user, ct);
+
+    public Task<Device?> GetDeviceByInstallationIdAsync(Guid installationId, CancellationToken ct) =>
+        db.Devices.FirstOrDefaultAsync(d => d.InstallationId == installationId, ct);
+
+    public async Task AddDeviceAsync(Device device, CancellationToken ct) =>
+        await db.Devices.AddAsync(device, ct);
+
+    public void RemoveDevice(Device device) => db.Devices.Remove(device);
+
+    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}

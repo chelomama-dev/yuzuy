@@ -1,0 +1,36 @@
+using Yuzuy.Application.Me;
+using Yuzuy.Domain.Teams;
+
+namespace Yuzuy.Application.Common;
+
+public interface ITeamRepository
+{
+    Task<IReadOnlyList<UserTeamSummary>> GetTeamsForUserAsync(Guid userId, CancellationToken ct);
+
+    Task<IReadOnlyList<UserInvitationSummary>> GetOpenInvitationsForEmailAsync(
+        string normalizedEmail,
+        Guid excludeUserId,
+        DateTimeOffset nowUtc,
+        CancellationToken ct);
+
+    Task<Team?> GetWithMembersAsync(Guid teamId, CancellationToken ct);
+
+    Task<Team?> GetWithMembersAndInvitationsAsync(Guid teamId, CancellationToken ct);
+
+    Task<TeamInvitation?> GetInvitationByIdAsync(Guid invitationId, CancellationToken ct);
+
+    Task<IReadOnlyList<TeamInvitation>> GetOpenInvitationsForTeamAsync(
+        Guid teamId,
+        DateTimeOffset nowUtc,
+        CancellationToken ct);
+
+    Task AddTeamAsync(Team team, CancellationToken ct);
+
+    void RemoveTeam(Team team);
+
+    Task AddInvitationAsync(TeamInvitation invitation, CancellationToken ct);
+
+    void RemoveInvitation(TeamInvitation invitation);
+
+    Task SaveChangesAsync(CancellationToken ct);
+}

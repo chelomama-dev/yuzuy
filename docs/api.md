@@ -2,25 +2,25 @@
 
 The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mobile/`). It changes **before** the API or the app do, and each side uses only what it describes ([AGENTS.md](../AGENTS.md)).
 
-> **Status: Phase 1.1 (Auth, Devices & Teams) defined.** The table below shows which endpoints the API implements. Until an endpoint is implemented, the app develops against `DEMO=true` fake repositories shaped like the examples below. Every change goes in the [changelog](#changelog).
+> **Status: Phase 1.1 (Auth, Devices & Teams) implemented.** The table below shows which endpoints the API implements. Until an endpoint is implemented, the app develops against `DEMO=true` fake repositories shaped like the examples below. Every change goes in the [changelog](#changelog).
 
 | Endpoint | Purpose | Implemented |
 |---|---|---|
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
-| `GET /api/me` | Signed-in user profile, teams, and pending invitations | No |
-| `PATCH /api/me` | Update caller's time zone and quiet hours | No |
-| `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | No |
-| `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | No |
-| `POST /api/teams` | Create a team (caller becomes `admin`) | No |
-| `GET /api/teams/{teamId}` | Get a team and its members | No |
-| `PATCH /api/teams/{teamId}` | Rename a team (`admin`) | No |
-| `PATCH /api/teams/{teamId}/members/{userId}` | Change a member's role (`admin`) | No |
-| `DELETE /api/teams/{teamId}/members/{userId}` | Remove a member (`admin`) or leave the team (yourself) | No |
-| `GET /api/teams/{teamId}/invitations` | List open invitations of a team (`admin`) | No |
-| `POST /api/teams/{teamId}/invitations` | Invite someone by email (`admin`, 7-day expiry) | No |
-| `DELETE /api/teams/{teamId}/invitations/{invitationId}` | Cancel an open invitation (`admin`) | No |
-| `POST /api/invitations/{invitationId}/accept` | Accept an invitation sent to the caller's verified email | No |
-| `POST /api/invitations/{invitationId}/decline` | Decline an invitation | No |
+| `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
+| `PATCH /api/me` | Update caller's time zone and quiet hours | Yes |
+| `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | Yes |
+| `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | Yes |
+| `POST /api/teams` | Create a team (caller becomes `admin`) | Yes |
+| `GET /api/teams/{teamId}` | Get a team and its members | Yes |
+| `PATCH /api/teams/{teamId}` | Rename a team (`admin`) | Yes |
+| `PATCH /api/teams/{teamId}/members/{userId}` | Change a member's role (`admin`) | Yes |
+| `DELETE /api/teams/{teamId}/members/{userId}` | Remove a member (`admin`) or leave the team (yourself) | Yes |
+| `GET /api/teams/{teamId}/invitations` | List open invitations of a team (`admin`) | Yes |
+| `POST /api/teams/{teamId}/invitations` | Invite someone by email (`admin`, 7-day expiry) | Yes |
+| `DELETE /api/teams/{teamId}/invitations/{invitationId}` | Cancel an open invitation (`admin`) | Yes |
+| `POST /api/invitations/{invitationId}/accept` | Accept an invitation sent to the caller's verified email | Yes |
+| `POST /api/invitations/{invitationId}/decline` | Decline an invitation | Yes |
 
 ---
 
