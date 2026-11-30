@@ -1,17 +1,49 @@
-# yuzuy
+# Yuzuy mobile
 
-A new Flutter project.
+Flutter app (`dev.chelomama.yuzuy`) for Yuzuy. The UI is in Spanish; the HTTP
+contract it follows is [`docs/api.md`](../docs/api.md).
 
-## Getting Started
+## Run
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+dart run build_runner build   # generates the untracked *.g.dart files
 
-A few resources to get you started if this is your first Flutter project:
+# In-memory demo data, no backend needed
+flutter run --dart-define=DEMO=true
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+# Against a local API (Android emulator reaches the host at 10.0.2.2)
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5080
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Without Entra sign-in, debug and profile builds send the `X-Dev-User-*` headers
+that a `Development` API accepts. Override them with
+`--dart-define=DEV_USER_ID=...`, `DEV_USER_EMAIL` and `DEV_USER_NAME`. Release
+builds send no identity.
+
+## Checks
+
+```bash
+flutter pub get --enforce-lockfile
+dart run build_runner build
+flutter analyze --fatal-infos
+flutter test
+```
+
+CI pins the Flutter version in `.github/workflows/ci.yml`. Regenerate
+`pubspec.lock` with that version, or `--enforce-lockfile` fails there.
+
+## Layout
+
+```text
+lib/
+  app/        app, router, theme
+  core/       config, auth, API client, cURL parser, shared widgets
+  features/
+    dashboard/  team health and monitor list
+    monitors/   create, edit and inspect monitors
+    teams/      teams, members and invitations
+```
+
+Screens read Riverpod providers, providers call repositories, and only
+repositories talk to `dio`. Each repository has an HTTP and a demo version.
