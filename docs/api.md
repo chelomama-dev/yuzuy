@@ -22,17 +22,17 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | `POST /api/invitations/{invitationId}/accept` | Accept an invitation sent to the caller's verified email | Yes |
 | `POST /api/invitations/{invitationId}/decline` | Decline an invitation | Yes |
 | **Phase 1.2: Projects, Monitors & Checks** | | |
-| `GET /api/teams/{teamId}/projects` | List team projects | No |
-| `POST /api/teams/{teamId}/projects` | Create a project in the team | No |
-| `PATCH /api/teams/{teamId}/projects/{projectId}` | Rename a project | No |
-| `DELETE /api/teams/{teamId}/projects/{projectId}` | Delete a project (unassigns its monitors) | No |
-| `GET /api/teams/{teamId}/monitors` | List team monitors (optional `projectId` / `status` filter) | No |
-| `POST /api/teams/{teamId}/monitors` | Create a monitor with assertions and encrypted headers/body | No |
-| `GET /api/teams/{teamId}/monitors/{monitorId}` | Get monitor detail (never returns plaintext secret headers/body) | No |
-| `PATCH /api/teams/{teamId}/monitors/{monitorId}` | Update monitor config, assertions, or pause/resume | No |
-| `DELETE /api/teams/{teamId}/monitors/{monitorId}` | Delete a monitor and its check history | No |
-| `POST /api/teams/{teamId}/monitors/{monitorId}/check-now` | Execute an immediate SSRF-protected check from Azure | No |
-| `GET /api/teams/{teamId}/monitors/{monitorId}/checks` | List recent check results with DNS/TCP/TLS/TTFB timings | No |
+| `GET /api/teams/{teamId}/projects` | List team projects | Yes |
+| `POST /api/teams/{teamId}/projects` | Create a project in the team | Yes |
+| `PATCH /api/teams/{teamId}/projects/{projectId}` | Rename a project | Yes |
+| `DELETE /api/teams/{teamId}/projects/{projectId}` | Delete a project (unassigns its monitors) | Yes |
+| `GET /api/teams/{teamId}/monitors` | List team monitors (optional `projectId` / `status` filter) | Yes |
+| `POST /api/teams/{teamId}/monitors` | Create a monitor with assertions and encrypted headers/body | Yes |
+| `GET /api/teams/{teamId}/monitors/{monitorId}` | Get monitor detail (never returns plaintext secret headers/body) | Yes |
+| `PATCH /api/teams/{teamId}/monitors/{monitorId}` | Update monitor config, assertions, or pause/resume | Yes |
+| `DELETE /api/teams/{teamId}/monitors/{monitorId}` | Delete a monitor and its check history | Yes |
+| `POST /api/teams/{teamId}/monitors/{monitorId}/check-now` | Execute an immediate SSRF-protected check from Azure | Yes |
+| `GET /api/teams/{teamId}/monitors/{monitorId}/checks` | List recent check results with DNS/TCP/TLS/TTFB timings | Yes |
 
 ---
 
