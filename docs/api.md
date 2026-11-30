@@ -2,7 +2,7 @@
 
 The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mobile/`). It changes **before** the API or the app do, and each side uses only what it describes ([AGENTS.md](../AGENTS.md)).
 
-> **Status: Phase 1.1 (Auth, Devices & Teams) implemented.** The table below shows which endpoints the API implements. Until an endpoint is implemented, the app develops against `DEMO=true` fake repositories shaped like the examples below. Every change goes in the [changelog](#changelog).
+> **Status: Phase 1.2 (Projects, Monitors, Assertions & Checks) defined.** The table below shows which endpoints the API implements. Until an endpoint is implemented, the app develops against `DEMO=true` fake repositories shaped like the examples below. Every change goes in the [changelog](#changelog).
 
 | Endpoint | Purpose | Implemented |
 |---|---|---|
@@ -21,6 +21,18 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | `DELETE /api/teams/{teamId}/invitations/{invitationId}` | Cancel an open invitation (`admin`) | Yes |
 | `POST /api/invitations/{invitationId}/accept` | Accept an invitation sent to the caller's verified email | Yes |
 | `POST /api/invitations/{invitationId}/decline` | Decline an invitation | Yes |
+| **Phase 1.2: Projects, Monitors & Checks** | | |
+| `GET /api/teams/{teamId}/projects` | List team projects | No |
+| `POST /api/teams/{teamId}/projects` | Create a project in the team | No |
+| `PATCH /api/teams/{teamId}/projects/{projectId}` | Rename a project | No |
+| `DELETE /api/teams/{teamId}/projects/{projectId}` | Delete a project (unassigns its monitors) | No |
+| `GET /api/teams/{teamId}/monitors` | List team monitors (optional `projectId` / `status` filter) | No |
+| `POST /api/teams/{teamId}/monitors` | Create a monitor with assertions and encrypted headers/body | No |
+| `GET /api/teams/{teamId}/monitors/{monitorId}` | Get monitor detail (never returns plaintext secret headers/body) | No |
+| `PATCH /api/teams/{teamId}/monitors/{monitorId}` | Update monitor config, assertions, or pause/resume | No |
+| `DELETE /api/teams/{teamId}/monitors/{monitorId}` | Delete a monitor and its check history | No |
+| `POST /api/teams/{teamId}/monitors/{monitorId}/check-now` | Execute an immediate SSRF-protected check from Azure | No |
+| `GET /api/teams/{teamId}/monitors/{monitorId}/checks` | List recent check results with DNS/TCP/TLS/TTFB timings | No |
 
 ---
 
@@ -257,14 +269,252 @@ Declines and deletes an open invitation matching the caller's verified email.
 
 ---
 
+## Projects
+
+Optional grouping of monitors within a team (e.g., *Producción*, *Staging*, *Pagos*). Any team member (`admin` or `member`) may create, rename, or delete projects. Non-members always receive `404 Not Found`.
+
+### `GET /api/teams/{teamId}/projects`
+Lists projects in the team ordered alphabetically by `name`.
+
+`200 OK`
+```json
+{
+  "projects": [
+    {
+      "projectId": "3a7b2c1d-4e5f-4a6b-8c9d-0e1f2a3b4c5d",
+      "name": "Producción",
+      "monitorCount": 4,
+      "createdAt": "2026-11-30T16:00:00Z"
+    }
+  ]
+}
+```
+
+### `POST /api/teams/{teamId}/projects`
+Request:
+```json
+{
+  "name": "Producción"
+}
+```
+- `name`: required, trimmed, 1–80 characters, unique within the team (case-insensitive).
+- `201 Created` (`Location: /api/teams/{teamId}/projects/{projectId}`): returns the created project object.
+- `409 Conflict`: `"Ya existe un proyecto con ese nombre en el equipo."`
+
+### `PATCH /api/teams/{teamId}/projects/{projectId}`
+Renames a project (`name`, 1–80 characters).
+- `200 OK`: updated project object.
+- `404 Not Found` / `409 Conflict`.
+
+### `DELETE /api/teams/{teamId}/projects/{projectId}`
+Deletes the project and sets `projectId = null` on any monitors assigned to it (never deletes monitors).
+- `204 No Content`.
+- `404 Not Found`.
+
+---
+
+## Monitors & Assertions
+
+All monitors belong to a `teamId`. Non-members receive `404 Not Found`.
+
+> **Secret safety:** Custom `headers` and `body` are **write-only**. They are encrypted at rest (Data Protection / Key Vault) and **never returned in plaintext** in `GET` responses. Responses expose only `headerNames` (`string[]`) and `hasBody` (`bool`).
+
+### Assertion object
+```json
+{
+  "assertionId": "8f7e6d5c-4b3a-4c2d-9e1f-0a1b2c3d4e5f",
+  "type": "jsonPath",
+  "target": "$.status",
+  "operator": "equals",
+  "expectedValue": "ok",
+  "severity": "down"
+}
+```
+- `type`: `"statusCode"` | `"jsonPath"` | `"regex"` | `"header"` | `"maxLatencyMs"` | `"minSslDays"`.
+- `target`: *nullable*; required for `"jsonPath"` (JSONPath expression) and `"header"` (header name).
+- `operator`: `"equals"` | `"notEquals"` | `"contains"` | `"matches"` | `"lessThanOrEqual"` | `"greaterThanOrEqual"` | `"exists"`.
+- `expectedValue`: *nullable*; omitted/null only for `"exists"`.
+- `severity`: `"degraded"` | `"down"`.
+
+### `GET /api/teams/{teamId}/monitors`
+Optional query parameters:
+- `projectId` (UUID)
+- `status`: `"up"` | `"degraded"` | `"down"` | `"paused"`
+
+`200 OK`
+```json
+{
+  "monitors": [
+    {
+      "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+      "projectId": "3a7b2c1d-4e5f-4a6b-8c9d-0e1f2a3b4c5d",
+      "name": "API Pagos /health",
+      "url": "https://api.example.com/health",
+      "httpMethod": "GET",
+      "intervalSeconds": 60,
+      "timeoutMs": 10000,
+      "status": "up",
+      "isPaused": false,
+      "lastCheckedAt": "2026-11-30T18:00:00Z",
+      "lastTotalMs": 142,
+      "uptime24hPercent": 99.9,
+      "sslDaysRemaining": 45,
+      "createdAt": "2026-11-30T16:00:00Z"
+    }
+  ]
+}
+```
+- `projectId`, `lastCheckedAt`, `lastTotalMs`, `uptime24hPercent`, `sslDaysRemaining`: *nullable*.
+
+### `POST /api/teams/{teamId}/monitors`
+Request:
+```json
+{
+  "projectId": "3a7b2c1d-4e5f-4a6b-8c9d-0e1f2a3b4c5d",
+  "name": "API Pagos /health",
+  "url": "https://api.example.com/health",
+  "httpMethod": "GET",
+  "headers": {
+    "Authorization": "Bearer secret-token"
+  },
+  "body": null,
+  "intervalSeconds": 60,
+  "timeoutMs": 10000,
+  "assertions": [
+    {
+      "type": "statusCode",
+      "target": null,
+      "operator": "equals",
+      "expectedValue": "200",
+      "severity": "down"
+    },
+    {
+      "type": "maxLatencyMs",
+      "target": null,
+      "operator": "lessThanOrEqual",
+      "expectedValue": "500",
+      "severity": "degraded"
+    }
+  ]
+}
+```
+- `name`: 1–120 characters.
+- `url`: valid `http://` or `https://` absolute URL (max 2048 chars).
+- `httpMethod`: `"GET"` | `"POST"` | `"PUT"` | `"PATCH"` | `"DELETE"` | `"HEAD"`.
+- `intervalSeconds`: `30` to `86400` (default `60`).
+- `timeoutMs`: `1000` to `30000` (default `10000`).
+- `headers`: *nullable* object (`Record<string, string>`, max 20 headers); encrypted at rest.
+- `body`: *nullable* string (max 65536 chars); encrypted at rest.
+- `201 Created` (`Location: /api/teams/{teamId}/monitors/{monitorId}`): returns `MonitorDetail` (same shape as `GET /api/teams/{teamId}/monitors/{monitorId}`).
+
+### `GET /api/teams/{teamId}/monitors/{monitorId}`
+`200 OK`
+```json
+{
+  "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+  "projectId": "3a7b2c1d-4e5f-4a6b-8c9d-0e1f2a3b4c5d",
+  "name": "API Pagos /health",
+  "url": "https://api.example.com/health",
+  "httpMethod": "GET",
+  "headerNames": ["Authorization"],
+  "hasBody": false,
+  "intervalSeconds": 60,
+  "timeoutMs": 10000,
+  "status": "up",
+  "isPaused": false,
+  "lastCheckedAt": "2026-11-30T18:00:00Z",
+  "lastTotalMs": 142,
+  "uptime24hPercent": 99.9,
+  "sslDaysRemaining": 45,
+  "sslIssuer": "CN=R11, O=Let's Encrypt, C=US",
+  "sslExpiresAt": "2027-01-14T18:00:00Z",
+  "assertions": [
+    {
+      "assertionId": "8f7e6d5c-4b3a-4c2d-9e1f-0a1b2c3d4e5f",
+      "type": "statusCode",
+      "target": null,
+      "operator": "equals",
+      "expectedValue": "200",
+      "severity": "down"
+    }
+  ],
+  "createdAt": "2026-11-30T16:00:00Z"
+}
+```
+
+### `PATCH /api/teams/{teamId}/monitors/{monitorId}`
+Partial update of `projectId`, `name`, `url`, `httpMethod`, `headers` (replaces all headers if provided; `{}` clears), `body` (replaces if provided; `null` clears), `intervalSeconds`, `timeoutMs`, `isPaused`, and `assertions` (replaces full list if provided).
+- Pausing sets `status = "paused"`; resuming sets `nextRunAtUtc = now` so the worker picks it up immediately.
+- `200 OK`: updated `MonitorDetail`.
+- `404 Not Found`.
+
+### `DELETE /api/teams/{teamId}/monitors/{monitorId}`
+Deletes the monitor, its assertions, and its check history.
+- `204 No Content`.
+- `404 Not Found`.
+
+---
+
+## Checks
+
+### `POST /api/teams/{teamId}/monitors/{monitorId}/check-now`
+Executes an immediate cloud check through the SSRF-protected check engine, persists the `CheckResult`, updates the monitor's current status/SSL metadata, and returns the result.
+
+`200 OK`
+```json
+{
+  "checkResultId": 1042,
+  "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+  "executedAt": "2026-11-30T18:05:00Z",
+  "status": "up",
+  "httpStatusCode": 200,
+  "dnsMs": 12,
+  "tcpMs": 18,
+  "tlsMs": 34,
+  "ttfbMs": 68,
+  "totalMs": 142,
+  "sslDaysRemaining": 45,
+  "errorSummary": null
+}
+```
+- `httpStatusCode`, `dnsMs`, `tcpMs`, `tlsMs`, `ttfbMs`, `sslDaysRemaining`, `errorSummary`: *nullable*.
+
+### `GET /api/teams/{teamId}/monitors/{monitorId}/checks`
+Lists recent check results for the monitor, newest first.
+- Query parameter `limit`: `1`–`200` (default `50`).
+
+`200 OK`
+```json
+{
+  "checks": [
+    {
+      "checkResultId": 1042,
+      "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+      "executedAt": "2026-11-30T18:05:00Z",
+      "status": "up",
+      "httpStatusCode": 200,
+      "dnsMs": 12,
+      "tcpMs": 18,
+      "tlsMs": 34,
+      "ttfbMs": 68,
+      "totalMs": 142,
+      "sslDaysRemaining": 45,
+      "errorSummary": null
+    }
+  ]
+}
+```
+
+---
+
 ## Upcoming Phases (routes reserved)
 
-- **Phase 1.2 (Projects, Monitors & Assertions):** `/api/teams/{teamId}/projects`, `/api/teams/{teamId}/monitors`, `POST /api/teams/{teamId}/monitors/{monitorId}/check-now`, `GET /api/teams/{teamId}/monitors/{monitorId}/checks`.
-- **Phase 1.3 (Incidents):** `/api/teams/{teamId}/incidents`, `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge`.
+- **Phase 1.3 (Incidents & Alerts):** `/api/teams/{teamId}/incidents`, `/api/teams/{teamId}/incidents/{incidentId}`, `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge`.
 
 ---
 
 ## Changelog
 
+- **2026-11-30:** Defined full Phase 1.2 contract for Projects, Monitors, Assertions (write-only encrypted headers/body), on-demand `check-now`, and CheckResults with DNS/TCP/TLS/TTFB timings and SSL metadata.
 - **2026-11-30:** Defined full Phase 1.1 contract for Auth, `GET/PATCH /api/me`, FCM device registration (`PUT/DELETE /api/me/devices/{installationId}`), Teams, Members, and email-verified Invitations.
 - **2026-11-30:** Initial Phase 0 baseline contract (`GET /health`).
