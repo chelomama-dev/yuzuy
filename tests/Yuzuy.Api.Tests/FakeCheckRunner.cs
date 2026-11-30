@@ -14,9 +14,11 @@ internal sealed class FakeCheckRunner : ICheckRunner
 
     public ConcurrentQueue<string> Urls { get; } = new();
 
-    public Exception? Throws { get; set; }
+    public string? ThrowsForUrl { get; set; }
 
     public Func<Task>? During { get; set; }
+
+    public Func<CancellationToken, Task>? DuringCancellable { get; set; }
 
     public async Task<CheckOutcome> RunAsync(CheckRequest request, CancellationToken ct)
     {
@@ -27,6 +29,16 @@ internal sealed class FakeCheckRunner : ICheckRunner
             await During();
         }
 
-        return Throws is not null ? throw Throws : Sequence.TryDequeue(out var outcome) ? outcome : Next;
+        if (DuringCancellable is not null)
+        {
+            await DuringCancellable(ct);
+        }
+
+        if (request.Url == ThrowsForUrl)
+        {
+            throw new InvalidOperationException("secret-in-exception");
+        }
+
+        return Sequence.TryDequeue(out var outcome) ? outcome : Next;
     }
 }

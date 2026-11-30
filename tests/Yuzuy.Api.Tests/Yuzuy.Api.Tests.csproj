@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Yuzuy.Api\Yuzuy.Api.csproj" />
+    <ProjectReference Include="..\..\src\Yuzuy.Worker\Yuzuy.Worker.csproj" />
   </ItemGroup>
 
   <ItemGroup>

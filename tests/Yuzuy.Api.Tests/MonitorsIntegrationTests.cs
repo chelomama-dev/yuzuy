@@ -3,8 +3,10 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Common;
+using Yuzuy.Infrastructure;
 using Yuzuy.Infrastructure.Persistence;
 
 namespace Yuzuy.Api.Tests;
@@ -105,6 +107,28 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Contains("secret-token", headers);
         Assert.True(protector.TryUnprotect(monitor.EncryptedBody!, out var body));
         Assert.Equal("{\"password\":\"body-secret\"}", body);
+    }
+
+    [Fact]
+    public async Task Secrets_EncryptedByTheApi_CanBeDecryptedByAnotherHostSharingTheDatabase()
+    {
+        var ciphertext = fixture.Factory.Services.GetRequiredService<ISecretProtector>().Protect("secret-token");
+
+        // The worker is another process with the same registrations and database.
+        var apiConfiguration = fixture.Factory.Services.GetRequiredService<IConfiguration>();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:yuzuydb"] = apiConfiguration.GetConnectionString("yuzuydb")
+            })
+            .Build();
+        await using var otherHost = new ServiceCollection()
+            .AddLogging()
+            .AddInfrastructure(configuration)
+            .BuildServiceProvider();
+
+        Assert.True(otherHost.GetRequiredService<ISecretProtector>().TryUnprotect(ciphertext, out var plaintext));
+        Assert.Equal("secret-token", plaintext);
     }
 
     private static async Task<string> ReadRowAsync(YuzuyDbContext db, Guid id)

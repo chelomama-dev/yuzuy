@@ -1259,6 +1259,15 @@
           "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
         }
+      },
+      "yuzuy.worker": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Hosting": "[10.0.15, )",
+          "Yuzuy.Application": "[1.0.0, )",
+          "Yuzuy.Infrastructure": "[1.0.0, )",
+          "Yuzuy.ServiceDefaults": "[1.0.0, )"
+        }
       }
     }
   }

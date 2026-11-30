@@ -7,11 +7,28 @@ namespace Yuzuy.Infrastructure.Persistence;
 
 public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
 {
-    public Task<IReadOnlyList<MonitorRef>> ClaimDueAsync(
+    public async Task<IReadOnlyList<MonitorRef>> ClaimDueAsync(
         int max,
         DateTimeOffset nowUtc,
         DateTimeOffset leaseUntilUtc,
-        CancellationToken ct) => throw new NotImplementedException();
+        CancellationToken ct) =>
+        // UPDLOCK: no one else can take the rows we picked. READPAST: skip the rows other replicas are picking right
+        // now instead of queueing behind them. ROWLOCK: don't let that skip whole pages.
+        await db.Database
+            .SqlQuery<MonitorRef>($"""
+                WITH due AS (
+                    SELECT TOP ({max}) Id, TeamId, LockedUntilUtc
+                    FROM Monitors WITH (UPDLOCK, READPAST, ROWLOCK)
+                    WHERE IsPaused = 0
+                        AND NextRunAtUtc <= {nowUtc}
+                        AND (LockedUntilUtc IS NULL OR LockedUntilUtc <= {nowUtc})
+                    ORDER BY NextRunAtUtc
+                )
+                UPDATE due
+                SET LockedUntilUtc = {leaseUntilUtc}
+                OUTPUT inserted.TeamId, inserted.Id AS MonitorId
+                """)
+            .ToListAsync(ct);
 
     public Task<Monitor?> GetForCheckAsync(MonitorRef monitor, CancellationToken ct) =>
         db.Monitors
