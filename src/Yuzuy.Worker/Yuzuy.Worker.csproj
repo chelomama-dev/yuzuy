@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>yuzuy-worker-6a4b321d-123f-489a-8c2d-0734f6e29c18</UserSecretsId>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ContainerRepository>chelomama-dev/yuzuy-worker</ContainerRepository>
+    <ContainerFamily>noble-chiseled-extra</ContainerFamily>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/chelomama-dev/yuzuy" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Yuzuy.Application\Yuzuy.Application.csproj" />
+    <ProjectReference Include="..\Yuzuy.Infrastructure\Yuzuy.Infrastructure.csproj" />
+    <ProjectReference Include="..\Yuzuy.ServiceDefaults\Yuzuy.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>

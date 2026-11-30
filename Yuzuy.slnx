@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Yuzuy.Api/Yuzuy.Api.csproj" />
+    <Project Path="src/Yuzuy.AppHost/Yuzuy.AppHost.csproj" />
+    <Project Path="src/Yuzuy.Application/Yuzuy.Application.csproj" />
+    <Project Path="src/Yuzuy.Domain/Yuzuy.Domain.csproj" />
+    <Project Path="src/Yuzuy.Infrastructure/Yuzuy.Infrastructure.csproj" />
+    <Project Path="src/Yuzuy.ServiceDefaults/Yuzuy.ServiceDefaults.csproj" />
+    <Project Path="src/Yuzuy.Worker/Yuzuy.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Yuzuy.Api.Tests/Yuzuy.Api.Tests.csproj" />
+    <Project Path="tests/Yuzuy.UnitTests/Yuzuy.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,48 @@
+# Yuzuy
+
+**Yuzuy** (`getyuzuy.com`) is a mobile-first API and web monitoring app for developers and engineering teams, backed by a 24/7 .NET 10 API and check worker on Microsoft Azure.
+
+## What makes Yuzuy different
+
+- **Contract assertions:** validate JSON payloads (`JsonPath`), regexes, headers, and catch empty responses or errors hidden behind `200 OK`.
+- **Real latency breakdown:** phase-by-phase timings (**DNS, TCP, TLS, TTFB, Total**) and `DEGRADED` status before a full outage.
+- **Automatic SSL/TLS monitoring:** inspect certificates directly and alert before expiration (14 / 7 / 1 days).
+- **Mobile incident diffs:** compare the last `OK` response against the failed response directly from your phone.
+- **Team-scoped monitoring:** monitors, projects, alert channels, and incidents belong to teams (`Team` is the tenant) with email-verified invitations and incident acknowledgement.
+- **Hybrid checks:** 24/7 monitoring from Azure plus **"Test from my device"** for private endpoints behind VPN/Tailscale or local networks.
+
+## Stack
+
+- **Backend & Worker:** .NET 10 (C#), ASP.NET Core Minimal APIs, EF Core 10, SQL Server (Azure SQL), .NET Aspire.
+- **Cloud & Auth:** Microsoft Azure (Container Apps, Azure SQL serverless, Key Vault, Storage Queues, Bicep), Microsoft Entra External ID (email + OTP), Azure Managed Identity, Firebase Cloud Messaging (FCM).
+- **Mobile:** Flutter (Android-first, iOS-ready), Riverpod, `go_router`, `dio`, `json_serializable`, `flutter_appauth`, `fl_chart`, Spanish UI (`es_ES`).
+
+## Documentation
+
+- [AGENTS.md](AGENTS.md) — shared instructions, skills, and engineering rules.
+- [PRODUCT.md](PRODUCT.md) — product scope and core user journeys.
+- [docs/roadmap.md](docs/roadmap.md) — delivery phases and explicit non-goals.
+- [docs/api.md](docs/api.md) — HTTP contract (contract-first).
+- [docs/adr/](docs/adr/) — Architecture Decision Records.
+
+## Local development
+
+### Prerequisites
+- .NET 10 SDK (`global.json`)
+- Docker (for Aspire local SQL Server / Azurite and Testcontainers)
+- Flutter stable SDK (`3.47.9`+)
+
+### Run
+```bash
+# Backend + Worker + SQL Server + Azurite via .NET Aspire
+aspire run
+
+# Tests (backend)
+dotnet test
+
+# Flutter app in demo mode (no backend required)
+cd mobile
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter run --dart-define=DEMO=true
+```
