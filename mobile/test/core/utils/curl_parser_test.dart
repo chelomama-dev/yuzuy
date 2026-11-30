@@ -6,9 +6,8 @@ import 'package:yuzuy/core/utils/curl_parser.dart';
 void main() {
   const parser = CurlParser();
 
-  Matcher throwsCurlError(CurlParseError error) => throwsA(
-    isA<CurlParseException>().having((e) => e.error, 'error', error),
-  );
+  Matcher throwsCurlError(CurlParseError error) =>
+      throwsA(isA<CurlParseException>().having((e) => e.error, 'error', error));
 
   group('method and URL', () {
     test('defaults to GET', () {
@@ -28,10 +27,7 @@ void main() {
         'PATCH',
       );
       expect(parser.parse('curl -XPUT https://a.dev').method, 'PUT');
-      expect(
-        parser.parse('curl --url https://a.dev/x').url,
-        'https://a.dev/x',
-      );
+      expect(parser.parse('curl --url https://a.dev/x').url, 'https://a.dev/x');
     });
 
     test('-I and --head produce HEAD', () {
@@ -40,7 +36,10 @@ void main() {
     });
 
     test('adds http:// to a URL without scheme, as curl does', () {
-      expect(parser.parse('curl example.com/ping').url, 'http://example.com/ping');
+      expect(
+        parser.parse('curl example.com/ping').url,
+        'http://example.com/ping',
+      );
     });
 
     test('accepts a leading shell prompt and surrounding whitespace', () {
@@ -146,9 +145,7 @@ void main() {
     });
 
     test('-G moves data to the query string', () {
-      final result = parser.parse(
-        'curl -G -d a=1 -d b=2 https://a.dev/s?x=0',
-      );
+      final result = parser.parse('curl -G -d a=1 -d b=2 https://a.dev/s?x=0');
 
       expect(result.method, 'GET');
       expect(result.url, 'https://a.dev/s?x=0&a=1&b=2');
@@ -208,9 +205,7 @@ curl 'https://api.example.com/v1/orders' \\
     });
 
     test('concatenates adjacent quoted segments', () {
-      final result = parser.parse(
-        "curl -d 'it'\\''s' https://a.dev",
-      );
+      final result = parser.parse("curl -d 'it'\\''s' https://a.dev");
 
       expect(result.body, "it's");
     });

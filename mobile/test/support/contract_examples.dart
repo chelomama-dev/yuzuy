@@ -1,0 +1,106 @@
+/// Payload examples copied from `docs/api.md`.
+library;
+
+const teamId = '0c9a7e52-3b1f-4d6a-8e2c-1f2a3b4c5d6e';
+const monitorId = '7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f';
+const projectId = '3a7b2c1d-4e5f-4a6b-8c9d-0e1f2a3b4c5d';
+const invitationId = '9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b';
+
+const meJson = <String, Object?>{
+  'userId': '6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c',
+  'displayName': 'Ada Lovelace',
+  'email': 'ada@getyuzuy.com',
+  'timeZone': 'Europe/Madrid',
+  'quietHoursStart': '23:00',
+  'quietHoursEnd': '07:30',
+  'teams': [
+    {'teamId': teamId, 'name': 'Core API', 'role': 'admin', 'memberCount': 3},
+  ],
+  'invitations': [
+    {
+      'invitationId': invitationId,
+      'team': {
+        'teamId': '1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a',
+        'name': 'Staging',
+      },
+      'invitedBy': 'Grace',
+      'expiresAt': '2026-12-07T16:00:00Z',
+    },
+  ],
+};
+
+const teamJson = <String, Object?>{
+  'teamId': teamId,
+  'name': 'Core API',
+  'createdAt': '2026-11-30T16:00:00Z',
+  'members': [
+    {
+      'userId': '6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c',
+      'displayName': 'Ada Lovelace',
+      'email': 'ada@getyuzuy.com',
+      'role': 'admin',
+      'joinedAt': '2026-11-30T16:00:00Z',
+    },
+  ],
+};
+
+const projectsJson = <String, Object?>{
+  'projects': [
+    {
+      'projectId': projectId,
+      'name': 'Producción',
+      'monitorCount': 4,
+      'createdAt': '2026-11-30T16:00:00Z',
+    },
+  ],
+};
+
+const monitorSummaryJson = <String, Object?>{
+  'monitorId': monitorId,
+  'projectId': projectId,
+  'name': 'API Pagos /health',
+  'url': 'https://api.example.com/health',
+  'httpMethod': 'GET',
+  'intervalSeconds': 60,
+  'timeoutMs': 10000,
+  'status': 'up',
+  'isPaused': false,
+  'lastCheckedAt': '2026-11-30T18:00:00Z',
+  'lastTotalMs': 142,
+  'uptime24hPercent': 99.9,
+  'sslDaysRemaining': 45,
+  'createdAt': '2026-11-30T16:00:00Z',
+};
+
+const monitorDetailJson = <String, Object?>{
+  ...monitorSummaryJson,
+  'headerNames': ['Authorization'],
+  'hasBody': false,
+  'sslIssuer': "CN=R11, O=Let's Encrypt, C=US",
+  'sslExpiresAt': '2027-01-14T18:00:00Z',
+  'assertions': [
+    {
+      'assertionId': '8f7e6d5c-4b3a-4c2d-9e1f-0a1b2c3d4e5f',
+      'type': 'statusCode',
+      'target': null,
+      'operator': 'equals',
+      'expectedValue': '200',
+      'severity': 'down',
+    },
+  ],
+};
+
+const checkJson = <String, Object?>{
+  'checkResultId': 1042,
+  'monitorId': monitorId,
+  'executedAt': '2026-11-30T18:05:00Z',
+  'status': 'up',
+  'httpStatusCode': 200,
+  'dnsMs': 12,
+  'tcpMs': 18,
+  'tlsMs': 34,
+  'ttfbMs': 68,
+  'totalMs': 142,
+  'sslDaysRemaining': 45,
+  'errorSummary': null,
+};
