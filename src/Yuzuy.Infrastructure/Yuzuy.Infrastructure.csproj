@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="13.6.5" />
+    <PackageReference Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.15" />
     <!-- Pin: Aspire 13.6.x still pulls 10.0.12, vulnerable to CVE-2026-84008 and CVE-2026-70162. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Keep EF Core aligned across all projects. -->
@@ -18,5 +20,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Disambiguates from System.Threading.Monitor (implicit using). -->
+    <Using Include="Yuzuy.Domain.Monitors.Monitor" Alias="Monitor" />
+  </ItemGroup>
 
 </Project>
