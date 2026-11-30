@@ -13,6 +13,8 @@ public interface ITeamRepository
         DateTimeOffset nowUtc,
         CancellationToken ct);
 
+    Task<bool> IsMemberAsync(Guid teamId, Guid userId, CancellationToken ct);
+
     Task<Team?> GetWithMembersAsync(Guid teamId, CancellationToken ct);
 
     Task<Team?> GetWithMembersAndInvitationsAsync(Guid teamId, CancellationToken ct);

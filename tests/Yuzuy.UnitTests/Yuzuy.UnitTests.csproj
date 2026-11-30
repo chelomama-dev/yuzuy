@@ -20,6 +20,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Yuzuy.Application\Yuzuy.Application.csproj" />
+    <ProjectReference Include="..\..\src\Yuzuy.Infrastructure\Yuzuy.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Disambiguates from System.Threading.Monitor (implicit using). -->
+    <Using Include="Yuzuy.Domain.Monitors.Monitor" Alias="Monitor" />
   </ItemGroup>
 
 </Project>

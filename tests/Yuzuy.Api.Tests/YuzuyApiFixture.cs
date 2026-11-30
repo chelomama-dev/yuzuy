@@ -35,9 +35,16 @@ public sealed class YuzuyApiFixture : IAsyncLifetime
 
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
 
-    public HttpClient CreateClientForUser(string oid, string email, string displayName)
+    public HttpClient CreateClientForUser(string oid, string email, string displayName) =>
+        CreateClientForUser(Factory, oid, email, displayName);
+
+    public static HttpClient CreateClientForUser(
+        WebApplicationFactory<Program> factory,
+        string oid,
+        string email,
+        string displayName)
     {
-        var client = Factory.CreateClient();
+        var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add(DevHeaderAuthHandler.UserIdHeader, oid);
         client.DefaultRequestHeaders.Add(DevHeaderAuthHandler.UserEmailHeader, email);
         client.DefaultRequestHeaders.Add(DevHeaderAuthHandler.UserNameHeader, displayName);

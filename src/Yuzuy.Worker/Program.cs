@@ -12,3 +12,6 @@ builder.Services.AddHostedService<CheckSchedulerWorker>();
 
 var host = builder.Build();
 host.Run();
+
+// Explicitly internal: the ASP.NET Core generator would make it public and clash with the API's in the tests.
+internal partial class Program;
