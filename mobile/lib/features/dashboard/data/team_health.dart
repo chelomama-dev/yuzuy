@@ -21,6 +21,7 @@ class TeamHealth {
       MonitorStatus.down,
       MonitorStatus.degraded,
       MonitorStatus.up,
+      MonitorStatus.unknown,
     ]) {
       if (count(status) > 0) return status;
     }

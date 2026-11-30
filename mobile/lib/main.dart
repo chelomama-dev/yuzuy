@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:yuzuy/app/app.dart';
 import 'package:yuzuy/core/config/app_config.dart';
 
-void main() {
-  final config = AppConfig.fromEnvironment();
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('es_ES');
   runApp(
-    ProviderScope(
-      child: YuzuyApp(config: config),
-    ),
+    YuzuyScope(config: AppConfig.fromEnvironment(), child: const YuzuyApp()),
   );
 }

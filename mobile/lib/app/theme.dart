@@ -82,8 +82,8 @@ abstract final class AppTheme {
   }
 
   /// For URLs, headers, payloads and measurements.
-  static TextStyle mono(TextStyle? base) => (base ?? const TextStyle())
-      .copyWith(
+  static TextStyle mono(TextStyle? base) =>
+      (base ?? const TextStyle()).copyWith(
         fontFamily: 'monospace',
         fontFamilyFallback: const ['Menlo', 'Courier'],
         fontFeatures: const [FontFeature.tabularFigures()],

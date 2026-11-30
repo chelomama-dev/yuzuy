@@ -43,6 +43,14 @@ void main() {
     );
   });
 
+  test('does not claim a team is paused when statuses are unknown', () {
+    expect(
+      TeamHealth.of([monitor('a', 'flapping')]).overall,
+      MonitorStatus.unknown,
+    );
+    expect(TeamHealth.of(const []).overall, MonitorStatus.paused);
+  });
+
   test('sorts the monitors that need attention first, then by name', () {
     final sorted = sortByUrgency([
       monitor('z-up', 'up'),

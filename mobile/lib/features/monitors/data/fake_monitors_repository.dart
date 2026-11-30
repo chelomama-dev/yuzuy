@@ -24,7 +24,9 @@ class FakeMonitorsRepository implements MonitorsRepository {
 
   DateTime get _now => _clock().toUtc();
 
-  Future<void> _delay() => Future<void>.delayed(latency);
+  Future<void> _delay() async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+  }
 
   @override
   Future<List<MonitorSummary>> listMonitors(

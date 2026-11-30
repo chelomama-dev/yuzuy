@@ -1,0 +1,45 @@
+import 'package:go_router/go_router.dart';
+import 'package:yuzuy/core/routing/routes.dart';
+import 'package:yuzuy/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:yuzuy/features/monitors/presentation/monitor_detail_screen.dart';
+import 'package:yuzuy/features/monitors/presentation/monitor_form_screen.dart';
+import 'package:yuzuy/features/teams/presentation/teams_screen.dart';
+
+/// Every screen is nested under the dashboard, so "back" works from deep links.
+GoRouter createRouter({String initialLocation = Routes.dashboard}) => GoRouter(
+  initialLocation: initialLocation,
+  routes: [
+    GoRoute(
+      path: Routes.dashboard,
+      builder: (context, state) => const DashboardScreen(),
+      routes: [
+        GoRoute(
+          path: 'teams',
+          builder: (context, state) => const TeamsScreen(),
+        ),
+        // Must come before `:monitorId`.
+        GoRoute(
+          path: 'teams/:teamId/monitors/new',
+          builder: (context, state) =>
+              MonitorFormScreen(teamId: state.pathParameters['teamId']!),
+        ),
+        GoRoute(
+          path: 'teams/:teamId/monitors/:monitorId',
+          builder: (context, state) => MonitorDetailScreen(
+            teamId: state.pathParameters['teamId']!,
+            monitorId: state.pathParameters['monitorId']!,
+          ),
+          routes: [
+            GoRoute(
+              path: 'edit',
+              builder: (context, state) => MonitorFormScreen(
+                teamId: state.pathParameters['teamId']!,
+                monitorId: state.pathParameters['monitorId'],
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+);
