@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddProblemDetails();
+// Malformed input is a 400 in every environment; by default Development throws, which surfaces as a 500.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddOpenApi();
 builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddApplication();
@@ -16,6 +18,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
 
 app.UseExceptionHandler();
+// Gives ProblemDetails bodies to errors the framework returns empty (binding failures, 401, unknown routes).
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
@@ -32,6 +36,11 @@ var api = app.MapGroup("/api")
 
 api.MapMeEndpoints();
 api.MapTeamEndpoints();
+
+api.MapGroup("/teams/{teamId:guid}")
+    .AddEndpointFilter<TeamMembershipFilter>()
+    .MapProjectEndpoints()
+    .MapMonitorEndpoints();
 
 app.Run();
 

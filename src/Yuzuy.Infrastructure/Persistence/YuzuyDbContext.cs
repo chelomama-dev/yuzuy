@@ -1,16 +1,26 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Yuzuy.Domain.Monitors;
+using Yuzuy.Domain.Projects;
 using Yuzuy.Domain.Teams;
 using Yuzuy.Domain.Users;
 
 namespace Yuzuy.Infrastructure.Persistence;
 
-public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : DbContext(options)
+public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<TeamInvitation> TeamInvitations => Set<TeamInvitation>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<Monitor> Monitors => Set<Monitor>();
+    public DbSet<MonitorAssertion> MonitorAssertions => Set<MonitorAssertion>();
+    public DbSet<CheckResult> CheckResults => Set<CheckResult>();
+
+    /// <summary>Data Protection key ring, shared by the API (encrypts) and the worker (decrypts).</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -73,6 +83,70 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
                 .WithMany()
                 .HasForeignKey(i => i.InvitedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Project>(b =>
+        {
+            b.HasKey(p => p.Id);
+            // Explicit, so the unique name stays case-insensitive whatever the database's default collation is.
+            b.Property(p => p.Name).HasMaxLength(80).UseCollation("Latin1_General_100_CI_AS").IsRequired();
+            b.HasIndex(p => new { p.TeamId, p.Name }).IsUnique();
+            b.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(p => p.TeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Monitor>(b =>
+        {
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Name).HasMaxLength(120).IsRequired();
+            b.Property(m => m.Url).HasMaxLength(2048).IsRequired();
+            b.Property(m => m.HttpMethod).HasMaxLength(8).IsRequired();
+            b.Property(m => m.HeaderNamesJson).IsRequired();
+            b.Property(m => m.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(m => m.SslIssuer).HasMaxLength(512);
+            b.HasIndex(m => new { m.TeamId, m.NextRunAtUtc });
+            b.HasIndex(m => m.NextRunAtUtc).HasFilter("[IsPaused] = 0");
+            b.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(m => m.TeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+            // SQL Server refuses SET NULL here (second cascade path from Teams), so deleting a project
+            // unassigns its monitors explicitly.
+            b.HasOne<Project>()
+                .WithMany()
+                .HasForeignKey(m => m.ProjectId)
+                .OnDelete(DeleteBehavior.NoAction);
+            b.HasMany(m => m.Assertions)
+                .WithOne()
+                .HasForeignKey(a => a.MonitorId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MonitorAssertion>(b =>
+        {
+            b.HasKey(a => a.Id);
+            // Ids are set by the domain; without this EF would take new assertions of a tracked monitor for updates.
+            b.Property(a => a.Id).ValueGeneratedNever();
+            b.Property(a => a.Type).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(a => a.Operator).HasConversion<string>().HasMaxLength(24).IsRequired();
+            b.Property(a => a.Severity).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(a => a.Target).HasMaxLength(512);
+            b.Property(a => a.ExpectedValue).HasMaxLength(2048);
+        });
+
+        modelBuilder.Entity<CheckResult>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Id).HasColumnType("bigint").UseIdentityColumn();
+            b.Property(c => c.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(c => c.ErrorSummary).HasMaxLength(1000);
+            b.HasIndex(c => new { c.MonitorId, c.ExecutedAtUtc }).IncludeProperties(c => new { c.TeamId, c.Status });
+            b.HasOne<Monitor>()
+                .WithMany()
+                .HasForeignKey(c => c.MonitorId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

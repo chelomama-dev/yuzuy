@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Yuzuy.Application.Checks;
 using Yuzuy.Application.Me;
+using Yuzuy.Application.Monitors;
+using Yuzuy.Application.Projects;
 using Yuzuy.Application.Teams;
 
 namespace Yuzuy.Application;
@@ -25,6 +28,25 @@ public static class DependencyInjection
         services.AddScoped<CancelInvitationHandler>();
         services.AddScoped<AcceptInvitationHandler>();
         services.AddScoped<DeclineInvitationHandler>();
+
+        services.AddScoped<TeamAccessService>();
+
+        services.AddScoped<ListProjectsHandler>();
+        services.AddScoped<CreateProjectHandler>();
+        services.AddScoped<RenameProjectHandler>();
+        services.AddScoped<DeleteProjectHandler>();
+
+        services.AddScoped<MonitorSecrets>();
+        services.AddScoped<MonitorPresenter>();
+        services.AddScoped<ListMonitorsHandler>();
+        services.AddScoped<GetMonitorHandler>();
+        services.AddScoped<CreateMonitorHandler>();
+        services.AddScoped<UpdateMonitorHandler>();
+        services.AddScoped<DeleteMonitorHandler>();
+
+        services.AddScoped<CheckExecutor>();
+        services.AddScoped<CheckNowHandler>();
+        services.AddScoped<ListChecksHandler>();
 
         return services;
     }

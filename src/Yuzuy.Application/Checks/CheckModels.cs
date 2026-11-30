@@ -45,3 +45,19 @@ public sealed record CheckOutcome
 }
 
 public sealed record CheckEvaluation(Domain.Monitors.MonitorStatus Status, string? ErrorSummary);
+
+public sealed record CheckResultResponse(
+    long CheckResultId,
+    Guid MonitorId,
+    DateTimeOffset ExecutedAt,
+    string Status,
+    int? HttpStatusCode,
+    int? DnsMs,
+    int? TcpMs,
+    int? TlsMs,
+    int? TtfbMs,
+    int TotalMs,
+    int? SslDaysRemaining,
+    string? ErrorSummary);
+
+public sealed record CheckListResponse(IReadOnlyList<CheckResultResponse> Checks);
