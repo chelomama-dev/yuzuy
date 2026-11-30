@@ -1,0 +1,62 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.MsSql;
+using Yuzuy.Api.Auth;
+using Yuzuy.Infrastructure.Persistence;
+
+namespace Yuzuy.Api.Tests;
+
+public sealed class YuzuyApiFixture : IAsyncLifetime
+{
+    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
+        .Build();
+
+    public WebApplicationFactory<Program> Factory { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        await _sqlContainer.StartAsync();
+
+        var connectionString = _sqlContainer.GetConnectionString();
+
+        Factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Development");
+                builder.UseSetting("ConnectionStrings:yuzuydb", connectionString);
+            });
+
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+        await db.Database.EnsureCreatedAsync();
+    }
+
+    public HttpClient CreateAnonymousClient() => Factory.CreateClient();
+
+    public HttpClient CreateClientForUser(string oid, string email, string displayName)
+    {
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.Add(DevHeaderAuthHandler.UserIdHeader, oid);
+        client.DefaultRequestHeaders.Add(DevHeaderAuthHandler.UserEmailHeader, email);
+        client.DefaultRequestHeaders.Add(DevHeaderAuthHandler.UserNameHeader, displayName);
+        return client;
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (Factory is not null)
+        {
+            await Factory.DisposeAsync();
+        }
+
+        await _sqlContainer.DisposeAsync();
+    }
+}
+
+[CollectionDefinition(Name)]
+public sealed class ApiTestCollection : ICollectionFixture<YuzuyApiFixture>
+{
+    public const string Name = "ApiTests";
+}

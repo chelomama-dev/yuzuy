@@ -1,0 +1,180 @@
+using System.Globalization;
+using Yuzuy.Application.Common;
+using Yuzuy.Domain.Users;
+
+namespace Yuzuy.Application.Me;
+
+public sealed class GetMeHandler(
+    UserSyncService userSync,
+    ITeamRepository teams,
+    TimeProvider clock)
+{
+    public async Task<MeResponse> HandleAsync(CallerIdentity caller, CancellationToken ct)
+    {
+        var user = await userSync.EnsureUserAsync(caller, ct);
+        return await BuildResponseAsync(user, ct);
+    }
+
+    internal async Task<MeResponse> BuildResponseAsync(User user, CancellationToken ct)
+    {
+        var userTeams = await teams.GetTeamsForUserAsync(user.Id, ct);
+        IReadOnlyList<UserInvitationSummary> invitations = user.Email is null
+            ? []
+            : await teams.GetOpenInvitationsForEmailAsync(user.Email, user.Id, clock.GetUtcNow(), ct);
+
+        return new MeResponse(
+            user.Id,
+            user.DisplayName,
+            user.Email,
+            user.TimeZone,
+            user.QuietHoursStart,
+            user.QuietHoursEnd,
+            userTeams,
+            invitations);
+    }
+}
+
+public sealed class UpdateMeHandler(
+    UserSyncService userSync,
+    IUserRepository users,
+    GetMeHandler getMe,
+    TimeProvider clock)
+{
+    public async Task<Result<MeResponse>> HandleAsync(
+        CallerIdentity caller,
+        UpdateMeRequest request,
+        CancellationToken ct)
+    {
+        var user = await userSync.EnsureUserAsync(caller, ct);
+        var errors = new Dictionary<string, string[]>();
+
+        var nextTimeZone = user.TimeZone;
+        if (request.TimeZone is not null)
+        {
+            var tz = request.TimeZone.Trim();
+            if (string.IsNullOrWhiteSpace(tz) || !TimeZoneInfo.TryFindSystemTimeZoneById(tz, out _))
+            {
+                errors["timeZone"] = ["Invalid IANA time zone identifier."];
+            }
+            else
+            {
+                nextTimeZone = tz;
+            }
+        }
+
+        var nextStart = request.HasQuietHoursStart ? request.QuietHoursStart?.Trim() : user.QuietHoursStart;
+        var nextEnd = request.HasQuietHoursEnd ? request.QuietHoursEnd?.Trim() : user.QuietHoursEnd;
+
+        if ((nextStart is null) != (nextEnd is null))
+        {
+            errors["quietHours"] = ["Both quietHoursStart and quietHoursEnd must be provided together, or both null."];
+        }
+        else if (nextStart is not null && nextEnd is not null)
+        {
+            if (!IsValidWallTime(nextStart))
+            {
+                errors["quietHoursStart"] = ["Must be a valid HH:mm time (00:00–23:59)."];
+            }
+
+            if (!IsValidWallTime(nextEnd))
+            {
+                errors["quietHoursEnd"] = ["Must be a valid HH:mm time (00:00–23:59)."];
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result<MeResponse>.Failure(AppError.Validation(errors));
+        }
+
+        user.TimeZone = nextTimeZone;
+        user.QuietHoursStart = nextStart;
+        user.QuietHoursEnd = nextEnd;
+        user.UpdatedAtUtc = clock.GetUtcNow();
+
+        await users.SaveChangesAsync(ct);
+
+        var response = await getMe.BuildResponseAsync(user, ct);
+        return Result<MeResponse>.Success(response);
+    }
+
+    public static bool IsValidWallTime(string value) =>
+        value.Length == 5 &&
+        TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+}
+
+public sealed class RegisterDeviceHandler(
+    UserSyncService userSync,
+    IUserRepository users,
+    TimeProvider clock)
+{
+    public async Task<Result> HandleAsync(
+        CallerIdentity caller,
+        Guid installationId,
+        RegisterDeviceRequest request,
+        CancellationToken ct)
+    {
+        var platform = request.Platform?.Trim().ToLowerInvariant();
+        var token = request.PushToken?.Trim();
+        var errors = new Dictionary<string, string[]>();
+
+        if (platform is not ("android" or "ios"))
+        {
+            errors["platform"] = ["Platform must be 'android' or 'ios'."];
+        }
+
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 512)
+        {
+            errors["pushToken"] = ["Push token is required and must be at most 512 characters."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result.Failure(AppError.Validation(errors));
+        }
+
+        var user = await userSync.EnsureUserAsync(caller, ct);
+        var now = clock.GetUtcNow();
+        var existing = await users.GetDeviceByInstallationIdAsync(installationId, ct);
+
+        if (existing is null)
+        {
+            await users.AddDeviceAsync(new Device
+            {
+                InstallationId = installationId,
+                UserId = user.Id,
+                Platform = platform!,
+                PushToken = token!,
+                LastSeenAtUtc = now
+            }, ct);
+        }
+        else
+        {
+            existing.UserId = user.Id;
+            existing.Platform = platform!;
+            existing.PushToken = token!;
+            existing.LastSeenAtUtc = now;
+        }
+
+        await users.SaveChangesAsync(ct);
+        return Result.Success();
+    }
+}
+
+public sealed class UnregisterDeviceHandler(
+    UserSyncService userSync,
+    IUserRepository users)
+{
+    public async Task HandleAsync(CallerIdentity caller, Guid installationId, CancellationToken ct)
+    {
+        var user = await userSync.EnsureUserAsync(caller, ct);
+        var existing = await users.GetDeviceByInstallationIdAsync(installationId, ct);
+        if (existing is null || existing.UserId != user.Id)
+        {
+            return;
+        }
+
+        users.RemoveDevice(existing);
+        await users.SaveChangesAsync(ct);
+    }
+}

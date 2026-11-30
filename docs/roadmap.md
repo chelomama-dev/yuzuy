@@ -10,8 +10,8 @@
 - [ ] Create Entra External ID tenant (`yuzuy`) and optional domain setup (`getyuzuy.com`)
 
 ## Phase 1 — MVP End-to-End
-- [ ] Auth with Entra External ID (and `X-Dev-User-*` local dev fallback), `GET /api/me`, FCM device registration
-- [ ] Teams, members, roles (`Admin` / `Member`), email-verified invitations (7-day expiry), strict `TeamId` isolation (`404` for non-members)
+- [x] Auth with Entra External ID (and `X-Dev-User-*` local dev fallback), `GET /api/me`, FCM device registration
+- [x] Teams, members, roles (`Admin` / `Member`), email-verified invitations (7-day expiry), strict `TeamId` isolation (`404` for non-members)
 - [ ] Projects, monitors, and assertions CRUD with encrypted sensitive headers/bodies at rest
 - [ ] `Yuzuy.Worker`: `READPAST` SQL Server scheduler, instrumented `SocketsHttpHandler` (DNS/TCP/TLS/TTFB + SSL cert + SSRF guard), assertion evaluator, confirmation retries
 - [ ] Incidents with diff snapshots, acknowledgement, nightly rollup/retention (`MonitorHourlyStats`), and FCM alert dispatcher
