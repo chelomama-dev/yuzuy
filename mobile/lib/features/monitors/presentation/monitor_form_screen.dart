@@ -501,38 +501,33 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
     ];
   }
 
-  Widget _frequencyFields() => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _frequencyFields() => Column(
     spacing: 12,
     children: [
-      Expanded(
-        child: DropdownButtonFormField<int>(
-          initialValue: _interval,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Intervalo'),
-          items: [
-            for (final value in {..._intervals, _interval}.toList()..sort())
-              DropdownMenuItem(value: value, child: Text(formatSeconds(value))),
-          ],
-          onChanged: (value) => _change(() => _interval = value!),
-        ),
+      DropdownButtonFormField<int>(
+        initialValue: _interval,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Intervalo'),
+        items: [
+          for (final value in {..._intervals, _interval}.toList()..sort())
+            DropdownMenuItem(value: value, child: Text(formatSeconds(value))),
+        ],
+        onChanged: (value) => _change(() => _interval = value!),
       ),
-      Expanded(
-        child: DropdownButtonFormField<int>(
-          initialValue: _timeout,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Tiempo de espera'),
-          items: [
-            for (final value in {..._timeouts, _timeout}.toList()..sort())
-              DropdownMenuItem(
-                value: value,
-                child: Text(
-                  value % 1000 == 0 ? '${value ~/ 1000} s' : '$value ms',
-                ),
+      DropdownButtonFormField<int>(
+        initialValue: _timeout,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Tiempo de espera'),
+        items: [
+          for (final value in {..._timeouts, _timeout}.toList()..sort())
+            DropdownMenuItem(
+              value: value,
+              child: Text(
+                value % 1000 == 0 ? '${value ~/ 1000} s' : '$value ms',
               ),
-          ],
-          onChanged: (value) => _change(() => _timeout = value!),
-        ),
+            ),
+        ],
+        onChanged: (value) => _change(() => _timeout = value!),
       ),
     ],
   );

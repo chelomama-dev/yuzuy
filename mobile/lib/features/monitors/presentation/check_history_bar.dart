@@ -22,6 +22,7 @@ class CheckHistoryBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   static const _height = 64.0;
+  static const _barHeight = _height - 8;
 
   @override
   Widget build(BuildContext context) {
@@ -66,29 +67,31 @@ class CheckHistoryBar extends StatelessWidget {
                 children: [
                   for (final (index, check) in checks.indexed)
                     Expanded(
-                      child: ColoredBox(
-                        color: index == selected
-                            ? scheme.onSurface.withValues(alpha: 0.18)
-                            : Colors.transparent,
-                        child: SizedBox(
-                          height: _height,
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: FractionallySizedBox(
-                              widthFactor: 0.7,
-                              child: Container(
-                                height: max(
-                                  8,
-                                  _height * check.totalMs / slowest,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colors.of(check.status).solid,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          FractionallySizedBox(
+                            widthFactor: 0.7,
+                            child: Container(
+                              height: max(
+                                8,
+                                _barHeight * check.totalMs / slowest,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.of(check.status).solid,
+                                borderRadius: BorderRadius.circular(2),
                               ),
                             ),
                           ),
-                        ),
+                          const SizedBox(height: 4),
+                          // Marks the inspected check, whatever its height.
+                          Container(
+                            height: 4,
+                            color: index == selected
+                                ? scheme.onSurface
+                                : Colors.transparent,
+                          ),
+                        ],
                       ),
                     ),
                 ],
