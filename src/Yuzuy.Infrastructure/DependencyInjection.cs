@@ -49,14 +49,38 @@ public static class DependencyInjection
 
     private static void AddPushNotifications(this IServiceCollection services, IConfiguration configuration)
     {
-        var projectId = configuration["Fcm:ProjectId"];
-        if (string.IsNullOrWhiteSpace(projectId))
+        var credentialsPath = configuration["Firebase:CredentialsPath"];
+        if (!string.IsNullOrWhiteSpace(credentialsPath))
+        {
+            var serviceAccount = FirebaseServiceAccount.FromFile(credentialsPath.Trim());
+            var projectIdOverride = configuration["Fcm:ProjectId"];
+            var projectId = string.IsNullOrWhiteSpace(projectIdOverride)
+                ? serviceAccount.ProjectId
+                : projectIdOverride.Trim();
+
+            services.AddSingleton(new FcmOptions(projectId));
+            services.AddSingleton(serviceAccount);
+            services.AddSingleton<IFcmAccessTokenProvider>(sp => new ServiceAccountFcmAccessTokenProvider(
+                new HttpClient { Timeout = TimeSpan.FromSeconds(10) },
+                sp.GetRequiredService<FirebaseServiceAccount>(),
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ServiceAccountFcmAccessTokenProvider>>()));
+            services.AddSingleton<IPushNotificationSender>(sp => new FcmHttpPushNotificationSender(
+                new HttpClient { Timeout = TimeSpan.FromSeconds(10) },
+                sp.GetRequiredService<FcmOptions>(),
+                sp.GetRequiredService<IFcmAccessTokenProvider>(),
+                sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FcmHttpPushNotificationSender>>()));
+            return;
+        }
+
+        var projectIdOnly = configuration["Fcm:ProjectId"];
+        if (string.IsNullOrWhiteSpace(projectIdOnly))
         {
             services.AddSingleton<IPushNotificationSender, LoggingPushNotificationSender>();
             return;
         }
 
-        var options = new FcmOptions(projectId.Trim(), configuration["Fcm:AccessToken"]);
+        var options = new FcmOptions(projectIdOnly.Trim(), configuration["Fcm:AccessToken"]);
         services.AddSingleton(options);
         services.AddSingleton<IFcmAccessTokenProvider, StaticFcmAccessTokenProvider>();
         services.AddSingleton<IPushNotificationSender>(sp => new FcmHttpPushNotificationSender(
