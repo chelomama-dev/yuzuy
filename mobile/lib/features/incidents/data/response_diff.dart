@@ -122,21 +122,57 @@ List<DiffLine> diffLines(String before, String after) {
     return [for (final line in left) DiffLine(kind: DiffLineKind.removed, text: line)];
   }
 
-  // Guard against quadratic memory on very large non-JSON payloads.
-  if (left.length * right.length > 250000) {
-    return [
-      for (final line in left) DiffLine(kind: DiffLineKind.removed, text: line),
-      for (final line in right) DiffLine(kind: DiffLineKind.added, text: line),
-    ];
+  // Strip common prefix/suffix so small edits in large 16 KiB JSON bodies
+  // still produce a fine-grained diff instead of hitting the quadratic guard.
+  var prefixLen = 0;
+  while (prefixLen < left.length &&
+      prefixLen < right.length &&
+      left[prefixLen] == right[prefixLen]) {
+    prefixLen++;
   }
 
-  final rows = left.length + 1;
-  final cols = right.length + 1;
+  var suffixLen = 0;
+  while (suffixLen < left.length - prefixLen &&
+      suffixLen < right.length - prefixLen &&
+      left[left.length - 1 - suffixLen] ==
+          right[right.length - 1 - suffixLen]) {
+    suffixLen++;
+  }
+
+  final midLeft = left.sublist(prefixLen, left.length - suffixLen);
+  final midRight = right.sublist(prefixLen, right.length - suffixLen);
+
+  final result = <DiffLine>[
+    for (var k = 0; k < prefixLen; k++)
+      DiffLine(kind: DiffLineKind.unchanged, text: left[k]),
+  ];
+
+  if (midLeft.isEmpty && midRight.isEmpty) {
+    // Identical bodies; suffixLen is 0 in this case.
+    return result;
+  }
+
+  // Guard against quadratic memory on very large non-JSON payloads.
+  if (midLeft.length * midRight.length > 250000) {
+    for (final line in midLeft) {
+      result.add(DiffLine(kind: DiffLineKind.removed, text: line));
+    }
+    for (final line in midRight) {
+      result.add(DiffLine(kind: DiffLineKind.added, text: line));
+    }
+    for (var k = left.length - suffixLen; k < left.length; k++) {
+      result.add(DiffLine(kind: DiffLineKind.unchanged, text: left[k]));
+    }
+    return result;
+  }
+
+  final rows = midLeft.length + 1;
+  final cols = midRight.length + 1;
   final dp = List.generate(rows, (_) => List<int>.filled(cols, 0));
 
-  for (var i = left.length - 1; i >= 0; i--) {
-    for (var j = right.length - 1; j >= 0; j--) {
-      if (left[i] == right[j]) {
+  for (var i = midLeft.length - 1; i >= 0; i--) {
+    for (var j = midRight.length - 1; j >= 0; j--) {
+      if (midLeft[i] == midRight[j]) {
         dp[i][j] = dp[i + 1][j + 1] + 1;
       } else {
         final down = dp[i + 1][j];
@@ -146,27 +182,29 @@ List<DiffLine> diffLines(String before, String after) {
     }
   }
 
-  final result = <DiffLine>[];
   var i = 0;
   var j = 0;
-  while (i < left.length && j < right.length) {
-    if (left[i] == right[j]) {
-      result.add(DiffLine(kind: DiffLineKind.unchanged, text: left[i]));
+  while (i < midLeft.length && j < midRight.length) {
+    if (midLeft[i] == midRight[j]) {
+      result.add(DiffLine(kind: DiffLineKind.unchanged, text: midLeft[i]));
       i++;
       j++;
     } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      result.add(DiffLine(kind: DiffLineKind.removed, text: left[i]));
+      result.add(DiffLine(kind: DiffLineKind.removed, text: midLeft[i]));
       i++;
     } else {
-      result.add(DiffLine(kind: DiffLineKind.added, text: right[j]));
+      result.add(DiffLine(kind: DiffLineKind.added, text: midRight[j]));
       j++;
     }
   }
-  while (i < left.length) {
-    result.add(DiffLine(kind: DiffLineKind.removed, text: left[i++]));
+  while (i < midLeft.length) {
+    result.add(DiffLine(kind: DiffLineKind.removed, text: midLeft[i++]));
   }
-  while (j < right.length) {
-    result.add(DiffLine(kind: DiffLineKind.added, text: right[j++]));
+  while (j < midRight.length) {
+    result.add(DiffLine(kind: DiffLineKind.added, text: midRight[j++]));
+  }
+  for (var k = left.length - suffixLen; k < left.length; k++) {
+    result.add(DiffLine(kind: DiffLineKind.unchanged, text: left[k]));
   }
   return result;
 }

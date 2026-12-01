@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -60,10 +61,17 @@ class LocalCheckRunner {
   Future<LocalCheckResult> run(MonitorDetail monitor) async {
     final timeout = Duration(milliseconds: monitor.timeoutMs);
     final stopwatch = Stopwatch()..start();
+    final cancelToken = CancelToken();
+    var timedOut = false;
+    final deadline = Timer(timeout, () {
+      timedOut = true;
+      cancelToken.cancel('timeout');
+    });
 
     try {
       final response = await _dio.request<String>(
         monitor.url,
+        cancelToken: cancelToken,
         options: Options(
           method: monitor.httpMethod,
           sendTimeout: timeout,
@@ -91,9 +99,13 @@ class LocalCheckRunner {
         status: MonitorStatus.down,
         httpStatusCode: error.response?.statusCode,
         totalMs: stopwatch.elapsedMilliseconds,
-        errorSummary: _describeDioError(error),
+        errorSummary: timedOut
+            ? 'Tiempo de espera agotado.'
+            : _describeDioError(error),
         assertions: const [],
       );
+    } finally {
+      deadline.cancel();
     }
   }
 
@@ -170,7 +182,10 @@ class LocalCheckRunner {
         assertions: outcomes,
       );
     }
-    if (assertions.isEmpty &&
+    final hasStatusCodeAssertion = assertions.any(
+      (assertion) => assertion.type == AssertionType.statusCode,
+    );
+    if (!hasStatusCodeAssertion &&
         (statusCode == null || statusCode < 200 || statusCode >= 400)) {
       return LocalCheckResult(
         status: MonitorStatus.down,

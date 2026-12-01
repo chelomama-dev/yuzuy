@@ -40,6 +40,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
       await ref.read(incidentActionsProvider).acknowledge(_key);
       if (mounted) showMessage(context, 'Incidente reconocido.');
     } on Object catch (error) {
+      ref.invalidate(incidentDetailProvider(_key));
       if (mounted) showMessage(context, errorMessage(error));
     }
     if (mounted) setState(() => _acknowledging = false);
