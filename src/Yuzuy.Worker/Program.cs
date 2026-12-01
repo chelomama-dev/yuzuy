@@ -9,6 +9,7 @@ builder.AddServiceDefaults();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<CheckSchedulerWorker>();
+builder.Services.AddHostedService<RollupAndRetentionWorker>();
 
 var host = builder.Build();
 host.Run();

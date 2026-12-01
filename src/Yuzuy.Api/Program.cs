@@ -40,7 +40,8 @@ api.MapTeamEndpoints();
 api.MapGroup("/teams/{teamId:guid}")
     .AddEndpointFilter<TeamMembershipFilter>()
     .MapProjectEndpoints()
-    .MapMonitorEndpoints();
+    .MapMonitorEndpoints()
+    .MapIncidentEndpoints();
 
 app.Run();
 
