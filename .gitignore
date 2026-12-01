@@ -511,3 +511,6 @@ firebase-service-account*.json
 mobile/config/azure.json
 **/*.g.dart
 .claude/settings.local.json
+
+# Local Azure Bicep parameter files (keep *.bicepparam.example tracked)
+infra/*.bicepparam
