@@ -1,3 +1,4 @@
+using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Checks;
 using Yuzuy.Domain.Monitors;
 
@@ -19,11 +20,11 @@ public interface ICheckStore
     Task<Monitor?> GetForCheckAsync(MonitorRef monitor, CancellationToken ct);
 
     /// <summary>
-    /// Saves the result and the monitor's new current state in one transaction. A paused monitor stays paused.
-    /// When <paramref name="nextRunAtUtc"/> is set, also reschedules the monitor and releases its lease.
+    /// Saves the result, updates the monitor's current state and last OK snapshot, and drives incident/SSL transitions
+    /// in one transaction. A paused monitor stays paused. When <paramref name="nextRunAtUtc"/> is set, also
+    /// reschedules the monitor and releases its lease.
     /// </summary>
-    /// <returns>False when the monitor was deleted meanwhile; nothing is saved.</returns>
-    Task<bool> TryRecordAsync(
+    Task<RecordCheckResult> TryRecordAsync(
         CheckResult result,
         CheckOutcome outcome,
         DateTimeOffset? nextRunAtUtc,
@@ -34,3 +35,8 @@ public interface ICheckStore
 }
 
 public sealed record MonitorRef(Guid TeamId, Guid MonitorId);
+
+public sealed record RecordCheckResult(bool Recorded, IReadOnlyList<AlertEvent> Alerts)
+{
+    public static readonly RecordCheckResult NotRecorded = new(false, []);
+}

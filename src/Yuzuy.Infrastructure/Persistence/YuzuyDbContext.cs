@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
 using Yuzuy.Domain.Projects;
 using Yuzuy.Domain.Teams;
@@ -18,6 +19,9 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
     public DbSet<Monitor> Monitors => Set<Monitor>();
     public DbSet<MonitorAssertion> MonitorAssertions => Set<MonitorAssertion>();
     public DbSet<CheckResult> CheckResults => Set<CheckResult>();
+    public DbSet<MonitorSnapshot> MonitorSnapshots => Set<MonitorSnapshot>();
+    public DbSet<Incident> Incidents => Set<Incident>();
+    public DbSet<MonitorHourlyStat> MonitorHourlyStats => Set<MonitorHourlyStat>();
 
     /// <summary>Data Protection key ring, shared by the API (encrypts) and the worker (decrypts).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -143,9 +147,79 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.Property(c => c.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
             b.Property(c => c.ErrorSummary).HasMaxLength(1000);
             b.HasIndex(c => new { c.MonitorId, c.ExecutedAtUtc }).IncludeProperties(c => new { c.TeamId, c.Status });
+            b.HasIndex(c => c.ExecutedAtUtc);
             b.HasOne<Monitor>()
                 .WithMany()
                 .HasForeignKey(c => c.MonitorId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MonitorSnapshot>(b =>
+        {
+            b.HasKey(s => s.MonitorId);
+            b.Property(s => s.MonitorId).ValueGeneratedNever();
+            b.OwnsOne(s => s.Snapshot, snap =>
+            {
+                snap.Property(p => p.CapturedAtUtc).HasColumnName("CapturedAtUtc").IsRequired();
+                snap.Property(p => p.HttpStatusCode).HasColumnName("HttpStatusCode");
+                snap.Property(p => p.HeadersJson).HasColumnName("HeadersJson").IsRequired();
+                snap.Property(p => p.Body).HasColumnName("Body").IsRequired();
+                snap.Property(p => p.BodyTruncated).HasColumnName("BodyTruncated").IsRequired();
+            });
+            b.Navigation(s => s.Snapshot).IsRequired();
+            b.HasOne<Monitor>()
+                .WithOne()
+                .HasForeignKey<MonitorSnapshot>(s => s.MonitorId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Incident>(b =>
+        {
+            b.HasKey(i => i.Id);
+            b.Property(i => i.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(i => i.Severity).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(i => i.ErrorSummary).HasMaxLength(1000);
+
+            b.OwnsOne(i => i.LastOkSnapshot, snap =>
+            {
+                snap.Property(p => p.CapturedAtUtc).HasColumnName("LastOkCapturedAtUtc");
+                snap.Property(p => p.HttpStatusCode).HasColumnName("LastOkHttpStatusCode");
+                snap.Property(p => p.HeadersJson).HasColumnName("LastOkHeadersJson");
+                snap.Property(p => p.Body).HasColumnName("LastOkBody");
+                snap.Property(p => p.BodyTruncated).HasColumnName("LastOkBodyTruncated");
+            });
+
+            b.OwnsOne(i => i.FailureSnapshot, snap =>
+            {
+                snap.Property(p => p.CapturedAtUtc).HasColumnName("FailureCapturedAtUtc");
+                snap.Property(p => p.HttpStatusCode).HasColumnName("FailureHttpStatusCode");
+                snap.Property(p => p.HeadersJson).HasColumnName("FailureHeadersJson");
+                snap.Property(p => p.Body).HasColumnName("FailureBody");
+                snap.Property(p => p.BodyTruncated).HasColumnName("FailureBodyTruncated");
+            });
+
+            b.HasIndex(i => new { i.TeamId, i.StartedAtUtc });
+            b.HasIndex(i => new { i.TeamId, i.MonitorId, i.StartedAtUtc });
+            b.HasIndex(i => i.MonitorId).HasFilter("[Status] = 'Open'").IsUnique();
+
+            b.HasOne<Monitor>()
+                .WithMany()
+                .HasForeignKey(i => i.MonitorId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            b.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(i => i.AcknowledgedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<MonitorHourlyStat>(b =>
+        {
+            b.HasKey(s => new { s.MonitorId, s.BucketStartUtc });
+            b.HasIndex(s => new { s.TeamId, s.MonitorId, s.BucketStartUtc });
+            b.HasOne<Monitor>()
+                .WithMany()
+                .HasForeignKey(s => s.MonitorId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

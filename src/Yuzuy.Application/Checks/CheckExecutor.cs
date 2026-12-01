@@ -1,15 +1,19 @@
+using Microsoft.Extensions.Logging;
+using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Common;
 using Yuzuy.Application.Monitors;
 using Yuzuy.Domain.Monitors;
 
 namespace Yuzuy.Application.Checks;
 
-/// <summary>Runs one check end to end: decrypt, request, evaluate, persist. Shared by the API and the worker.</summary>
+/// <summary>Runs one check end to end: decrypt, request, evaluate, persist, and dispatch alerts. Shared by the API and the worker.</summary>
 public sealed class CheckExecutor(
     ICheckStore store,
     ICheckRunner runner,
     MonitorSecrets secrets,
-    TimeProvider clock)
+    IAlertDispatcher alerts,
+    TimeProvider clock,
+    ILogger<CheckExecutor> logger)
 {
     /// <summary>Wait before confirming that a monitor that looked fine is really down.</summary>
     public static readonly TimeSpan ConfirmationDelay = TimeSpan.FromSeconds(2);
@@ -74,7 +78,29 @@ public sealed class CheckExecutor(
         };
 
         DateTimeOffset? nextRunAt = isScheduled ? startedAt.AddSeconds(monitor.IntervalSeconds) : null;
-        return await store.TryRecordAsync(result, outcome, nextRunAt, ct) ? result : null;
+        var recorded = await store.TryRecordAsync(result, outcome, nextRunAt, ct);
+        if (!recorded.Recorded)
+        {
+            return null;
+        }
+
+        foreach (var alert in recorded.Alerts)
+        {
+            try
+            {
+                await alerts.DispatchAsync(alert, ct);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Alert dispatch failed for {AlertType} on monitor {MonitorId}.",
+                    alert.TypeKey,
+                    monitor.Id);
+            }
+        }
+
+        return result;
     }
 
     private async Task<(DateTimeOffset ExecutedAt, CheckOutcome Outcome, CheckEvaluation Evaluation)> AttemptAsync(

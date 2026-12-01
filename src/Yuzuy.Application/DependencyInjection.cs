@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
+using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Checks;
+using Yuzuy.Application.Incidents;
 using Yuzuy.Application.Me;
 using Yuzuy.Application.Monitors;
 using Yuzuy.Application.Projects;
+using Yuzuy.Application.Stats;
 using Yuzuy.Application.Teams;
 
 namespace Yuzuy.Application;
@@ -47,6 +50,15 @@ public static class DependencyInjection
         services.AddScoped<CheckExecutor>();
         services.AddScoped<CheckNowHandler>();
         services.AddScoped<ListChecksHandler>();
+
+        services.AddScoped<ListIncidentsHandler>();
+        services.AddScoped<GetIncidentHandler>();
+        services.AddScoped<AcknowledgeIncidentHandler>();
+
+        services.AddScoped<GetMonitorStatsHandler>();
+        services.AddScoped<MonitorStatsRollupService>();
+
+        services.AddScoped<IAlertDispatcher, AlertDispatcher>();
 
         return services;
     }

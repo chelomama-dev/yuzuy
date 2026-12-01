@@ -1,6 +1,9 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Common;
+using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
 
 namespace Yuzuy.Infrastructure.Persistence;
@@ -36,7 +39,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
             .Include(m => m.Assertions)
             .FirstOrDefaultAsync(m => m.TeamId == monitor.TeamId && m.Id == monitor.MonitorId, ct);
 
-    public async Task<bool> TryRecordAsync(
+    public async Task<RecordCheckResult> TryRecordAsync(
         CheckResult result,
         CheckOutcome outcome,
         DateTimeOffset? nextRunAtUtc,
@@ -70,13 +73,46 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
 
         if (updated == 0)
         {
-            return false;
+            return RecordCheckResult.NotRecorded;
+        }
+
+        // Now that the monitor row is exclusively locked in this transaction, read its committed metadata.
+        var monitorState = await db.Monitors
+            .AsNoTracking()
+            .Where(m => m.TeamId == result.TeamId && m.Id == result.MonitorId)
+            .Select(m => new
+            {
+                m.Name,
+                m.IsPaused,
+                m.LastSslAlertThresholdDays,
+                m.LastSslAlertExpiresAtUtc
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (monitorState is null)
+        {
+            return RecordCheckResult.NotRecorded;
         }
 
         db.CheckResults.Add(result);
+        var alerts = new List<AlertEvent>();
+
+        if (!monitorState.IsPaused)
+        {
+            await ApplyIncidentAndSnapshotTransitionsAsync(result, outcome, monitorState.Name, alerts, ct);
+            await ApplySslExpiryTransitionAsync(
+                result,
+                outcome,
+                monitorState.Name,
+                monitorState.LastSslAlertExpiresAtUtc,
+                monitorState.LastSslAlertThresholdDays,
+                alerts,
+                ct);
+        }
+
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return true;
+        return new RecordCheckResult(true, alerts);
     }
 
     public Task RescheduleAsync(MonitorRef monitor, DateTimeOffset nextRunAtUtc, CancellationToken ct) =>
@@ -87,4 +123,168 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                     .SetProperty(m => m.NextRunAtUtc, nextRunAtUtc)
                     .SetProperty(m => m.LockedUntilUtc, (DateTimeOffset?)null),
                 ct);
+
+    private async Task ApplyIncidentAndSnapshotTransitionsAsync(
+        CheckResult result,
+        CheckOutcome outcome,
+        string monitorName,
+        List<AlertEvent> alerts,
+        CancellationToken ct)
+    {
+        var openIncident = await db.Incidents
+            .FirstOrDefaultAsync(
+                i => i.TeamId == result.TeamId
+                     && i.MonitorId == result.MonitorId
+                     && i.Status == IncidentStatus.Open,
+                ct);
+
+        if (result.Status == MonitorStatus.Up)
+        {
+            if (outcome.HttpStatusCode is not null)
+            {
+                var okSnapshot = BuildSnapshot(result.ExecutedAtUtc, outcome);
+                var existing = await db.MonitorSnapshots
+                    .FirstOrDefaultAsync(s => s.MonitorId == result.MonitorId, ct);
+
+                if (existing is null)
+                {
+                    db.MonitorSnapshots.Add(new MonitorSnapshot
+                    {
+                        MonitorId = result.MonitorId,
+                        TeamId = result.TeamId,
+                        Snapshot = okSnapshot
+                    });
+                }
+                else
+                {
+                    existing.Snapshot = okSnapshot;
+                }
+            }
+
+            if (openIncident is not null && openIncident.Resolve(result.ExecutedAtUtc))
+            {
+                alerts.Add(new AlertEvent(
+                    AlertEventType.IncidentResolved,
+                    result.TeamId,
+                    result.MonitorId,
+                    monitorName,
+                    openIncident.Id,
+                    openIncident.Severity));
+            }
+
+            return;
+        }
+
+        if (result.Status is not (MonitorStatus.Degraded or MonitorStatus.Down))
+        {
+            return;
+        }
+
+        var failureSnapshot = outcome.HttpStatusCode is not null
+            ? BuildSnapshot(result.ExecutedAtUtc, outcome)
+            : null;
+
+        if (openIncident is null)
+        {
+            var lastOk = await db.MonitorSnapshots
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.MonitorId == result.MonitorId, ct);
+
+            var incident = Incident.Open(
+                result.TeamId,
+                result.MonitorId,
+                result.Status,
+                result.ErrorSummary,
+                result.ExecutedAtUtc,
+                lastOk?.Snapshot,
+                failureSnapshot);
+
+            db.Incidents.Add(incident);
+            alerts.Add(new AlertEvent(
+                AlertEventType.IncidentOpened,
+                result.TeamId,
+                result.MonitorId,
+                monitorName,
+                incident.Id,
+                incident.Severity,
+                incident.ErrorSummary));
+        }
+        else if (result.Status == MonitorStatus.Down
+                 && openIncident.EscalateToDown(result.ErrorSummary, failureSnapshot))
+        {
+            alerts.Add(new AlertEvent(
+                AlertEventType.IncidentEscalated,
+                result.TeamId,
+                result.MonitorId,
+                monitorName,
+                openIncident.Id,
+                openIncident.Severity,
+                openIncident.ErrorSummary));
+        }
+    }
+
+    private async Task ApplySslExpiryTransitionAsync(
+        CheckResult result,
+        CheckOutcome outcome,
+        string monitorName,
+        DateTimeOffset? lastAlertExpiresAtUtc,
+        int? lastAlertThresholdDays,
+        List<AlertEvent> alerts,
+        CancellationToken ct)
+    {
+        if (outcome.SslExpiresAtUtc is not { } expiresAtUtc)
+        {
+            return;
+        }
+
+        var crossedThreshold = SslExpiryPolicy.EvaluateAlertThreshold(
+            expiresAtUtc,
+            result.SslDaysRemaining,
+            lastAlertExpiresAtUtc,
+            lastAlertThresholdDays);
+
+        if (crossedThreshold is { } threshold)
+        {
+            await db.Monitors
+                .Where(m => m.TeamId == result.TeamId && m.Id == result.MonitorId)
+                .ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(m => m.LastSslAlertThresholdDays, threshold)
+                        .SetProperty(m => m.LastSslAlertExpiresAtUtc, expiresAtUtc),
+                    ct);
+
+            alerts.Add(new AlertEvent(
+                AlertEventType.SslExpiring,
+                result.TeamId,
+                result.MonitorId,
+                monitorName,
+                SslDaysRemaining: result.SslDaysRemaining));
+        }
+        else if (lastAlertExpiresAtUtc is not null
+                 && lastAlertExpiresAtUtc.Value != expiresAtUtc
+                 && SslExpiryPolicy.GetThreshold(result.SslDaysRemaining) is null)
+        {
+            // Certificate was renewed beyond the alert window; clear stale alert state.
+            await db.Monitors
+                .Where(m => m.TeamId == result.TeamId && m.Id == result.MonitorId)
+                .ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(m => m.LastSslAlertThresholdDays, (int?)null)
+                        .SetProperty(m => m.LastSslAlertExpiresAtUtc, (DateTimeOffset?)null),
+                    ct);
+        }
+    }
+
+    private static ResponseSnapshot BuildSnapshot(DateTimeOffset executedAtUtc, CheckOutcome outcome)
+    {
+        var headersJson = outcome.ResponseHeaders.Count == 0
+            ? "{}"
+            : JsonSerializer.Serialize(outcome.ResponseHeaders);
+
+        return ResponseSnapshot.Create(
+            executedAtUtc,
+            outcome.HttpStatusCode,
+            headersJson,
+            outcome.ResponseBody);
+    }
 }
