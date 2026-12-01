@@ -32,35 +32,47 @@ public sealed class MonitorStatsRepository(YuzuyDbContext db) : IMonitorStatsRep
             return;
         }
 
-        var minBucket = buckets.Min(b => b.BucketStartUtc);
-        var maxBucket = buckets.Max(b => b.BucketStartUtc);
-        var monitorIds = buckets.Select(b => b.MonitorId).Distinct().ToList();
-
-        var existing = await db.MonitorHourlyStats
-            .Where(s => monitorIds.Contains(s.MonitorId)
-                        && s.BucketStartUtc >= minBucket
-                        && s.BucketStartUtc <= maxBucket)
-            .ToDictionaryAsync(s => (s.MonitorId, s.BucketStartUtc), ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         foreach (var bucket in buckets)
         {
-            if (existing.TryGetValue((bucket.MonitorId, bucket.BucketStartUtc), out var row))
-            {
-                row.TotalChecks = bucket.TotalChecks;
-                row.UpChecks = bucket.UpChecks;
-                row.DegradedChecks = bucket.DegradedChecks;
-                row.DownChecks = bucket.DownChecks;
-                row.AvgTotalMs = bucket.AvgTotalMs;
-                row.P95TotalMs = bucket.P95TotalMs;
-                row.MaxTotalMs = bucket.MaxTotalMs;
-            }
-            else
-            {
-                db.MonitorHourlyStats.Add(bucket);
-            }
+            // Guard against concurrent monitor deletion (FK) and multi-replica races (PK) via HOLDLOCK MERGE.
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                MERGE MonitorHourlyStats WITH (HOLDLOCK) AS target
+                USING (
+                    SELECT
+                        {bucket.MonitorId} AS MonitorId,
+                        {bucket.BucketStartUtc} AS BucketStartUtc,
+                        {bucket.TeamId} AS TeamId,
+                        {bucket.TotalChecks} AS TotalChecks,
+                        {bucket.UpChecks} AS UpChecks,
+                        {bucket.DegradedChecks} AS DegradedChecks,
+                        {bucket.DownChecks} AS DownChecks,
+                        {bucket.AvgTotalMs} AS AvgTotalMs,
+                        {bucket.P95TotalMs} AS P95TotalMs,
+                        {bucket.MaxTotalMs} AS MaxTotalMs
+                    WHERE EXISTS (
+                        SELECT 1 FROM Monitors
+                        WHERE Id = {bucket.MonitorId} AND TeamId = {bucket.TeamId}
+                    )
+                ) AS src
+                ON target.MonitorId = src.MonitorId AND target.BucketStartUtc = src.BucketStartUtc
+                WHEN MATCHED THEN
+                    UPDATE SET
+                        TotalChecks = src.TotalChecks,
+                        UpChecks = src.UpChecks,
+                        DegradedChecks = src.DegradedChecks,
+                        DownChecks = src.DownChecks,
+                        AvgTotalMs = src.AvgTotalMs,
+                        P95TotalMs = src.P95TotalMs,
+                        MaxTotalMs = src.MaxTotalMs
+                WHEN NOT MATCHED THEN
+                    INSERT (MonitorId, BucketStartUtc, TeamId, TotalChecks, UpChecks, DegradedChecks, DownChecks, AvgTotalMs, P95TotalMs, MaxTotalMs)
+                    VALUES (src.MonitorId, src.BucketStartUtc, src.TeamId, src.TotalChecks, src.UpChecks, src.DegradedChecks, src.DownChecks, src.AvgTotalMs, src.P95TotalMs, src.MaxTotalMs);
+                """, ct);
         }
 
-        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     public Task<int> DeleteChecksOlderThanAsync(DateTimeOffset cutoffUtc, CancellationToken ct) =>

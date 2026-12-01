@@ -79,12 +79,8 @@ public sealed class FcmHttpPushNotificationSender(
 
     internal static bool IsInvalidTokenResponse(HttpStatusCode statusCode, string responseBody)
     {
-        if (statusCode == HttpStatusCode.NotFound)
-        {
-            return true;
-        }
-
-        if (statusCode != HttpStatusCode.BadRequest || string.IsNullOrWhiteSpace(responseBody))
+        if (statusCode is not (HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
+            || string.IsNullOrWhiteSpace(responseBody))
         {
             return false;
         }
@@ -103,7 +99,7 @@ public sealed class FcmHttpPushNotificationSender(
                 {
                     if (detail.TryGetProperty("errorCode", out var code)
                         && code.ValueKind == JsonValueKind.String
-                        && code.GetString() is "UNREGISTERED" or "INVALID_ARGUMENT")
+                        && string.Equals(code.GetString(), "UNREGISTERED", StringComparison.Ordinal))
                     {
                         return true;
                     }
@@ -112,7 +108,7 @@ public sealed class FcmHttpPushNotificationSender(
 
             if (error.TryGetProperty("status", out var status)
                 && status.ValueKind == JsonValueKind.String
-                && status.GetString() is "NOT_FOUND" or "UNREGISTERED")
+                && string.Equals(status.GetString(), "UNREGISTERED", StringComparison.Ordinal))
             {
                 return true;
             }

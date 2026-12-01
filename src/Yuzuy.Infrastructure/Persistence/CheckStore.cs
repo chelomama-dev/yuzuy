@@ -144,7 +144,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
             {
                 var okSnapshot = BuildSnapshot(result.ExecutedAtUtc, outcome);
                 var existing = await db.MonitorSnapshots
-                    .FirstOrDefaultAsync(s => s.MonitorId == result.MonitorId, ct);
+                    .FirstOrDefaultAsync(s => s.TeamId == result.TeamId && s.MonitorId == result.MonitorId, ct);
 
                 if (existing is null)
                 {
@@ -188,7 +188,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
         {
             var lastOk = await db.MonitorSnapshots
                 .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.MonitorId == result.MonitorId, ct);
+                .FirstOrDefaultAsync(s => s.TeamId == result.TeamId && s.MonitorId == result.MonitorId, ct);
 
             var incident = Incident.Open(
                 result.TeamId,
