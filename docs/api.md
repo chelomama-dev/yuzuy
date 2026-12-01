@@ -34,10 +34,10 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | `POST /api/teams/{teamId}/monitors/{monitorId}/check-now` | Execute an immediate SSRF-protected check from Azure | Yes |
 | `GET /api/teams/{teamId}/monitors/{monitorId}/checks` | List recent check results with DNS/TCP/TLS/TTFB timings | Yes |
 | **Phase 1.3: Incidents & Hourly Stats** | | |
-| `GET /api/teams/{teamId}/incidents` | List team incidents (optional `monitorId` / `status` / `limit` filter) | No |
-| `GET /api/teams/{teamId}/incidents/{incidentId}` | Get incident detail with last `OK` vs failure response snapshots | No |
-| `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge` | Acknowledge an open incident as the current user | No |
-| `GET /api/teams/{teamId}/monitors/{monitorId}/stats` | List hourly rollup statistics (`MonitorHourlyStats`) for a monitor | No |
+| `GET /api/teams/{teamId}/incidents` | List team incidents (optional `monitorId` / `status` / `limit` filter) | Yes |
+| `GET /api/teams/{teamId}/incidents/{incidentId}` | Get incident detail with last `OK` vs failure response snapshots | Yes |
+| `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge` | Acknowledge an open incident as the current user | Yes |
+| `GET /api/teams/{teamId}/monitors/{monitorId}/stats` | List hourly rollup statistics (`MonitorHourlyStats`) for a monitor | Yes |
 
 ---
 
