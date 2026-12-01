@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yuzuy/app/theme.dart';
+import 'package:yuzuy/core/local_checker/local_check_runner.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
@@ -11,6 +12,7 @@ import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_labels.dart';
 import 'package:yuzuy/features/monitors/presentation/check_history_bar.dart';
 import 'package:yuzuy/features/monitors/presentation/latency_breakdown.dart';
+import 'package:yuzuy/features/monitors/presentation/local_check_sheet.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
 import 'package:yuzuy/features/monitors/presentation/ssl_card.dart';
 
@@ -31,6 +33,7 @@ class MonitorDetailScreen extends ConsumerStatefulWidget {
 
 class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
   var _checking = false;
+  var _checkingLocally = false;
   var _toggling = false;
   var _deleting = false;
 
@@ -53,6 +56,23 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
       if (mounted) showMessage(context, errorMessage(error));
     }
     if (mounted) setState(() => _checking = false);
+  }
+
+  Future<void> _checkLocally(MonitorDetail monitor) async {
+    setState(() => _checkingLocally = true);
+    try {
+      final result = await ref.read(localCheckRunnerProvider).run(monitor);
+      if (mounted) {
+        await showLocalCheckResultSheet(
+          context,
+          monitor: monitor,
+          result: result,
+        );
+      }
+    } on Object catch (error) {
+      if (mounted) showMessage(context, errorMessage(error));
+    }
+    if (mounted) setState(() => _checkingLocally = false);
   }
 
   Future<void> _setActive(bool active) async {
@@ -165,6 +185,30 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
                           )
                         : const Icon(Icons.play_arrow),
                     label: const Text('Probar ahora'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _checkingLocally
+                        ? null
+                        : () => _checkLocally(data),
+                    icon: _checkingLocally
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.smartphone),
+                    label: const Text('Probar desde mi dispositivo'),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: () => context.push(
+                      Routes.incidents(
+                        widget.teamId,
+                        monitorId: widget.monitorId,
+                      ),
+                    ),
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('Ver incidentes de este monitor'),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
