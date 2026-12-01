@@ -41,6 +41,12 @@ public sealed class Monitor
 
     public string? SslIssuer { get; private set; }
 
+    /// <summary>Last SSL expiry threshold (14, 7, or 1 days) for which an alert was dispatched.</summary>
+    public int? LastSslAlertThresholdDays { get; private set; }
+
+    /// <summary>Certificate expiry timestamp associated with <see cref="LastSslAlertThresholdDays"/>.</summary>
+    public DateTimeOffset? LastSslAlertExpiresAtUtc { get; private set; }
+
     public DateTimeOffset NextRunAtUtc { get; set; }
 
     /// <summary>Lease held by the worker replica that is running this monitor.</summary>
@@ -88,6 +94,8 @@ public sealed class Monitor
         Url = url;
         SslExpiresAtUtc = null;
         SslIssuer = null;
+        LastSslAlertThresholdDays = null;
+        LastSslAlertExpiresAtUtc = null;
     }
 
     public static int? DaysUntil(DateTimeOffset? expiresAtUtc, DateTimeOffset nowUtc) =>

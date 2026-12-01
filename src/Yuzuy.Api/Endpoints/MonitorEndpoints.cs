@@ -1,5 +1,6 @@
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Monitors;
+using Yuzuy.Application.Stats;
 
 namespace Yuzuy.Api.Endpoints;
 
@@ -90,6 +91,19 @@ public static class MonitorEndpoints
             CancellationToken ct) =>
         {
             var result = await handler.HandleAsync(teamId, monitorId, limit, ct);
+            return result.IsSuccess
+                ? Results.Ok(result.Value)
+                : ProblemDetailsMapper.ToHttpResult(result.Error!);
+        });
+
+        team.MapGet("/monitors/{monitorId:guid}/stats", async (
+            Guid teamId,
+            Guid monitorId,
+            int? hours,
+            GetMonitorStatsHandler handler,
+            CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(teamId, monitorId, hours, ct);
             return result.IsSuccess
                 ? Results.Ok(result.Value)
                 : ProblemDetailsMapper.ToHttpResult(result.Error!);

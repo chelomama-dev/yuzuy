@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Common;
 using Yuzuy.Infrastructure.Checks;
+using Yuzuy.Infrastructure.Notifications;
 using Yuzuy.Infrastructure.Persistence;
 using Yuzuy.Infrastructure.Security;
 
@@ -33,12 +35,35 @@ public static class DependencyInjection
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IMonitorRepository, MonitorRepository>();
         services.AddScoped<ICheckStore, CheckStore>();
+        services.AddScoped<IIncidentRepository, IncidentRepository>();
+        services.AddScoped<IMonitorStatsRepository, MonitorStatsRepository>();
+        services.AddScoped<IAlertRecipientRepository, AlertRecipientRepository>();
 
         services.AddSecretProtection(configuration);
+        services.AddPushNotifications(configuration);
         services.AddSingleton<ICheckAddressPolicy, PublicAddressPolicy>();
         services.AddSingleton<ICheckRunner, SocketsHttpCheckRunner>();
 
         return services;
+    }
+
+    private static void AddPushNotifications(this IServiceCollection services, IConfiguration configuration)
+    {
+        var projectId = configuration["Fcm:ProjectId"];
+        if (string.IsNullOrWhiteSpace(projectId))
+        {
+            services.AddSingleton<IPushNotificationSender, LoggingPushNotificationSender>();
+            return;
+        }
+
+        var options = new FcmOptions(projectId.Trim(), configuration["Fcm:AccessToken"]);
+        services.AddSingleton(options);
+        services.AddSingleton<IFcmAccessTokenProvider, StaticFcmAccessTokenProvider>();
+        services.AddSingleton<IPushNotificationSender>(sp => new FcmHttpPushNotificationSender(
+            new HttpClient { Timeout = TimeSpan.FromSeconds(10) },
+            sp.GetRequiredService<FcmOptions>(),
+            sp.GetRequiredService<IFcmAccessTokenProvider>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FcmHttpPushNotificationSender>>()));
     }
 
     /// <summary>
