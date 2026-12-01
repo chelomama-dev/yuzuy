@@ -514,3 +514,7 @@ mobile/config/azure.json
 
 # Local Azure Bicep parameter files (keep *.bicepparam.example tracked)
 infra/*.bicepparam
+
+# Keep Android debug source set tracked despite Visual Studio's [Dd]ebug/ rule
+!mobile/android/app/src/debug/
+!mobile/android/app/src/debug/**

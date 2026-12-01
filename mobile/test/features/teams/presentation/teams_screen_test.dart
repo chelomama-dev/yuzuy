@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/features/teams/data/fake_teams_repository.dart';

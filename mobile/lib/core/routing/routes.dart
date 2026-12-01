@@ -1,6 +1,7 @@
 /// Paths of the app screens.
 abstract final class Routes {
   static const dashboard = '/';
+  static const signIn = '/sign-in';
   static const teams = '/teams';
   static const settings = '/settings';
 

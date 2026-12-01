@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/utils/curl_parser.dart';
 

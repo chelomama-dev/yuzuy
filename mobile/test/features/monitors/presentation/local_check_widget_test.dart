@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';

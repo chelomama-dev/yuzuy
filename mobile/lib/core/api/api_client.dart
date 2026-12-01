@@ -57,6 +57,10 @@ class ApiClient {
   /// POST for endpoints that answer `204 No Content`.
   Future<void> post(String path) => _send(() => _dio.post<Object?>(path));
 
+  /// PUT for endpoints that answer `204 No Content`.
+  Future<void> put(String path, {Object? body}) =>
+      _send(() => _dio.put<Object?>(path, data: body));
+
   Future<void> delete(String path) => _send(() => _dio.delete<Object?>(path));
 
   Future<Map<String, dynamic>> _object(
