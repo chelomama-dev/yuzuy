@@ -46,6 +46,10 @@ class MeNotifier extends AsyncNotifier<Me> {
     await _repository.declineInvitation(invitationId);
     await reload();
   }
+
+  void applyProfile(Me updated) {
+    state = AsyncData(updated);
+  }
 }
 
 final selectedTeamIdProvider = NotifierProvider<SelectedTeamNotifier, String?>(
