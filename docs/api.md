@@ -2,7 +2,7 @@
 
 The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mobile/`). It changes **before** the API or the app do, and each side uses only what it describes ([AGENTS.md](../AGENTS.md)).
 
-> **Status: Phase 1.2 (Projects, Monitors, Assertions & Checks) defined.** The table below shows which endpoints the API implements. Until an endpoint is implemented, the app develops against `DEMO=true` fake repositories shaped like the examples below. Every change goes in the [changelog](#changelog).
+> **Status: Phase 1.3 (Incidents, Hourly Stats & FCM Alerts) defined.** The table below shows which endpoints the API implements. Until an endpoint is implemented, the app develops against `DEMO=true` fake repositories shaped like the examples below. Every change goes in the [changelog](#changelog).
 
 | Endpoint | Purpose | Implemented |
 |---|---|---|
@@ -33,6 +33,11 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | `DELETE /api/teams/{teamId}/monitors/{monitorId}` | Delete a monitor and its check history | Yes |
 | `POST /api/teams/{teamId}/monitors/{monitorId}/check-now` | Execute an immediate SSRF-protected check from Azure | Yes |
 | `GET /api/teams/{teamId}/monitors/{monitorId}/checks` | List recent check results with DNS/TCP/TLS/TTFB timings | Yes |
+| **Phase 1.3: Incidents & Hourly Stats** | | |
+| `GET /api/teams/{teamId}/incidents` | List team incidents (optional `monitorId` / `status` / `limit` filter) | No |
+| `GET /api/teams/{teamId}/incidents/{incidentId}` | Get incident detail with last `OK` vs failure response snapshots | No |
+| `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge` | Acknowledge an open incident as the current user | No |
+| `GET /api/teams/{teamId}/monitors/{monitorId}/stats` | List hourly rollup statistics (`MonitorHourlyStats`) for a monitor | No |
 
 ---
 
@@ -507,14 +512,159 @@ Lists recent check results for the monitor, newest first.
 
 ---
 
+## Incidents
+
+Incidents are opened automatically when a monitor transitions from `up` to `down` or `degraded` (after confirmation retries for scheduled checks), escalated if an open `degraded` incident transitions to `down`, and resolved automatically when a subsequent check succeeds (`up`).
+
+Each incident stores two bounded response snapshots for mobile diffing:
+- `lastOkSnapshot` (*nullable*): the last `up` response observed before the incident opened (null if the monitor had never succeeded before failing).
+- `failureSnapshot` (*nullable*): the failed response that opened (or escalated) the incident (null if the failure happened before any HTTP response was received, e.g., DNS/TLS/timeout error).
+
+Snapshots contain only **response** data (status code, response headers, and response body truncated to at most 16 KiB UTF-8). Sensitive monitor request headers/bodies are never stored in snapshots.
+
+### `GET /api/teams/{teamId}/incidents`
+Lists incidents belonging to the team, newest `startedAt` first.
+- Optional query parameters:
+  - `monitorId`: filter by monitor UUID.
+  - `status`: `open` or `resolved`.
+  - `limit`: `1`–`100` (default `50`).
+
+`200 OK`
+```json
+{
+  "incidents": [
+    {
+      "incidentId": "4a3b2c1d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+      "monitorName": "Checkout API",
+      "status": "open",
+      "severity": "down",
+      "errorSummary": "HTTP status was 503, expected 200.",
+      "startedAt": "2026-12-01T14:10:00Z",
+      "resolvedAt": null,
+      "acknowledgedAt": "2026-12-01T14:12:30Z",
+      "acknowledgedBy": {
+        "userId": "6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c",
+        "displayName": "Ada Lovelace"
+      }
+    }
+  ]
+}
+```
+- `status`: `open` | `resolved`.
+- `severity`: `down` | `degraded`.
+- `errorSummary`, `resolvedAt`, `acknowledgedAt`, `acknowledgedBy`: *nullable*.
+- `404 Not Found` if the team does not exist or the caller is not a member.
+
+### `GET /api/teams/{teamId}/incidents/{incidentId}`
+Returns full incident details including the `lastOkSnapshot` and `failureSnapshot` for side-by-side diffing.
+
+`200 OK`
+```json
+{
+  "incidentId": "4a3b2c1d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+  "monitorName": "Checkout API",
+  "monitorUrl": "https://api.example.com/v1/checkout/health",
+  "status": "open",
+  "severity": "down",
+  "errorSummary": "HTTP status was 503, expected 200.",
+  "startedAt": "2026-12-01T14:10:00Z",
+  "resolvedAt": null,
+  "acknowledgedAt": null,
+  "acknowledgedBy": null,
+  "lastOkSnapshot": {
+    "capturedAt": "2026-12-01T14:09:00Z",
+    "httpStatusCode": 200,
+    "headers": {
+      "content-type": "application/json",
+      "x-region": "westeurope"
+    },
+    "body": "{\"status\":\"ok\",\"db\":\"connected\"}",
+    "bodyTruncated": false
+  },
+  "failureSnapshot": {
+    "capturedAt": "2026-12-01T14:10:00Z",
+    "httpStatusCode": 503,
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "30"
+    },
+    "body": "{\"status\":\"error\",\"code\":\"DB_POOL_EXHAUSTED\"}",
+    "bodyTruncated": false
+  }
+}
+```
+- `lastOkSnapshot`, `failureSnapshot`, `errorSummary`, `resolvedAt`, `acknowledgedAt`, `acknowledgedBy`: *nullable*.
+- Inside a snapshot, `httpStatusCode` is *nullable* (null on transport/DNS/TLS errors before an HTTP status was received), `headers` is a JSON object (`{}` if none), `body` is a string (`""` if empty), and `bodyTruncated` is a boolean.
+- `404 Not Found` if the team or incident does not exist or the caller is not a member.
+
+### `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge`
+Acknowledges an open incident on behalf of the signed-in team member (both `admin` and `member` roles may acknowledge).
+- Calling it on an already-acknowledged open incident is idempotent and returns `200 OK` with the existing acknowledgement unchanged.
+- Calling it on a `resolved` incident returns `409 Conflict` with a Spanish `detail` (e.g., `"El incidente ya está resuelto."`).
+- `200 OK`: updated `IncidentDetail`.
+- `404 Not Found`.
+
+---
+
+## Monitor Hourly Stats
+
+### `GET /api/teams/{teamId}/monitors/{monitorId}/stats`
+Returns hourly rolled-up statistics (`MonitorHourlyStats`) for a monitor, oldest `bucketStart` first, for latency and uptime charts.
+- Optional query parameter `hours`: `1`–`720` (default `24`).
+
+`200 OK`
+```json
+{
+  "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+  "hours": 24,
+  "buckets": [
+    {
+      "bucketStart": "2026-12-01T13:00:00Z",
+      "totalChecks": 60,
+      "upChecks": 59,
+      "degradedChecks": 1,
+      "downChecks": 0,
+      "uptimePercent": 98.33,
+      "avgTotalMs": 148,
+      "p95TotalMs": 290,
+      "maxTotalMs": 412
+    }
+  ]
+}
+```
+- `404 Not Found` if the team or monitor does not exist or the caller is not a member.
+
+---
+
+## Push Notifications (FCM)
+
+When an incident opens, escalates (`degraded` → `down`), resolves, or a monitor certificate crosses an expiry threshold (`14`, `7`, or `1` days remaining), `Yuzuy.Worker` dispatches push notifications to every team member's registered devices (`PUT /api/me/devices/{installationId}`), **skipping users whose local wall-clock time** (in their IANA `timeZone`) falls inside `[quietHoursStart, quietHoursEnd)`.
+
+Every FCM message includes a `data` map with string values for mobile deep-linking:
+```json
+{
+  "type": "incident_opened",
+  "teamId": "0c9a7e52-3b1f-4d6a-8e2c-1f2a3b4c5d6e",
+  "monitorId": "7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f",
+  "incidentId": "4a3b2c1d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+}
+```
+- `type`: `incident_opened` | `incident_escalated` | `incident_resolved` | `ssl_expiring`.
+- `incidentId` is omitted (or empty) for `ssl_expiring`.
+
+---
+
 ## Upcoming Phases (routes reserved)
 
-- **Phase 1.3 (Incidents & Alerts):** `/api/teams/{teamId}/incidents`, `/api/teams/{teamId}/incidents/{incidentId}`, `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge`.
+- **Phase 2:** Heartbeats (`POST /hb/{token}`), external team alert channels (`/api/teams/{teamId}/alert-channels`), manual remediation webhooks.
 
 ---
 
 ## Changelog
 
+- **2026-12-01:** Defined Phase 1.3 contract for Incidents (`GET /incidents`, `GET /incidents/{incidentId}` with `lastOkSnapshot`/`failureSnapshot` diff payloads, `POST /acknowledge`), Monitor Hourly Stats (`GET /monitors/{monitorId}/stats`), and FCM push notification data payload.
 - **2026-11-30:** Defined full Phase 1.2 contract for Projects, Monitors, Assertions (write-only encrypted headers/body), on-demand `check-now`, and CheckResults with DNS/TCP/TLS/TTFB timings and SSL metadata.
 - **2026-11-30:** Defined full Phase 1.1 contract for Auth, `GET/PATCH /api/me`, FCM device registration (`PUT/DELETE /api/me/devices/{installationId}`), Teams, Members, and email-verified Invitations.
 - **2026-11-30:** Initial Phase 0 baseline contract (`GET /health`).
