@@ -1,0 +1,23 @@
+using './main.bicep'
+
+param location = 'westeurope'
+param environmentName = 'prod'
+param baseName = 'yuzuy'
+
+param apiImage = 'ghcr.io/chelomama-dev/yuzuy-api:latest'
+param workerImage = 'ghcr.io/chelomama-dev/yuzuy-worker:latest'
+
+// Replace with values from infra/scripts/bootstrap-entra-apps.sh
+param entraTenantId = '00000000-0000-0000-0000-000000000000'
+param entraApiClientId = '00000000-0000-0000-0000-000000000000'
+
+// Replace with your Entra ID UPN and Object ID (az ad signed-in-user show --query "{upn:userPrincipalName,id:id}")
+param sqlEntraAdminLogin = 'admin@example.com'
+param sqlEntraAdminObjectId = '00000000-0000-0000-0000-000000000000'
+
+// Optional: Firebase project ID for FCM HTTP v1 push notifications
+param fcmProjectId = ''
+
+param apiMinReplicas = 1
+param workerMinReplicas = 1
+param enableKeyVaultPurgeProtection = true
