@@ -35,6 +35,12 @@ class DashboardScreen extends ConsumerWidget {
             : TeamSelectorButton(team: team),
         actions: [
           if (ref.watch(appConfigProvider).demoMode) const _DemoTag(),
+          if (team != null)
+            IconButton(
+              tooltip: 'Incidentes',
+              onPressed: () => context.push(Routes.incidents(team.teamId)),
+              icon: const Icon(Icons.notifications_active_outlined),
+            ),
           IconButton(
             tooltip: 'Equipos e invitaciones',
             onPressed: () => context.push(Routes.teams),
@@ -43,6 +49,11 @@ class DashboardScreen extends ConsumerWidget {
               isLabelVisible: invitations > 0,
               child: const Icon(Icons.group),
             ),
+          ),
+          IconButton(
+            tooltip: 'Ajustes',
+            onPressed: () => context.push(Routes.settings),
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),

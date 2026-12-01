@@ -1,0 +1,25 @@
+import 'package:yuzuy/features/teams/data/team_models.dart';
+
+/// Request body of `PATCH /api/me`.
+class MePreferencesPatch {
+  const MePreferencesPatch({
+    required this.timeZone,
+    required this.quietHoursStart,
+    required this.quietHoursEnd,
+  });
+
+  final String timeZone;
+  final String? quietHoursStart;
+  final String? quietHoursEnd;
+
+  Map<String, Object?> toJson() => {
+    'timeZone': timeZone,
+    'quietHoursStart': quietHoursStart,
+    'quietHoursEnd': quietHoursEnd,
+  };
+}
+
+/// Personal profile preferences (`PATCH /api/me`). Failures throw `ApiException`.
+abstract interface class MeRepository {
+  Future<Me> updateMe(MePreferencesPatch patch);
+}

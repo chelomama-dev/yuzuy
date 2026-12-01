@@ -17,8 +17,21 @@ class FakeTeamsRepository implements TeamsRepository {
   final _teams = <String, TeamDetail>{};
   final _invitations = <Invitation>[];
   var _createdTeams = 0;
+  var _timeZone = 'Europe/Madrid';
+  String? _quietHoursStart = '23:00';
+  String? _quietHoursEnd = '07:30';
 
   DateTime get _now => _clock().toUtc();
+
+  void setPreferences({
+    required String timeZone,
+    required String? quietHoursStart,
+    required String? quietHoursEnd,
+  }) {
+    _timeZone = timeZone;
+    _quietHoursStart = quietHoursStart;
+    _quietHoursEnd = quietHoursEnd;
+  }
 
   TeamMember _myself(TeamRole role) => TeamMember(
     userId: DemoIds.me,
@@ -87,9 +100,9 @@ class FakeTeamsRepository implements TeamsRepository {
       userId: DemoIds.me,
       displayName: 'Ada Lovelace',
       email: 'ada@getyuzuy.com',
-      timeZone: 'Europe/Madrid',
-      quietHoursStart: '23:00',
-      quietHoursEnd: '07:30',
+      timeZone: _timeZone,
+      quietHoursStart: _quietHoursStart,
+      quietHoursEnd: _quietHoursEnd,
       teams: teams,
       invitations: List.of(_invitations),
     );

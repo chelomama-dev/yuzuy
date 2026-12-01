@@ -3,12 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:yuzuy/app/app.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/local_checker/local_check_runner.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/core/providers.dart';
+import 'package:yuzuy/features/incidents/data/demo_incidents_repository.dart';
+import 'package:yuzuy/features/incidents/data/incidents_repository.dart';
+import 'package:yuzuy/features/incidents/presentation/incidents_providers.dart';
 import 'package:yuzuy/features/monitors/data/fake_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/data/projects_repository.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/features/settings/data/demo_me_repository.dart';
+import 'package:yuzuy/features/settings/data/me_repository.dart';
+import 'package:yuzuy/features/settings/presentation/settings_providers.dart';
 import 'package:yuzuy/features/teams/data/fake_teams_repository.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
 
@@ -83,8 +90,13 @@ class SpyMonitorsRepository extends FakeMonitorsRepository {
 Future<void> pumpApp(
   WidgetTester tester, {
   String location = '/',
+  AppConfig config = demoConfig,
   FakeTeamsRepository? teams,
   SpyMonitorsRepository? monitors,
+  IncidentsRepository? incidents,
+  MeRepository? meRepository,
+  LocalCheckRunner? localCheckRunner,
+  Brightness? brightness,
   bool settle = true,
 }) async {
   await initializeDateFormatting('es_ES');
@@ -92,20 +104,32 @@ Future<void> pumpApp(
     ..physicalSize = const Size(412, 915)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  if (brightness != null) {
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  }
 
+  final teamsRepository = teams ?? FakeTeamsRepository(clock: () => testNow);
   final monitorsRepository = monitors ?? SpyMonitorsRepository();
+  final incidentsRepository =
+      incidents ?? DemoIncidentsRepository(clock: () => testNow);
+  final settingsRepository =
+      meRepository ?? DemoMeRepository(teamsRepository: teamsRepository);
+
   await tester.pumpWidget(
     YuzuyScope(
-      config: demoConfig,
+      config: config,
       overrides: [
         clockProvider.overrideWithValue(() => testNow),
-        teamsRepositoryProvider.overrideWithValue(
-          teams ?? FakeTeamsRepository(clock: () => testNow),
-        ),
+        teamsRepositoryProvider.overrideWithValue(teamsRepository),
         monitorsRepositoryProvider.overrideWithValue(monitorsRepository),
         projectsRepositoryProvider.overrideWithValue(
           FakeProjectsRepository(monitorsRepository),
         ),
+        incidentsRepositoryProvider.overrideWithValue(incidentsRepository),
+        meRepositoryProvider.overrideWithValue(settingsRepository),
+        if (localCheckRunner != null)
+          localCheckRunnerProvider.overrideWithValue(localCheckRunner),
       ],
       child: YuzuyApp(initialLocation: location),
     ),
