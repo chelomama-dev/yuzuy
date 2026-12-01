@@ -5,6 +5,7 @@ const teamId = '0c9a7e52-3b1f-4d6a-8e2c-1f2a3b4c5d6e';
 const monitorId = '7c6d5e4f-3a2b-4c1d-8e9f-0a1b2c3d4e5f';
 const projectId = '3a7b2c1d-4e5f-4a6b-8c9d-0e1f2a3b4c5d';
 const invitationId = '9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b';
+const incidentId = '4a3b2c1d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 
 const meJson = <String, Object?>{
   'userId': '6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c',
@@ -103,4 +104,48 @@ const checkJson = <String, Object?>{
   'totalMs': 142,
   'sslDaysRemaining': 45,
   'errorSummary': null,
+};
+
+const incidentSummaryJson = <String, Object?>{
+  'incidentId': incidentId,
+  'monitorId': monitorId,
+  'monitorName': 'Checkout API',
+  'status': 'open',
+  'severity': 'down',
+  'errorSummary': 'HTTP status was 503, expected 200.',
+  'startedAt': '2026-12-01T14:10:00Z',
+  'resolvedAt': null,
+  'acknowledgedAt': '2026-12-01T14:12:30Z',
+  'acknowledgedBy': {
+    'userId': '6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c',
+    'displayName': 'Ada Lovelace',
+  },
+};
+
+const incidentDetailJson = <String, Object?>{
+  'incidentId': incidentId,
+  'monitorId': monitorId,
+  'monitorName': 'Checkout API',
+  'monitorUrl': 'https://api.example.com/v1/checkout/health',
+  'status': 'open',
+  'severity': 'down',
+  'errorSummary': 'HTTP status was 503, expected 200.',
+  'startedAt': '2026-12-01T14:10:00Z',
+  'resolvedAt': null,
+  'acknowledgedAt': null,
+  'acknowledgedBy': null,
+  'lastOkSnapshot': {
+    'capturedAt': '2026-12-01T14:09:00Z',
+    'httpStatusCode': 200,
+    'headers': {'content-type': 'application/json', 'x-region': 'westeurope'},
+    'body': '{"status":"ok","db":"connected"}',
+    'bodyTruncated': false,
+  },
+  'failureSnapshot': {
+    'capturedAt': '2026-12-01T14:10:00Z',
+    'httpStatusCode': 503,
+    'headers': {'content-type': 'application/json', 'retry-after': '30'},
+    'body': '{"status":"error","code":"DB_POOL_EXHAUSTED"}',
+    'bodyTruncated': false,
+  },
 };

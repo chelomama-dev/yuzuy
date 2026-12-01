@@ -150,6 +150,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         const SectionTitle('Zona horaria'),
         DropdownButtonFormField<String>(
           key: const Key('timezone-dropdown'),
+          isExpanded: true,
           initialValue: _timeZone,
           decoration: const InputDecoration(
             labelText: 'Zona horaria (IANA)',

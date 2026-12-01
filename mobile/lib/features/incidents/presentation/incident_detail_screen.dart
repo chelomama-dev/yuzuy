@@ -160,7 +160,7 @@ class _IncidentHeader extends StatelessWidget {
         ),
         SelectableText(
           incident.monitorUrl,
-          style: AppTheme.mono(theme.textTheme.bodyMedium)?.copyWith(
+          style: AppTheme.mono(theme.textTheme.bodyMedium).copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),

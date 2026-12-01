@@ -62,17 +62,19 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
     setState(() => _checkingLocally = true);
     try {
       final result = await ref.read(localCheckRunnerProvider).run(monitor);
-      if (mounted) {
-        await showLocalCheckResultSheet(
-          context,
-          monitor: monitor,
-          result: result,
-        );
-      }
+      if (!mounted) return;
+      setState(() => _checkingLocally = false);
+      await showLocalCheckResultSheet(
+        context,
+        monitor: monitor,
+        result: result,
+      );
     } on Object catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
+      if (mounted) {
+        setState(() => _checkingLocally = false);
+        showMessage(context, errorMessage(error));
+      }
     }
-    if (mounted) setState(() => _checkingLocally = false);
   }
 
   Future<void> _setActive(bool active) async {
