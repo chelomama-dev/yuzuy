@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';
 import 'package:yuzuy/core/utils/formatters.dart';

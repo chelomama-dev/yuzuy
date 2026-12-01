@@ -1,9 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/router.dart';
 import 'package:yuzuy/app/theme.dart';
+import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/routing/routes.dart';
@@ -30,34 +34,66 @@ class YuzuyScope extends StatelessWidget {
   );
 }
 
-class YuzuyApp extends StatefulWidget {
+class YuzuyApp extends ConsumerStatefulWidget {
   const YuzuyApp({this.initialLocation = Routes.dashboard, super.key});
 
   final String initialLocation;
 
   @override
-  State<YuzuyApp> createState() => _YuzuyAppState();
+  ConsumerState<YuzuyApp> createState() => _YuzuyAppState();
 }
 
-class _YuzuyAppState extends State<YuzuyApp> {
-  late final _router = createRouter(initialLocation: widget.initialLocation);
+class _YuzuyAppState extends ConsumerState<YuzuyApp> {
+  late final ValueNotifier<AuthStatus> _authNotifier;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    final config = ref.read(appConfigProvider);
+    final initialStatus = config.demoMode || !config.hasEntraConfig
+        ? AuthStatus.signedIn
+        : AuthStatus.checking;
+    _authNotifier = ValueNotifier<AuthStatus>(initialStatus);
+    _router = createRouter(
+      initialLocation: widget.initialLocation,
+      authListenable: _authNotifier,
+    );
+  }
 
   @override
   void dispose() {
     _router.dispose();
+    _authNotifier.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'Yuzuy',
-    debugShowCheckedModeBanner: false,
-    themeMode: ThemeMode.system,
-    theme: AppTheme.light(),
-    darkTheme: AppTheme.dark(),
-    locale: const Locale('es', 'ES'),
-    supportedLocales: const [Locale('es', 'ES')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    routerConfig: _router,
-  );
+  Widget build(BuildContext context) {
+    final config = ref.watch(appConfigProvider);
+    if (!config.demoMode && config.hasEntraConfig) {
+      ref.listen<AsyncValue<AuthStatus>>(authStateProvider, (_, next) {
+        final status = next.value;
+        if (status != null && _authNotifier.value != status) {
+          _authNotifier.value = status;
+        }
+      });
+    }
+
+    return MaterialApp.router(
+      title: 'Yuzuy',
+      debugShowCheckedModeBanner: false,
+      themeMode: ThemeMode.system,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      locale: const Locale('es', 'ES'),
+      supportedLocales: const [Locale('es', 'ES')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      routerConfig: _router,
+    );
+  }
 }

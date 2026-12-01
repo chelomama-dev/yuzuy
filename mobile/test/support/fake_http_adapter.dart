@@ -14,6 +14,15 @@ class StaticAuthenticator implements Authenticator {
   final Map<String, String> headers;
 
   @override
+  Future<bool> isSignedIn() async => true;
+
+  @override
+  Future<void> signIn() async {}
+
+  @override
+  Future<void> signOut() async {}
+
+  @override
   Future<Map<String, String>> authHeaders() async => headers;
 }
 

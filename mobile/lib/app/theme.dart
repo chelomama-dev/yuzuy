@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
 
 /// Material 3 themes: neutral surfaces, with the yuzu citrus accent reserved

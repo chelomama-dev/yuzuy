@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/app/theme.dart';
+import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/settings/data/me_repository.dart';
@@ -224,6 +225,17 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               : const Icon(Icons.save_outlined),
           label: const Text('Guardar cambios'),
         ),
+        if (!config.demoMode && config.hasEntraConfig) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('sign-out-button'),
+            onPressed: _saving
+                ? null
+                : () => ref.read(authStateProvider.notifier).signOut(),
+            icon: const Icon(Icons.logout),
+            label: const Text('Cerrar sesión'),
+          ),
+        ],
       ],
     );
   }

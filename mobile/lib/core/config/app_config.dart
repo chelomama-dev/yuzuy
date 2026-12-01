@@ -5,6 +5,11 @@ class AppConfig {
     this.devUserId = 'dev-user',
     this.devUserEmail = 'dev@getyuzuy.com',
     this.devUserName = 'Dev',
+    this.entraTenantSubdomain = '',
+    this.entraTenantId = '',
+    this.entraClientId = '',
+    this.entraApiScope = '',
+    this.entraRedirectUri = 'dev.chelomama.yuzuy://auth',
   });
 
   factory AppConfig.fromEnvironment() {
@@ -23,6 +28,14 @@ class AppConfig {
         defaultValue: 'dev@getyuzuy.com',
       ),
       devUserName: String.fromEnvironment('DEV_USER_NAME', defaultValue: 'Dev'),
+      entraTenantSubdomain: String.fromEnvironment('ENTRA_TENANT_SUBDOMAIN'),
+      entraTenantId: String.fromEnvironment('ENTRA_TENANT_ID'),
+      entraClientId: String.fromEnvironment('ENTRA_CLIENT_ID'),
+      entraApiScope: String.fromEnvironment('ENTRA_API_SCOPE'),
+      entraRedirectUri: String.fromEnvironment(
+        'ENTRA_REDIRECT_URI',
+        defaultValue: 'dev.chelomama.yuzuy://auth',
+      ),
     );
   }
 
@@ -33,4 +46,23 @@ class AppConfig {
   final String devUserId;
   final String devUserEmail;
   final String devUserName;
+
+  /// Microsoft Entra External ID (CIAM) configuration from `config/azure.json`.
+  final String entraTenantSubdomain;
+  final String entraTenantId;
+  final String entraClientId;
+  final String entraApiScope;
+  final String entraRedirectUri;
+
+  bool get hasEntraConfig =>
+      entraTenantId.trim().isNotEmpty &&
+      entraClientId.trim().isNotEmpty &&
+      entraApiScope.trim().isNotEmpty;
+
+  String get entraDiscoveryUrl {
+    final host = entraTenantSubdomain.trim().isNotEmpty
+        ? entraTenantSubdomain.trim()
+        : entraTenantId.trim();
+    return 'https://$host.ciamlogin.com/${entraTenantId.trim()}/v2.0/.well-known/openid-configuration';
+  }
 }

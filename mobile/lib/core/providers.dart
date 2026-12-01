@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/api/api_client.dart';
 import 'package:yuzuy/core/auth/authenticator.dart';
+import 'package:yuzuy/core/auth/entra_authenticator.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/push/push_service.dart';
 
 /// Overridden at startup with the `--dart-define` values.
 final appConfigProvider = Provider<AppConfig>(
@@ -15,9 +17,12 @@ final appConfigProvider = Provider<AppConfig>(
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final authenticatorProvider = Provider<Authenticator>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (!config.demoMode && config.hasEntraConfig) {
+    return EntraAuthenticator(config: config, clock: ref.watch(clockProvider));
+  }
   // The development identity must never travel in a release build.
   if (kReleaseMode) return const AnonymousAuthenticator();
-  final config = ref.watch(appConfigProvider);
   return DevHeaderAuthenticator(
     userId: config.devUserId,
     email: config.devUserEmail,
@@ -30,6 +35,12 @@ final apiClientProvider = Provider<ApiClient>(
     createDio(ref.watch(appConfigProvider), ref.watch(authenticatorProvider)),
   ),
 );
+
+final pushServiceProvider = Provider<PushService>((ref) {
+  final config = ref.watch(appConfigProvider);
+  if (config.demoMode) return const NoopPushService();
+  return FirebasePushService(apiClient: ref.watch(apiClientProvider));
+});
 
 /// Artificial delay of the demo repositories, so loading states are visible.
 const demoLatency = Duration(milliseconds: 300);
