@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/features/settings/data/demo_me_repository.dart';
 import 'package:yuzuy/features/settings/data/http_me_repository.dart';
@@ -29,5 +30,10 @@ class SettingsActions {
     final updated = await _ref.read(meRepositoryProvider).updateMe(patch);
     _ref.read(meProvider.notifier).applyProfile(updated);
     return updated;
+  }
+
+  Future<void> deleteAccount() async {
+    await _ref.read(meRepositoryProvider).deleteMe();
+    await _ref.read(authStateProvider.notifier).signOut();
   }
 }

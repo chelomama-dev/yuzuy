@@ -1,0 +1,71 @@
+default_platform(:android)
+
+platform :android do
+  desc "Build signed release AAB (requires android/key.properties or YUZUY_UPLOAD_* env vars)"
+  lane :build_aab do |options|
+    dart_define_file = options[:dart_define_file] || ENV["YUZUY_DART_DEFINE_FILE"] || "config/azure.json"
+    cmd = ["flutter", "build", "appbundle", "--release"]
+    if File.exist?(File.expand_path("../#{dart_define_file}", __dir__))
+      cmd += ["--dart-define-from-file=#{dart_define_file}"]
+    end
+    Dir.chdir(File.expand_path("..", __dir__)) do
+      sh(*cmd)
+    end
+  end
+
+  desc "Upload release AAB to Google Play internal testing track"
+  lane :internal do |options|
+    aab_path = options[:aab] || File.expand_path("../build/app/outputs/bundle/release/app-release.aab", __dir__)
+    build_aab(options) unless options[:skip_build]
+    upload_to_play_store(
+      track: "internal",
+      aab: aab_path,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      release_status: options[:draft] ? "draft" : "completed"
+    )
+  end
+
+  desc "Promote internal track to closed beta track"
+  lane :promote_to_beta do
+    upload_to_play_store(
+      track: "internal",
+      track_promote_to: "beta",
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc "Promote beta track to production (optional rollout: 0.1..1.0)"
+  lane :promote_to_production do |options|
+    rollout = options[:rollout]
+    params = {
+      track: "beta",
+      track_promote_to: "production",
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    }
+    params[:rollout] = rollout.to_s if rollout
+    upload_to_play_store(**params)
+  end
+
+  desc "Sync Play Store listing text and graphics from fastlane/metadata/android"
+  lane :metadata do
+    upload_to_play_store(
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_changelogs: false,
+      skip_upload_metadata: false,
+      skip_upload_images: false,
+      skip_upload_screenshots: false
+    )
+  end
+end

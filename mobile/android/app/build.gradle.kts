@@ -1,4 +1,6 @@
+import java.io.FileInputStream
 import java.util.Base64
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -35,6 +37,28 @@ val appAuthRedirectScheme: String = dartDefines["ENTRA_REDIRECT_URI"]
     ?.takeIf { it.isNotEmpty() }
     ?: "dev.chelomama.yuzuy"
 
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) {
+        FileInputStream(file).use { load(it) }
+    }
+}
+
+fun signingValue(propertyName: String, envName: String): String? =
+    keystoreProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(envName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingValue("storeFile", "YUZUY_UPLOAD_STORE_FILE")
+val releaseStorePassword = signingValue("storePassword", "YUZUY_UPLOAD_STORE_PASSWORD")
+val releaseKeyAlias = signingValue("keyAlias", "YUZUY_UPLOAD_KEY_ALIAS")
+val releaseKeyPassword = signingValue("keyPassword", "YUZUY_UPLOAD_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { it != null }
+
 android {
     namespace = "dev.chelomama.yuzuy"
     compileSdk = flutter.compileSdkVersion
@@ -55,11 +79,25 @@ android {
         manifestPlaceholders["appAuthRedirectScheme"] = appAuthRedirectScheme
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                // Fallback for local `flutter run --release`; Play Store rejects debug-signed bundles.
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

@@ -109,6 +109,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Política de privacidad: getyuzuy.com/privacy',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),

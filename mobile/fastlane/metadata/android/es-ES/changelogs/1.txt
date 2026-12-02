@@ -1,0 +1,6 @@
+Primera versión beta de Yuzuy (v0.1.0):
+• Panel de salud por equipo y agrupación por proyectos.
+• Monitores HTTP con aserciones (código, JSONPath, regex, cabeceras, latencia y SSL).
+• Desglose de tiempos DNS, TCP, TLS y TTFB.
+• Alertas push con horas de silencio, historial de incidencias y diff de respuestas.
+• Gestión de cuenta y eliminación permanente desde Ajustes.

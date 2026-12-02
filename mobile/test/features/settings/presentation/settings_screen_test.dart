@@ -13,11 +13,18 @@ class _SpyMeRepository extends DemoMeRepository {
   _SpyMeRepository(FakeTeamsRepository teams) : super(teamsRepository: teams);
 
   final patches = <MePreferencesPatch>[];
+  var deleteCount = 0;
 
   @override
   Future<Me> updateMe(MePreferencesPatch patch) {
     patches.add(patch);
     return super.updateMe(patch);
+  }
+
+  @override
+  Future<void> deleteMe() {
+    deleteCount++;
+    return super.deleteMe();
   }
 }
 
@@ -43,7 +50,18 @@ void main() {
         expect(find.text('Modo demo'), findsOneWidget);
         expect(find.text('23:00'), findsOneWidget);
         expect(find.text('07:30'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('app-version-label')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Yuzuy · Versión 0.1'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('timezone-dropdown')),
+          -200,
+          scrollable: find.byType(Scrollable).first,
+        );
 
         // Change timezone to UTC.
         await tester.tap(find.byKey(const Key('timezone-dropdown')));
@@ -83,5 +101,25 @@ void main() {
 
     expect(find.text('Ajustes'), findsOneWidget);
     expect(find.text('Modo desarrollo'), findsOneWidget);
+  });
+
+  testWidgets('confirms and deletes account from Settings', (tester) async {
+    final teams = FakeTeamsRepository(clock: () => testNow);
+    final meRepo = _SpyMeRepository(teams);
+
+    await pumpApp(
+      tester,
+      location: Routes.settings,
+      teams: teams,
+      meRepository: meRepo,
+    );
+
+    await tapVisible(tester, find.byKey(const Key('delete-account-button')));
+    expect(find.text('¿Eliminar tu cuenta?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('confirm-delete-account-button')));
+    await tester.pumpAndSettle();
+
+    expect(meRepo.deleteCount, 1);
   });
 }

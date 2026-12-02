@@ -71,4 +71,7 @@ class DemoMeRepository implements MeRepository {
       invitations: const [],
     );
   }
+
+  @override
+  Future<void> deleteMe() => _delay();
 }

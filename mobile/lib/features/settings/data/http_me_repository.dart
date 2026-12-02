@@ -10,4 +10,7 @@ class HttpMeRepository implements MeRepository {
   @override
   Future<Me> updateMe(MePreferencesPatch patch) async =>
       Me.fromJson(await _api.patchJson('/api/me', body: patch.toJson()));
+
+  @override
+  Future<void> deleteMe() => _api.delete('/api/me');
 }
