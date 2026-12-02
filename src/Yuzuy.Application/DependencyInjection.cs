@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<UserSyncService>();
         services.AddScoped<GetMeHandler>();
         services.AddScoped<UpdateMeHandler>();
+        services.AddScoped<DeleteMeHandler>();
         services.AddScoped<RegisterDeviceHandler>();
         services.AddScoped<UnregisterDeviceHandler>();
 

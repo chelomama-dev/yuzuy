@@ -16,5 +16,7 @@ public interface IUserRepository
 
     void RemoveDevice(Device device);
 
+    void RemoveUser(User user);
+
     Task SaveChangesAsync(CancellationToken ct);
 }

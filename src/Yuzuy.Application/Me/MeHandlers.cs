@@ -1,5 +1,6 @@
 using System.Globalization;
 using Yuzuy.Application.Common;
+using Yuzuy.Domain.Teams;
 using Yuzuy.Domain.Users;
 
 namespace Yuzuy.Application.Me;
@@ -175,6 +176,53 @@ public sealed class UnregisterDeviceHandler(
         }
 
         users.RemoveDevice(existing);
+        await users.SaveChangesAsync(ct);
+    }
+}
+
+public sealed class DeleteMeHandler(
+    IUserRepository users,
+    ITeamRepository teams)
+{
+    public async Task HandleAsync(CallerIdentity caller, CancellationToken ct)
+    {
+        var user = await users.GetByEntraOidAsync(caller.EntraOid, ct);
+        if (user is null)
+        {
+            return;
+        }
+
+        var userTeams = await teams.GetTeamsWithMembersForUserAsync(user.Id, ct);
+        foreach (var team in userTeams)
+        {
+            if (team.Members.Count <= 1)
+            {
+                await teams.UnassignProjectMonitorsForTeamAsync(team.Id, ct);
+                teams.RemoveTeam(team);
+                continue;
+            }
+
+            var self = team.Members.FirstOrDefault(m => m.UserId == user.Id);
+            if (self is not null
+                && self.Role == TeamRole.Admin
+                && team.Members.Count(m => m.Role == TeamRole.Admin) <= 1)
+            {
+                var successor = team.Members
+                    .Where(m => m.UserId != user.Id)
+                    .OrderBy(m => m.JoinedAtUtc)
+                    .ThenBy(m => m.UserId)
+                    .First();
+                successor.Role = TeamRole.Admin;
+            }
+        }
+
+        var sentInvitations = await teams.GetInvitationsSentByUserAsync(user.Id, ct);
+        foreach (var invitation in sentInvitations)
+        {
+            teams.RemoveInvitation(invitation);
+        }
+
+        users.RemoveUser(user);
         await users.SaveChangesAsync(ct);
     }
 }
