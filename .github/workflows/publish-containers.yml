@@ -1,0 +1,69 @@
+name: Publish Containers
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - '.github/workflows/publish-containers.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Restore
+        run: dotnet restore --locked-mode
+
+      - name: Publish Yuzuy.Api container
+        env:
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          TAG="sha-${SHORT_SHA:0:7}"
+          dotnet publish src/Yuzuy.Api/Yuzuy.Api.csproj \
+            --configuration Release \
+            --os linux \
+            --arch x64 \
+            /t:PublishContainer \
+            -p:ContainerRegistry=ghcr.io \
+            -p:ContainerImageTags="\"latest;${TAG}\""
+
+      - name: Publish Yuzuy.Worker container
+        env:
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          TAG="sha-${SHORT_SHA:0:7}"
+          dotnet publish src/Yuzuy.Worker/Yuzuy.Worker.csproj \
+            --configuration Release \
+            --os linux \
+            --arch x64 \
+            /t:PublishContainer \
+            -p:ContainerRegistry=ghcr.io \
+            -p:ContainerImageTags="\"latest;${TAG}\""

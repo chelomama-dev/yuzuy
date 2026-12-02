@@ -15,8 +15,9 @@ param entraApiClientId = '00000000-0000-0000-0000-000000000000'
 param sqlEntraAdminLogin = 'admin@example.com'
 param sqlEntraAdminObjectId = '00000000-0000-0000-0000-000000000000'
 
-// Optional: Firebase project ID for FCM HTTP v1 push notifications
+// Optional: Firebase project ID and Key Vault secret name for FCM HTTP v1 push notifications
 param fcmProjectId = ''
+param fcmServiceAccountSecretName = ''
 
 param apiMinReplicas = 1
 param workerMinReplicas = 1

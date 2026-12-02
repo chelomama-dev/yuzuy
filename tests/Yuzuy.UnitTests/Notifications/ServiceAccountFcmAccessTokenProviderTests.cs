@@ -78,6 +78,24 @@ public sealed class ServiceAccountFcmAccessTokenProviderTests
         Assert.Equal(FirebaseServiceAccount.DefaultTokenUri, parsed.TokenUri);
     }
 
+    [Fact]
+    public void FromJson_ParsesInlineServiceAccountJson()
+    {
+        var json = """
+            {
+              "project_id": "yuzuy-prod",
+              "client_email": "fcm@yuzuy-prod.iam.gserviceaccount.com",
+              "private_key": "-----BEGIN PRIVATE KEY-----\nTEST\n-----END PRIVATE KEY-----\n"
+            }
+            """;
+
+        var parsed = FirebaseServiceAccount.FromJson(json);
+
+        Assert.Equal("yuzuy-prod", parsed.ProjectId);
+        Assert.Equal("fcm@yuzuy-prod.iam.gserviceaccount.com", parsed.ClientEmail);
+        Assert.Equal(FirebaseServiceAccount.DefaultTokenUri, parsed.TokenUri);
+    }
+
     private sealed class MutableTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
         private DateTimeOffset _utcNow = utcNow;
