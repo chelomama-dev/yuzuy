@@ -60,6 +60,15 @@ public static class MeEndpoints
                 : ProblemDetailsMapper.ToHttpResult(result.Error!);
         });
 
+        api.MapDelete("/me", async (
+            ClaimsPrincipal user,
+            DeleteMeHandler handler,
+            CancellationToken ct) =>
+        {
+            await handler.HandleAsync(user.GetCallerIdentity(), ct);
+            return Results.NoContent();
+        });
+
         api.MapPut("/me/devices/{installationId:guid}", async (
             ClaimsPrincipal user,
             Guid installationId,

@@ -64,6 +64,18 @@ public sealed class TeamRepository(YuzuyDbContext db) : ITeamRepository
             .ThenInclude(m => m.User)
             .FirstOrDefaultAsync(t => t.Id == teamId, ct);
 
+    public async Task<IReadOnlyList<Team>> GetTeamsWithMembersForUserAsync(Guid userId, CancellationToken ct)
+    {
+        var teamIds = db.TeamMembers
+            .Where(m => m.UserId == userId)
+            .Select(m => m.TeamId);
+
+        return await db.Teams
+            .Include(t => t.Members)
+            .Where(t => teamIds.Contains(t.Id))
+            .ToListAsync(ct);
+    }
+
     public Task<Team?> GetWithMembersAndInvitationsAsync(Guid teamId, CancellationToken ct) =>
         db.Teams
             .Include(t => t.Members)
@@ -87,6 +99,16 @@ public sealed class TeamRepository(YuzuyDbContext db) : ITeamRepository
             .OrderByDescending(i => i.CreatedAtUtc)
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<TeamInvitation>> GetInvitationsSentByUserAsync(Guid userId, CancellationToken ct) =>
+        await db.TeamInvitations
+            .Where(i => i.InvitedByUserId == userId)
+            .ToListAsync(ct);
+
+    public Task UnassignProjectMonitorsForTeamAsync(Guid teamId, CancellationToken ct) =>
+        db.Monitors
+            .Where(m => m.TeamId == teamId && m.ProjectId != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ProjectId, (Guid?)null), ct);
 
     public async Task AddTeamAsync(Team team, CancellationToken ct) =>
         await db.Teams.AddAsync(team, ct);

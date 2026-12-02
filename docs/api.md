@@ -9,7 +9,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
 | `PATCH /api/me` | Update caller's time zone and quiet hours | Yes |
-| `DELETE /api/me` | Permanently delete the caller's account and personal data | No |
+| `DELETE /api/me` | Permanently delete the caller's account and personal data | Yes |
 | `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | Yes |
 | `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | Yes |
 | `POST /api/teams` | Create a team (caller becomes `admin`) | Yes |

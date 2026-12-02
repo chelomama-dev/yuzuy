@@ -17,6 +17,8 @@ public interface ITeamRepository
 
     Task<Team?> GetWithMembersAsync(Guid teamId, CancellationToken ct);
 
+    Task<IReadOnlyList<Team>> GetTeamsWithMembersForUserAsync(Guid userId, CancellationToken ct);
+
     Task<Team?> GetWithMembersAndInvitationsAsync(Guid teamId, CancellationToken ct);
 
     Task<TeamInvitation?> GetInvitationByIdAsync(Guid invitationId, CancellationToken ct);
@@ -25,6 +27,10 @@ public interface ITeamRepository
         Guid teamId,
         DateTimeOffset nowUtc,
         CancellationToken ct);
+
+    Task<IReadOnlyList<TeamInvitation>> GetInvitationsSentByUserAsync(Guid userId, CancellationToken ct);
+
+    Task UnassignProjectMonitorsForTeamAsync(Guid teamId, CancellationToken ct);
 
     Task AddTeamAsync(Team team, CancellationToken ct);
 

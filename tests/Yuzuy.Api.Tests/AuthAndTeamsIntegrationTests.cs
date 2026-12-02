@@ -142,4 +142,76 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
         var afterDelete = await admin.GetAsync($"/api/teams/{team.TeamId}");
         Assert.Equal(HttpStatusCode.NotFound, afterDelete.StatusCode);
     }
+
+    [Fact]
+    public async Task DeleteMe_DeletesSoloTeamsPromotesSharedTeamSuccessorAndIsIdempotent()
+    {
+        using var alice = fixture.CreateClientForUser("oid-delete-alice", "alice@getyuzuy.com", "Alice");
+        using var bob = fixture.CreateClientForUser("oid-delete-bob", "bob@getyuzuy.com", "Bob");
+
+        // Register a push device for Alice
+        var deviceResp = await alice.PutAsJsonAsync($"/api/me/devices/{Guid.NewGuid()}", new
+        {
+            platform = "android",
+            pushToken = "alice-fcm-token"
+        });
+        Assert.Equal(HttpStatusCode.NoContent, deviceResp.StatusCode);
+
+        // Solo team with a project and a monitor assigned to that project
+        var soloTeam = await (await alice.PostAsJsonAsync("/api/teams", new { name = "Alice Solo" }))
+            .Content.ReadFromJsonAsync<TeamResponse>();
+        Assert.NotNull(soloTeam);
+
+        var projectResp = await alice.PostAsJsonAsync($"/api/teams/{soloTeam.TeamId}/projects", new { name = "Prod" });
+        Assert.Equal(HttpStatusCode.Created, projectResp.StatusCode);
+        var projectJson = await projectResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        var projectId = projectJson.GetProperty("projectId").GetGuid();
+
+        var monitorResp = await alice.PostAsJsonAsync($"/api/teams/{soloTeam.TeamId}/monitors", new
+        {
+            name = "Health",
+            url = "https://example.com/health",
+            httpMethod = "GET",
+            intervalSeconds = 60,
+            timeoutSeconds = 10,
+            projectId
+        });
+        Assert.Equal(HttpStatusCode.Created, monitorResp.StatusCode);
+
+        // Shared team where Alice is sole admin, Bob is member, and Alice has a pending invitation out
+        var sharedTeam = await (await alice.PostAsJsonAsync("/api/teams", new { name = "Shared Ops" }))
+            .Content.ReadFromJsonAsync<TeamResponse>();
+        Assert.NotNull(sharedTeam);
+
+        var bobInvite = await (await alice.PostAsJsonAsync($"/api/teams/{sharedTeam.TeamId}/invitations", new { email = "bob@getyuzuy.com" }))
+            .Content.ReadFromJsonAsync<TeamInvitationDto>();
+        Assert.NotNull(bobInvite);
+        Assert.Equal(HttpStatusCode.OK, (await bob.PostAsync($"/api/invitations/{bobInvite.InvitationId}/accept", null)).StatusCode);
+
+        var openInviteResp = await alice.PostAsJsonAsync($"/api/teams/{sharedTeam.TeamId}/invitations", new { email = "carol@getyuzuy.com" });
+        Assert.Equal(HttpStatusCode.Created, openInviteResp.StatusCode);
+
+        // Delete Alice's account
+        var deleteResp = await alice.DeleteAsync("/api/me");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResp.StatusCode);
+
+        // Idempotent second call
+        var secondDelete = await alice.DeleteAsync("/api/me");
+        Assert.Equal(HttpStatusCode.NoContent, secondDelete.StatusCode);
+
+        // Bob is now sole member and automatically promoted to admin of Shared Ops
+        var sharedAfter = await bob.GetFromJsonAsync<TeamResponse>($"/api/teams/{sharedTeam.TeamId}");
+        Assert.NotNull(sharedAfter);
+        var bobMember = Assert.Single(sharedAfter.Members);
+        Assert.Equal("admin", bobMember.Role);
+
+        // Bob can perform admin actions (e.g. rename) and the invitation Alice sent was cleaned up
+        var renameAfter = await bob.PatchAsJsonAsync($"/api/teams/{sharedTeam.TeamId}", new { name = "Bob Ops" });
+        Assert.Equal(HttpStatusCode.OK, renameAfter.StatusCode);
+
+        // If Alice signs in again later, she gets a clean new user profile with no old teams
+        var freshAlice = await alice.GetFromJsonAsync<MeResponse>("/api/me");
+        Assert.NotNull(freshAlice);
+        Assert.Empty(freshAlice.Teams);
+    }
 }

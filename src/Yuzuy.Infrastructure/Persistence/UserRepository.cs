@@ -23,5 +23,7 @@ public sealed class UserRepository(YuzuyDbContext db) : IUserRepository
 
     public void RemoveDevice(Device device) => db.Devices.Remove(device);
 
+    public void RemoveUser(User user) => db.Users.Remove(user);
+
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
