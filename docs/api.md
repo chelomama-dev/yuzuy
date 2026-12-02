@@ -9,6 +9,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
 | `PATCH /api/me` | Update caller's time zone and quiet hours | Yes |
+| `DELETE /api/me` | Permanently delete the caller's account and personal data | No |
 | `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | Yes |
 | `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | Yes |
 | `POST /api/teams` | Create a team (caller becomes `admin`) | Yes |
@@ -134,6 +135,14 @@ Request:
 - `quietHoursStart` and `quietHoursEnd` must either both be `"HH:mm"` or both be `null` (disables quiet hours).
 - `200 OK`: returns the updated user profile (same shape as `GET /api/me`).
 - `400 Bad Request`: invalid time zone or quiet hours format.
+
+### `DELETE /api/me`
+Permanently deletes the signed-in user's account and associated personal data (profile, registered push devices, team memberships, and open invitations sent by the user).
+
+- For any team where the caller is the **last remaining member**, the team and all of its resources (projects, monitors, checks, incidents, invitations) are deleted.
+- For any team where the caller is the **sole `admin`** and other members remain, the earliest-joined remaining member is automatically promoted to `admin` so account deletion is never blocked.
+- Incidents previously acknowledged by the user are preserved with `acknowledgedByUserId` set to `null`.
+- `204 No Content` (idempotent; also `204` if the user record no longer exists).
 
 ### `PUT /api/me/devices/{installationId}`
 Registers or rotates the FCM push token for this app installation (`installationId` is a client-generated UUID). If another user previously registered the same `installationId`, ownership moves to the caller.
@@ -664,6 +673,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
+- **2026-12-02:** Added `DELETE /api/me` for permanent in-app account deletion (Google Play User Data compliance).
 - **2026-12-01:** Defined Phase 1.3 contract for Incidents (`GET /incidents`, `GET /incidents/{incidentId}` with `lastOkSnapshot`/`failureSnapshot` diff payloads, `POST /acknowledge`), Monitor Hourly Stats (`GET /monitors/{monitorId}/stats`), and FCM push notification data payload.
 - **2026-11-30:** Defined full Phase 1.2 contract for Projects, Monitors, Assertions (write-only encrypted headers/body), on-demand `check-now`, and CheckResults with DNS/TCP/TLS/TTFB timings and SSL metadata.
 - **2026-11-30:** Defined full Phase 1.1 contract for Auth, `GET/PATCH /api/me`, FCM device registration (`PUT/DELETE /api/me/devices/{installationId}`), Teams, Members, and email-verified Invitations.
