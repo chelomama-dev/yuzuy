@@ -1,0 +1,25 @@
+Yuzuy es la aplicación móvil de monitorización de APIs y servicios web pensada para desarrolladores y equipos pequeños que quieren saber qué pasa en producción sin cargar con suites pesadas.
+
+MÁS ALLÁ DE UN SIMPLE PING 200 OK
+• Aserciones de contrato: valida código HTTP, expresiones JSONPath, regex en el cuerpo, cabeceras de respuesta, latencia máxima y días mínimos de validez SSL.
+• Detección de respuestas vacías o errores envueltos en un 200 OK.
+• Estado DEGRADED antes de una caída total para actuar a tiempo.
+
+LATENCIA REAL FASE A FASE
+• Desglose real de cada comprobación: DNS, TCP, TLS, TTFB y tiempo total.
+• Historial de comprobaciones y estadísticas horarias para ver tendencias de rendimiento.
+
+CERTIFICADOS SSL/TLS AUTOMÁTICOS
+• Inspección directa del certificado del servidor y alertas anticipadas antes de que caduque (14, 7 y 1 día).
+
+INCIDENCIAS ACCIONABLES EN EL MÓVIL
+• Alertas push en tiempo real con horas de silencio configurables en tu zona horaria.
+• Comparativa lado a lado (diff) entre la última respuesta correcta y la respuesta fallida.
+• Confirmación (acknowledge) de incidencias visible para todo el equipo.
+
+HECHA PARA EQUIPOS Y PRIVACIDAD POR DEFECTO
+• Espacios de trabajo por equipo con invitaciones verificadas por correo y roles de administrador y miembro.
+• Cabeceras sensibles y cuerpos de petición cifrados en reposo.
+• Sin anuncios ni rastreadores de analítica.
+
+Más información y política de privacidad en https://getyuzuy.com

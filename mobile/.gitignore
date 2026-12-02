@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Release signing & Fastlane credentials (never commit secrets)
+/android/key.properties
+**/*.jks
+**/*.keystore
+/fastlane/play-service-account.json
+/fastlane/report.xml
+/fastlane/Preview.html
+/fastlane/screenshots
+/fastlane/test_output

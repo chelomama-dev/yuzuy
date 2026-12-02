@@ -19,7 +19,10 @@ class MePreferencesPatch {
   };
 }
 
-/// Personal profile preferences (`PATCH /api/me`). Failures throw `ApiException`.
+/// Personal profile preferences (`PATCH /api/me`) and account deletion
+/// (`DELETE /api/me`). Failures throw `ApiException`.
 abstract interface class MeRepository {
   Future<Me> updateMe(MePreferencesPatch patch);
+
+  Future<void> deleteMe();
 }

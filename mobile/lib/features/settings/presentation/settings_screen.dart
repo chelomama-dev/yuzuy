@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/app/theme.dart';
@@ -57,6 +58,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late TimeOfDay _quietStart;
   late TimeOfDay _quietEnd;
   var _saving = false;
+  var _deleting = false;
 
   @override
   void initState() {
@@ -128,6 +130,52 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       if (mounted) showMessage(context, errorMessage(error));
     }
     if (mounted) setState(() => _saving = false);
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar tu cuenta?'),
+        content: const Text(
+          'Esta acción eliminará permanentemente tu perfil, tus dispositivos '
+          'registrados y los equipos donde seas el único miembro. '
+          'No se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('confirm-delete-account-button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar cuenta'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    try {
+      await ref.read(settingsActionsProvider).deleteAccount();
+      if (mounted) showMessage(context, 'Cuenta eliminada.');
+    } on Object catch (error) {
+      if (mounted) showMessage(context, errorMessage(error));
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+
+  Future<void> _copyPrivacyUrl() async {
+    const url = 'https://getyuzuy.com/privacy';
+    await Clipboard.setData(const ClipboardData(text: url));
+    if (mounted) showMessage(context, 'Enlace copiado: $url');
   }
 
   @override
@@ -230,13 +278,48 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const Key('sign-out-button'),
-            onPressed: _saving
+            onPressed: _saving || _deleting
                 ? null
                 : () => ref.read(authStateProvider.notifier).signOut(),
             icon: const Icon(Icons.logout),
             label: const Text('Cerrar sesión'),
           ),
         ],
+        const SectionTitle('Privacidad y cuenta'),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                key: const Key('privacy-policy-tile'),
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Política de privacidad'),
+                subtitle: const Text('https://getyuzuy.com/privacy'),
+                trailing: const Icon(Icons.copy_outlined, size: 18),
+                onTap: _copyPrivacyUrl,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                key: const Key('delete-account-button'),
+                enabled: !_saving && !_deleting,
+                leading: Icon(
+                  Icons.delete_forever_outlined,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: Text(
+                  _deleting ? 'Eliminando cuenta…' : 'Eliminar cuenta',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Borra permanentemente tu perfil y datos asociados.',
+                ),
+                onTap: _confirmDeleteAccount,
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 24),
         Text(
           'Yuzuy · Versión ${AppConfig.appVersion}',
