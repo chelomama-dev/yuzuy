@@ -43,6 +43,7 @@ void main() {
         expect(find.text('Modo demo'), findsOneWidget);
         expect(find.text('23:00'), findsOneWidget);
         expect(find.text('07:30'), findsOneWidget);
+        expect(find.text('Yuzuy · Versión 0.1'), findsOneWidget);
 
         // Change timezone to UTC.
         await tester.tap(find.byKey(const Key('timezone-dropdown')));

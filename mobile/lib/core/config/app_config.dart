@@ -1,4 +1,7 @@
 class AppConfig {
+  /// User-facing release version shown in the app UI (synced with `pubspec.yaml`).
+  static const appVersion = '0.1';
+
   const AppConfig({
     required this.apiBaseUrl,
     required this.demoMode,
