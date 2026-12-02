@@ -1,0 +1,79 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+}
+
+const { title, description, canonicalPath = Astro.url.pathname } = Astro.props;
+const site = Astro.site ?? new URL('https://getyuzuy.com');
+const canonicalUrl = new URL(canonicalPath, site).toString();
+const ogImageUrl = new URL('/og-image.svg', site).toString();
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="Yuzuy" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Ir al contenido principal</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">
+          <img src="/icon-512.png" alt="" width="28" height="28" />
+          <span>Yuzuy</span>
+        </a>
+        <nav class="nav" aria-label="Navegación principal">
+          <a href="/#capacidades">Capacidades</a>
+          <a href="/#seguridad">Seguridad</a>
+          <a href="/privacy" aria-current={currentPath === '/privacy' ? 'page' : undefined}>Privacidad</a>
+          <a href="/delete-account" aria-current={currentPath === '/delete-account' ? 'page' : undefined}>Eliminar cuenta</a>
+          <a href="https://github.com/chelomama-dev/yuzuy" rel="noopener noreferrer" target="_blank">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>© {new Date().getFullYear()} Yuzuy · Monitorización de APIs y servicios</span>
+        <div class="footer-links">
+          <a href="/privacy">Política de privacidad</a>
+          <a href="/terms">Términos de servicio</a>
+          <a href="/delete-account">Eliminar cuenta</a>
+          <a href="mailto:support@getyuzuy.com">support@getyuzuy.com</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Eliminar cuenta — Yuzuy"
+  description="Cómo eliminar permanentemente tu cuenta de Yuzuy y todos tus datos personales desde la app o desde la web."
+  canonicalPath="/delete-account"
+>
+  <article class="prose-page">
+    <div class="container prose">
+      <h1>Eliminar tu cuenta de Yuzuy</h1>
+      <p class="prose-meta">Aplicación: Yuzuy (dev.chelomama.yuzuy) · Borrado permanente de cuenta y datos</p>
+
+      <p>
+        Puedes eliminar tu cuenta de <strong>Yuzuy</strong> y los datos personales asociados en cualquier
+        momento, tanto directamente desde la aplicación Android como por correo electrónico si ya la has
+        desinstalado.
+      </p>
+
+      <h2>Opción 1: Eliminación inmediata desde la app (recomendado)</h2>
+      <ol>
+        <li>Abre la aplicación <strong>Yuzuy</strong> e inicia sesión con tu cuenta.</li>
+        <li>Pulsa el icono de <strong>Ajustes</strong> en la barra superior.</li>
+        <li>Desplázate hasta la sección <strong>Privacidad y cuenta</strong>.</li>
+        <li>Pulsa <strong>Eliminar cuenta</strong> y confirma la acción en el diálogo.</li>
+      </ol>
+      <p>
+        La eliminación se ejecuta de forma inmediata contra nuestra API (<span class="mono">DELETE /api/me</span>)
+        y cierra tu sesión en el dispositivo.
+      </p>
+
+      <h2>Opción 2: Solicitud web / correo electrónico (si ya desinstalaste la app)</h2>
+      <p>
+        Envía un correo electrónico desde la dirección asociada a tu cuenta de Yuzuy a
+        <a href="mailto:privacy@getyuzuy.com?subject=Solicitud%20de%20eliminaci%C3%B3n%20de%20cuenta%20Yuzuy">
+          privacy@getyuzuy.com
+        </a>
+        con el asunto <strong>«Solicitud de eliminación de cuenta Yuzuy»</strong>. Verificaremos la titularidad
+        de la dirección de correo y completaremos el borrado permanente en un plazo máximo de <strong>7 días</strong>.
+      </p>
+
+      <h2>Qué datos se eliminan y qué ocurre con tus equipos</h2>
+      <ul>
+        <li>
+          <strong>Se eliminan permanentemente:</strong> tu perfil de usuario (correo electrónico, nombre visible,
+          identificador de usuario, zona horaria y horas de silencio), todos tus dispositivos y tokens push FCM
+          registrados, tus membresías de equipo y las invitaciones pendientes que hayas enviado.
+        </li>
+        <li>
+          <strong>Equipos donde eres el único miembro:</strong> se eliminan por completo junto con todos sus
+          proyectos, monitores, historial de comprobaciones e incidencias.
+        </li>
+        <li>
+          <strong>Equipos compartidos con otros miembros:</strong> el equipo permanece activo para el resto de
+          integrantes; si eras el único administrador, el miembro más antiguo pasa automáticamente a ser
+          administrador. Las incidencias históricas que hubieras confirmado conservan el registro técnico del
+          equipo pero se desvinculan de tu identificador de usuario (<span class="mono">acknowledgedByUserId = null</span>).
+        </li>
+      </ul>
+
+      <div class="callout">
+        <p>
+          <strong>Nota:</strong> Esta acción es irreversible. Si vuelves a iniciar sesión en el futuro con el
+          mismo correo, se creará una cuenta nueva y vacía.
+        </p>
+      </div>
+
+      <p>
+        Consulta todos los detalles sobre el tratamiento de datos en nuestra
+        <a href="/privacy">Política de privacidad</a>.
+      </p>
+    </div>
+  </article>
+</BaseLayout>
