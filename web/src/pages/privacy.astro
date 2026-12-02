@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Política de privacidad — Yuzuy"
+  description="Cómo recoge, utiliza, protege y elimina Yuzuy los datos personales de sus usuarios."
+  canonicalPath="/privacy"
+>
+  <article class="prose-page">
+    <div class="container prose">
+      <h1>Política de privacidad de Yuzuy</h1>
+      <p class="prose-meta">Última actualización: 2 de diciembre de 2026 · Aplicación: Yuzuy (dev.chelomama.yuzuy)</p>
+
+      <div class="callout">
+        <p>
+          <strong>Resumen directo:</strong> Yuzuy no muestra anuncios, no vende datos y no utiliza rastreadores
+          de analítica. Solo recogemos los datos mínimos necesarios para autenticar tu cuenta, monitorizar los
+          endpoints que configures y enviarte alertas push.
+        </p>
+      </div>
+
+      <h2>1. Responsable del tratamiento</h2>
+      <p>
+        Esta política aplica a la aplicación móvil <strong>Yuzuy</strong> (identificador de paquete
+        <span class="mono">dev.chelomama.yuzuy</span>) y al sitio web <span class="mono">getyuzuy.com</span>.
+        Para cualquier consulta relacionada con privacidad o ejercicio de derechos, puedes escribir a
+        <a href="mailto:privacy@getyuzuy.com">privacy@getyuzuy.com</a> o
+        <a href="mailto:support@getyuzuy.com">support@getyuzuy.com</a>.
+      </p>
+
+      <h2>2. Qué datos recogemos y para qué</h2>
+      <ul>
+        <li>
+          <strong>Dirección de correo electrónico y nombre visible:</strong> proporcionados al iniciar sesión
+          mediante Microsoft Entra External ID (código de un solo uso por correo). Se usan para identificar tu
+          cuenta, mostrar tu perfil dentro de tus equipos y verificar invitaciones de equipo.
+        </li>
+        <li>
+          <strong>Identificador de usuario (User ID):</strong> identificador técnico único asociado a tu sesión
+          para gestionar la pertenencia a equipos y el control de acceso.
+        </li>
+        <li>
+          <strong>Preferencias de notificación:</strong> tu zona horaria (IANA) y horario de horas de silencio
+          para respetar cuándo no deseas recibir alertas.
+        </li>
+        <li>
+          <strong>Identificador de instalación y token push (FCM):</strong> un UUID generado por la app y el
+          token de registro de Firebase Cloud Messaging para entregar notificaciones de incidencias y caducidad
+          de certificados SSL en tu dispositivo. Se elimina al cerrar sesión o al borrar tu cuenta.
+        </li>
+        <li>
+          <strong>Configuración de monitores e historial de comprobaciones:</strong> las URLs, métodos HTTP,
+          aserciones y resultados de las comprobaciones que configures en tus equipos. Las cabeceras sensibles
+          y los cuerpos de petición se almacenan cifrados en reposo.
+        </li>
+      </ul>
+
+      <h2>3. Qué datos NO recogemos</h2>
+      <ul>
+        <li>No recogemos ubicación, contactos, fotos, micrófono ni archivos personales del dispositivo.</li>
+        <li>No utilizamos SDKs de publicidad ni el identificador de publicidad de Android (<span class="mono">AD_ID</span>).</li>
+        <li>Firebase Analytics y la exportación de métricas de entrega a BigQuery están desactivados en la app.</li>
+      </ul>
+
+      <h2>4. Proveedores de infraestructura (encargados del tratamiento)</h2>
+      <p>Para prestar el servicio, Yuzuy se apoya únicamente en los siguientes proveedores:</p>
+      <ul>
+        <li>
+          <strong>Microsoft Azure y Microsoft Entra External ID:</strong> alojamiento de la API, el worker de
+          comprobaciones, la base de datos cifrada, el almacén de claves (Key Vault) y la autenticación de usuarios.
+        </li>
+        <li>
+          <strong>Google Firebase Cloud Messaging (FCM):</strong> entrega técnica de notificaciones push a
+          dispositivos Android e iOS.
+        </li>
+      </ul>
+      <p>No compartimos ni vendemos tus datos personales a terceros con fines comerciales o publicitarios.</p>
+
+      <h2>5. Seguridad y cifrado</h2>
+      <ul>
+        <li>Todas las comunicaciones entre la app móvil y los servidores de Yuzuy se realizan exclusivamente por HTTPS (tráfico en texto claro desactivado).</li>
+        <li>Los tokens de sesión en el dispositivo se almacenan mediante almacenamiento seguro cifrado.</li>
+        <li>Las cabeceras y cuerpos sensibles de los monitores se cifran en reposo en servidor y nunca se exponen en listados ni logs.</li>
+      </ul>
+
+      <h2>6. Conservación y eliminación de datos</h2>
+      <p>
+        Conservamos tu perfil y configuraciones mientras tu cuenta permanezca activa. Puedes eliminar tu cuenta
+        y todos tus datos personales de forma permanente en cualquier momento desde la propia aplicación
+        (<strong>Ajustes → Privacidad y cuenta → Eliminar cuenta</strong>) o siguiendo las instrucciones de
+        nuestra página pública de <a href="/delete-account">eliminación de cuenta</a>.
+      </p>
+
+      <h2>7. Tus derechos (RGPD)</h2>
+      <p>
+        Si resides en el Espacio Económico Europeo o en una jurisdicción con derechos equivalentes, puedes
+        solicitar acceso, rectificación, portabilidad, limitación u oposición al tratamiento, así como la
+        supresión de tus datos, escribiendo a <a href="mailto:privacy@getyuzuy.com">privacy@getyuzuy.com</a>.
+      </p>
+
+      <h2>8. Menores de edad</h2>
+      <p>
+        Yuzuy es una herramienta técnica dirigida a desarrolladores y profesionales mayores de 18 años. No
+        recogemos deliberadamente datos de menores.
+      </p>
+
+      <h2>9. Cambios en esta política</h2>
+      <p>
+        Si actualizamos esta política de privacidad, publicaremos la nueva versión en esta misma URL indicando
+        la fecha de última actualización.
+      </p>
+    </div>
+  </article>
+</BaseLayout>

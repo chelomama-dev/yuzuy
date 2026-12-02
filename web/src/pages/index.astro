@@ -1,0 +1,205 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Yuzuy — Monitorización de APIs y servicios desde el móvil"
+  description="Monitorización 24/7 de APIs, contratos JSONPath, latencia real DNS/TCP/TLS/TTFB, certificados SSL y diffs de incidencias en el móvil."
+>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          Monitorización 24/7 en Azure · App Android
+        </p>
+        <h1>Monitoriza tus APIs más allá del 200 OK.</h1>
+        <p class="hero-lead">
+          Yuzuy detecta regresiones de contrato, degradaciones de latencia antes de una caída,
+          certificados SSL próximos a caducar y te muestra el diff exacto de la incidencia directo en tu móvil.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#beta">Unirse a la beta en Android</a>
+          <a class="btn btn-secondary" href="https://github.com/chelomama-dev/yuzuy" rel="noopener noreferrer" target="_blank">
+            Ver código en GitHub
+          </a>
+        </div>
+        <p class="hero-meta">Sin anuncios · Sin rastreadores · Código abierto</p>
+      </div>
+
+      <aside class="telemetry-panel" aria-label="Vista previa de una comprobación de Yuzuy">
+        <div class="telemetry-head">
+          <div class="endpoint-label mono">
+            <span class="method-pill">POST</span>
+            <span>api.acme.dev/v1/checkout</span>
+          </div>
+          <span class="status-pill status-degraded mono">DEGRADED · 612 ms</span>
+        </div>
+
+        <div class="telemetry-body">
+          <div>
+            <p class="timing-block-title mono">Desglose de latencia</p>
+            <div class="waterfall mono">
+              <div class="waterfall-row">
+                <span>DNS</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-dns"></span></div>
+                <span>14 ms</span>
+              </div>
+              <div class="waterfall-row">
+                <span>TCP</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-tcp"></span></div>
+                <span>28 ms</span>
+              </div>
+              <div class="waterfall-row">
+                <span>TLS</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-tls"></span></div>
+                <span>49 ms</span>
+              </div>
+              <div class="waterfall-row">
+                <span>TTFB</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-ttfb"></span></div>
+                <span>521 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="timing-block-title mono">Diff móvil · Último OK vs. Fallo</p>
+            <div class="diff-box mono">
+              <span class="diff-line diff-ok">- &#123; "status": "ok", "gateway": "ready" &#125;</span>
+              <span class="diff-line diff-fail">+ &#123; "status": "error", "code": "UPSTREAM_TIMEOUT" &#125;</span>
+            </div>
+          </div>
+
+          <div class="assertion-row mono">
+            <span class="assertion-tag">HTTP 200</span>
+            <span class="assertion-tag">$.status == "ok"</span>
+            <span class="assertion-tag">TTFB &lt; 500ms</span>
+            <span class="assertion-tag">SSL &gt; 14d (42d)</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="capacidades" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Diseñada para desarrolladores y equipos pequeños</h2>
+        <p class="section-lead">
+          Señal técnica clara en segundos desde el teléfono, sin paneles sobrecargados ni suites empresariales.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-kicker">Contratos</span>
+          <h3>Aserciones combinables</h3>
+          <p>
+            Valida código HTTP, expresiones JSONPath, regex en el cuerpo, cabeceras, latencia máxima y días de validez SSL.
+            Detecta errores envueltos en un 200 OK.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-kicker">Telemetría real</span>
+          <h3>DNS, TCP, TLS y TTFB</h3>
+          <p>
+            Cada comprobación mide fase a fase dónde está el cuello de botella y marca el monitor como DEGRADED antes de que caiga del todo.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-kicker">Certificados</span>
+          <h3>Vigilancia SSL automática</h3>
+          <p>
+            Inspección directa del certificado X.509 del servidor con avisos anticipados a 14, 7 y 1 día de su caducidad.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-kicker">Incidencias</span>
+          <h3>Diff en el móvil y ack en equipo</h3>
+          <p>
+            Abre la alerta push y compara al instante la última respuesta correcta frente a la fallida. Confirma la incidencia para que tu equipo sepa quién la atiende.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-kicker">Equipos</span>
+          <h3>Multi-equipo y horas de silencio</h3>
+          <p>
+            Organiza monitores por equipo y proyecto con invitaciones verificadas por correo, roles y horas de silencio personales en tu zona horaria.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-kicker">Productividad</span>
+          <h3>Importación desde cURL</h3>
+          <p>
+            Pega un comando cURL para rellenar método, URL, cabeceras y cuerpo en segundos, o ejecuta una comprobación inmediata desde Azure o tu dispositivo.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="seguridad" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Privacidad y seguridad por defecto</h2>
+        <p class="section-lead">
+          Construida sobre .NET 10, Azure y Flutter con el principio de mínimos datos y máxima transparencia.
+        </p>
+      </div>
+
+      <div class="trust-grid">
+        <div class="trust-item">
+          <h3>Secretos de monitores cifrados en reposo</h3>
+          <p>
+            Las cabeceras sensibles (Authorization, X-API-Key) y los cuerpos de petición se cifran con Azure Key Vault y nunca se devuelven en texto plano.
+          </p>
+        </div>
+
+        <div class="trust-item">
+          <h3>Protección SSRF a nivel de socket</h3>
+          <p>
+            El worker valida cada dirección IP resuelta antes de abrir la conexión, bloqueando rangos privados, loopback y metadatos cloud incluso tras redirecciones.
+          </p>
+        </div>
+
+        <div class="trust-item">
+          <h3>Aislamiento estricto por equipo</h3>
+          <p>
+            Cada recurso pertenece a un equipo y exige pertenencia verificada. Los usuarios ajenos siempre reciben 404 para evitar enumeración de identificadores.
+          </p>
+        </div>
+
+        <div class="trust-item">
+          <h3>Sin anuncios ni analítica de terceros</h3>
+          <p>
+            Firebase se utiliza exclusivamente para entregar notificaciones push. Puedes eliminar tu cuenta y todos tus datos desde Ajustes o desde esta web.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="beta" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Versión 0.1 en Android</h2>
+        <p class="section-lead">
+          Yuzuy está preparando su publicación inicial en Google Play. Si quieres participar en la prueba cerrada o necesitas soporte, escríbenos.
+        </p>
+      </div>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="mailto:support@getyuzuy.com?subject=Beta%20Yuzuy%20Android">
+          Solicitar acceso a la beta
+        </a>
+        <a class="btn btn-secondary" href="/privacy">Leer política de privacidad</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
