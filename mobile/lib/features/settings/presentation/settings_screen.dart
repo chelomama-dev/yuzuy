@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
+import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/settings/data/me_repository.dart';
@@ -236,6 +237,15 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
             label: const Text('Cerrar sesión'),
           ),
         ],
+        const SizedBox(height: 24),
+        Text(
+          'Yuzuy · Versión ${AppConfig.appVersion}',
+          key: const Key('app-version-label'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ],
     );
   }

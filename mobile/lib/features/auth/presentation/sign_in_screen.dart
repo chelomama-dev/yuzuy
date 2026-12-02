@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/auth/authenticator.dart';
+import 'package:yuzuy/core/config/app_config.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -98,6 +99,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         : const Icon(Icons.login),
                     label: Text(
                       _busy ? 'Iniciando sesión…' : 'Iniciar sesión',
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Versión ${AppConfig.appVersion}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],

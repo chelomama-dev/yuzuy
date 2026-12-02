@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:translateX="21"
+        android:translateY="21">
+        <!-- Yuzu fruit silhouette -->
+        <path
+            android:fillColor="#000000"
+            android:pathData="M50,22.5 A33.5,33.5 0 1,0 50,89.5 A33.5,33.5 0 1,0 50,22.5 Z" />
+        <!-- Citrus leaf -->
+        <path
+            android:fillColor="#000000"
+            android:pathData="M49.5,19.5 C53.5,8.5 63.0,5.2 71.5,8.8 C68.0,17.8 59.0,22.4 49.5,19.5 Z" />
+    </group>
+</vector>
