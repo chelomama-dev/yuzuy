@@ -53,3 +53,16 @@ CREATE USER [yuzuy-prod-worker-id] FROM EXTERNAL PROVIDER;
 ALTER ROLE db_datareader ADD MEMBER [yuzuy-prod-worker-id];
 ALTER ROLE db_datawriter ADD MEMBER [yuzuy-prod-worker-id];
 ```
+
+## 4. Optional: Enable FCM push notifications via Key Vault
+
+Upload the Firebase service account JSON as a Key Vault secret and re-deploy with `fcmServiceAccountSecretName = 'firebase-service-account'`:
+
+```bash
+az keyvault secret set \
+  --vault-name <KEY_VAULT_NAME> \
+  --name firebase-service-account \
+  --file /path/to/firebase-service-account.json
+```
+
+`yuzuy-prod-worker` reads the secret via its User-Assigned Managed Identity (`Key Vault Secrets User`) and receives it as `Firebase__CredentialsJson`.

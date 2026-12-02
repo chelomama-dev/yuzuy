@@ -49,10 +49,21 @@ public static class DependencyInjection
 
     private static void AddPushNotifications(this IServiceCollection services, IConfiguration configuration)
     {
+        var credentialsJson = configuration["Firebase:CredentialsJson"];
         var credentialsPath = configuration["Firebase:CredentialsPath"];
-        if (!string.IsNullOrWhiteSpace(credentialsPath))
+        FirebaseServiceAccount? serviceAccount = null;
+
+        if (!string.IsNullOrWhiteSpace(credentialsJson))
         {
-            var serviceAccount = FirebaseServiceAccount.FromFile(credentialsPath.Trim());
+            serviceAccount = FirebaseServiceAccount.FromJson(credentialsJson);
+        }
+        else if (!string.IsNullOrWhiteSpace(credentialsPath))
+        {
+            serviceAccount = FirebaseServiceAccount.FromFile(credentialsPath.Trim());
+        }
+
+        if (serviceAccount is not null)
+        {
             var projectIdOverride = configuration["Fcm:ProjectId"];
             var projectId = string.IsNullOrWhiteSpace(projectIdOverride)
                 ? serviceAccount.ProjectId

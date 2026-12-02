@@ -25,6 +25,17 @@ public sealed record FirebaseServiceAccount(
         return FromStream(stream);
     }
 
+    public static FirebaseServiceAccount FromJson(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            throw new InvalidOperationException("Firebase service account JSON is empty.");
+        }
+
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        return FromStream(stream);
+    }
+
     public static FirebaseServiceAccount FromStream(Stream stream)
     {
         using var doc = JsonDocument.Parse(stream);

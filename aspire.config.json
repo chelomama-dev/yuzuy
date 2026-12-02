@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/Yuzuy.AppHost/Yuzuy.AppHost.csproj"
+  }
+}

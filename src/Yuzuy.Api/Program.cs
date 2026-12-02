@@ -1,7 +1,9 @@
+using Microsoft.EntityFrameworkCore;
 using Yuzuy.Api.Auth;
 using Yuzuy.Api.Endpoints;
 using Yuzuy.Application;
 using Yuzuy.Infrastructure;
+using Yuzuy.Infrastructure.Persistence;
 using Yuzuy.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +26,13 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
+
+if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("yuzuydb")))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+    await db.Database.MigrateAsync();
 }
 
 app.UseAuthentication();

@@ -36,6 +36,9 @@ param sqlEntraAdminObjectId string
 @description('Optional Firebase project ID for FCM HTTP v1 push notifications. Leave empty to use logging sender.')
 param fcmProjectId string = ''
 
+@description('Optional Key Vault secret name holding the Firebase service account JSON (injected into yuzuy-worker as Firebase__CredentialsJson).')
+param fcmServiceAccountSecretName string = ''
+
 @description('Minimum replica count for yuzuy-api (use 1 in prod to avoid cold starts).')
 @minValue(0)
 @maxValue(5)
@@ -402,6 +405,15 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = {
     managedEnvironmentId: containerAppsEnv.id
     configuration: {
       activeRevisionsMode: 'Single'
+      secrets: !empty(fcmServiceAccountSecretName)
+        ? [
+            {
+              name: 'firebase-service-account'
+              keyVaultUrl: '${keyVault.properties.vaultUri}secrets/${fcmServiceAccountSecretName}'
+              identity: workerIdentity.id
+            }
+          ]
+        : []
     }
     template: {
       containers: [
@@ -412,32 +424,42 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: [
-            {
-              name: 'DOTNET_ENVIRONMENT'
-              value: environmentName == 'prod' ? 'Production' : 'Staging'
-            }
-            {
-              name: 'AZURE_CLIENT_ID'
-              value: workerIdentity.properties.clientId
-            }
-            {
-              name: 'ConnectionStrings__yuzuydb'
-              value: workerSqlConnectionString
-            }
-            {
-              name: 'DataProtection__KeyVaultKeyId'
-              value: dataProtectionKey.properties.keyUri
-            }
-            {
-              name: 'Fcm__ProjectId'
-              value: fcmProjectId
-            }
-            {
-              name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
-              value: appInsights.properties.ConnectionString
-            }
-          ]
+          env: concat(
+            [
+              {
+                name: 'DOTNET_ENVIRONMENT'
+                value: environmentName == 'prod' ? 'Production' : 'Staging'
+              }
+              {
+                name: 'AZURE_CLIENT_ID'
+                value: workerIdentity.properties.clientId
+              }
+              {
+                name: 'ConnectionStrings__yuzuydb'
+                value: workerSqlConnectionString
+              }
+              {
+                name: 'DataProtection__KeyVaultKeyId'
+                value: dataProtectionKey.properties.keyUri
+              }
+              {
+                name: 'Fcm__ProjectId'
+                value: fcmProjectId
+              }
+              {
+                name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
+                value: appInsights.properties.ConnectionString
+              }
+            ],
+            !empty(fcmServiceAccountSecretName)
+              ? [
+                  {
+                    name: 'Firebase__CredentialsJson'
+                    secretRef: 'firebase-service-account'
+                  }
+                ]
+              : []
+          )
         }
       ]
       scale: {

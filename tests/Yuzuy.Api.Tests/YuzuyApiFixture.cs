@@ -26,11 +26,16 @@ public sealed class YuzuyApiFixture : IAsyncLifetime
             {
                 builder.UseEnvironment("Development");
                 builder.UseSetting("ConnectionStrings:yuzuydb", connectionString);
+                // Override local dotnet user-secrets so integration tests always run with DevHeaders and logging FCM.
+                builder.UseSetting("Entra:TenantId", "");
+                builder.UseSetting("Entra:ClientId", "");
+                builder.UseSetting("Firebase:CredentialsPath", "");
+                builder.UseSetting("Firebase:CredentialsJson", "");
             });
 
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
     }
 
     public HttpClient CreateAnonymousClient() => Factory.CreateClient();
