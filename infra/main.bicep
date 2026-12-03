@@ -39,15 +39,31 @@ param fcmProjectId string = ''
 @description('Optional Key Vault secret name holding the Firebase service account JSON (injected into yuzuy-worker as Firebase__CredentialsJson).')
 param fcmServiceAccountSecretName string = ''
 
-@description('Minimum replica count for yuzuy-api (use 1 in prod to avoid cold starts).')
+@description('Minimum replica count for yuzuy-api (0 = scale to zero while idle; use 1 in prod to avoid cold starts).')
 @minValue(0)
 @maxValue(5)
 param apiMinReplicas int = 1
 
-@description('Minimum replica count for yuzuy-worker (must be >= 1 for 24/7 checks).')
-@minValue(1)
+@description('Minimum replica count for yuzuy-worker (>= 1 for 24/7 checks; 0 parks the worker so the database can auto-pause).')
+@minValue(0)
 @maxValue(5)
 param workerMinReplicas int = 1
+
+@description('Minutes of inactivity before the serverless database auto-pauses (minimum 15, -1 disables auto-pause). Free tier databases always use 15.')
+param sqlAutoPauseDelayMinutes int = 15
+
+@description('Create the database on the Azure SQL free tier (100,000 vCore-seconds and 32 GB per month). Only applies when the database is created: an existing database cannot be converted.')
+param sqlUseFreeLimit bool = true
+
+@description('What the free tier database does when the monthly allowance runs out: pause until next month, or keep running and bill the overage.')
+@allowed(['AutoPause', 'BillOverUsage'])
+param sqlFreeLimitExhaustionBehavior string = 'AutoPause'
+
+@description('How long yuzuy-worker sleeps when no monitor is active (TimeSpan, e.g. 06:00:00). Longer than the 15-minute SQL auto-pause lets the database pause; a brand-new first monitor may wait this long for its first check.')
+param workerIdlePollInterval string = '06:00:00'
+
+@description('Deploy yuzuy-worker. False parks the check engine entirely so nothing keeps the database awake.')
+param deployWorker bool = true
 
 @description('Enable Key Vault purge protection (recommended true in production).')
 param enableKeyVaultPurgeProtection bool = true
@@ -194,7 +210,7 @@ resource sqlFirewallAllowAzure 'Microsoft.Sql/servers/firewallRules@2023-08-01-p
   }
 }
 
-resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
+resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   parent: sqlServer
   name: 'yuzuydb'
   location: location
@@ -202,13 +218,16 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
     name: 'GP_S_Gen5'
     tier: 'GeneralPurpose'
     family: 'Gen5'
-    capacity: 1
+    capacity: 2 // the free tier is documented with GP_S_Gen5_2
   }
   properties: {
-    autoPauseDelay: 60
+    autoPauseDelay: sqlUseFreeLimit ? null : sqlAutoPauseDelayMinutes // the free tier only accepts its default
     minCapacity: json('0.5')
     maxSizeBytes: 34359738368 // 32 GiB
     zoneRedundant: false
+    requestedBackupStorageRedundancy: 'Local'
+    useFreeLimit: sqlUseFreeLimit
+    freeLimitExhaustionBehavior: sqlUseFreeLimit ? sqlFreeLimitExhaustionBehavior : null
   }
 }
 
@@ -392,7 +411,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   ]
 }
 
-resource workerApp 'Microsoft.App/containerApps@2024-03-01' = {
+resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) {
   name: '${namePrefix}-worker'
   location: location
   identity: {
@@ -441,6 +460,10 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = {
               {
                 name: 'DataProtection__KeyVaultKeyId'
                 value: dataProtectionKey.properties.keyUri
+              }
+              {
+                name: 'Scheduler__IdlePollInterval'
+                value: workerIdlePollInterval
               }
               {
                 name: 'Fcm__ProjectId'
