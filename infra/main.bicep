@@ -39,15 +39,18 @@ param fcmProjectId string = ''
 @description('Optional Key Vault secret name holding the Firebase service account JSON (injected into yuzuy-worker as Firebase__CredentialsJson).')
 param fcmServiceAccountSecretName string = ''
 
-@description('Minimum replica count for yuzuy-api (use 1 in prod to avoid cold starts).')
+@description('Minimum replica count for yuzuy-api (0 = scale to zero while idle; use 1 in prod to avoid cold starts).')
 @minValue(0)
 @maxValue(5)
 param apiMinReplicas int = 1
 
-@description('Minimum replica count for yuzuy-worker (must be >= 1 for 24/7 checks).')
-@minValue(1)
+@description('Minimum replica count for yuzuy-worker (>= 1 for 24/7 checks; 0 parks the worker so the database can auto-pause).')
+@minValue(0)
 @maxValue(5)
 param workerMinReplicas int = 1
+
+@description('Minutes of inactivity before the serverless database auto-pauses (minimum 15, -1 disables auto-pause).')
+param sqlAutoPauseDelayMinutes int = 15
 
 @description('Enable Key Vault purge protection (recommended true in production).')
 param enableKeyVaultPurgeProtection bool = true
@@ -205,7 +208,7 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
     capacity: 1
   }
   properties: {
-    autoPauseDelay: 60
+    autoPauseDelay: sqlAutoPauseDelayMinutes
     minCapacity: json('0.5')
     maxSizeBytes: 34359738368 // 32 GiB
     zoneRedundant: false
