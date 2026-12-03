@@ -208,6 +208,25 @@ public sealed class SchedulerIntegrationTests(YuzuyApiFixture fixture) : IAsyncL
     }
 
     [Fact]
+    public async Task NextDueAt_IsTheEarliestActiveMonitor_AndNullWhenAllArePaused()
+    {
+        var now = DateTimeOffset.UtcNow;
+        Assert.Null(await NextDueAtAsync());
+
+        var later = await CreateAsync("later");
+        var sooner = await CreateAsync("sooner");
+        await SetAsync(later, now.AddMinutes(10));
+        await SetAsync(sooner, now.AddMinutes(2), lockedUntil: now.AddMinutes(3));
+
+        var nextDueAt = await NextDueAtAsync();
+        Assert.NotNull(nextDueAt);
+        Assert.Equal(now.AddMinutes(2), nextDueAt.Value, TimeSpan.FromMilliseconds(10));
+
+        await WithDbAsync(db => db.Monitors.ExecuteUpdateAsync(s => s.SetProperty(m => m.IsPaused, true)));
+        Assert.Null(await NextDueAtAsync());
+    }
+
+    [Fact]
     public async Task Worker_RunsDueMonitors_AndSurvivesACrashingCheck()
     {
         var crashing = await CreateAsync("crashing", "https://crash.example.com/");
@@ -279,6 +298,12 @@ public sealed class SchedulerIntegrationTests(YuzuyApiFixture fixture) : IAsyncL
 
     private Task<Monitor> LoadAsync(MonitorRef monitor) =>
         WithDbAsync(db => db.Monitors.AsNoTracking().SingleAsync(m => m.Id == monitor.MonitorId));
+
+    private async Task<DateTimeOffset?> NextDueAtAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ICheckStore>().GetNextDueAtAsync(CancellationToken.None);
+    }
 
     private async Task<IReadOnlyList<MonitorRef>> ClaimAsync(int max, DateTimeOffset now)
     {

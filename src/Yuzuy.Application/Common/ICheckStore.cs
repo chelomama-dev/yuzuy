@@ -16,6 +16,9 @@ public interface ICheckStore
         DateTimeOffset leaseUntilUtc,
         CancellationToken ct);
 
+    /// <summary>When the earliest non-paused monitor is due, leased or not; null when no monitor is active.</summary>
+    Task<DateTimeOffset?> GetNextDueAtAsync(CancellationToken ct);
+
     /// <summary>The monitor with its assertions, read-only.</summary>
     Task<Monitor?> GetForCheckAsync(MonitorRef monitor, CancellationToken ct);
 
