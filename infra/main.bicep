@@ -59,6 +59,9 @@ param sqlUseFreeLimit bool = true
 @allowed(['AutoPause', 'BillOverUsage'])
 param sqlFreeLimitExhaustionBehavior string = 'AutoPause'
 
+@description('How long yuzuy-worker sleeps when no monitor is active (TimeSpan, e.g. 06:00:00). Longer than the 15-minute SQL auto-pause lets the database pause; a brand-new first monitor may wait this long for its first check.')
+param workerIdlePollInterval string = '06:00:00'
+
 @description('Deploy yuzuy-worker. False parks the check engine entirely so nothing keeps the database awake.')
 param deployWorker bool = true
 
@@ -457,6 +460,10 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
               {
                 name: 'DataProtection__KeyVaultKeyId'
                 value: dataProtectionKey.properties.keyUri
+              }
+              {
+                name: 'Scheduler__IdlePollInterval'
+                value: workerIdlePollInterval
               }
               {
                 name: 'Fcm__ProjectId'

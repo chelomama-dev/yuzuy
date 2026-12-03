@@ -46,7 +46,7 @@ Production runs in `francecentral` (resource group `rg-yuzuy-prod-fr`). That is 
 A serverless database only pauses after 15 minutes without any query, and the allowance only covers about 55 hours a month at the minimum 0.5 vCore. So the bill depends on how often something touches SQL:
 
 - **Parked (current prod setting):** `deployWorker = false`, `apiMinReplicas = 0`. The API wakes the database only while someone uses the app. Cost is about zero.
-- **Worker on, no active monitors:** the scheduler sleeps until the next due check and backs off for hours when nothing is scheduled, so the database can still pause.
+- **Worker on, no active monitors:** the scheduler sleeps until the next due check (at most 1 minute while monitors are active) and for `workerIdlePollInterval` (default 6 h) when none is, so the database can still pause. A brand-new first monitor may wait that long for its first scheduled check.
 - **Live monitoring:** any active monitor keeps the database awake 24/7, and the free allowance runs out in a few days. With `sqlFreeLimitExhaustionBehavior = 'AutoPause'` the database then stops until the next month. For real 24/7 monitoring, move the database to a fixed-price tier (for example Basic DTU) or switch to `BillOverUsage` knowingly.
 
 To deploy the worker, set `deployWorker = true` and redeploy. The Firebase secret must already be in this Key Vault.
