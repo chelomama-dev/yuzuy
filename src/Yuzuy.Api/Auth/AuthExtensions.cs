@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Yuzuy.Api.Auth;
 
@@ -10,6 +11,7 @@ public static class AuthExtensions
 {
     public const string DevScheme = "DevHeaders";
     public const string ApiScopePolicy = "AccessAsUser";
+    private const string SelectorScheme = "BearerSelector";
 
     public static IServiceCollection AddYuzuyAuthentication(
         this IServiceCollection services,
@@ -20,34 +22,63 @@ public static class AuthExtensions
         var clientId = configuration["Entra:ClientId"];
         var hasEntra = !string.IsNullOrWhiteSpace(tenantId) && !string.IsNullOrWhiteSpace(clientId);
 
+        if (!hasEntra && !environment.IsDevelopment())
+        {
+            throw new InvalidOperationException(
+                "Entra:TenantId and Entra:ClientId must be configured outside Development.");
+        }
+
+        var reviewer = ReviewerAccessOptions.Load(configuration);
+        services.AddSingleton(reviewer);
+        services.AddSingleton<ReviewerTokenService>();
+
+        var primaryScheme = hasEntra ? JwtBearerDefaults.AuthenticationScheme : DevScheme;
+        var authentication = services.AddAuthentication(reviewer.Enabled ? SelectorScheme : primaryScheme);
+
+        if (hasEntra)
+        {
+            authentication.AddJwtBearer(options =>
+            {
+                options.Authority = $"https://{tenantId}.ciamlogin.com/{tenantId}/v2.0";
+                options.Audience = clientId;
+                options.MapInboundClaims = false;
+            });
+        }
+        else
+        {
+            authentication.AddScheme<AuthenticationSchemeOptions, DevHeaderAuthHandler>(DevScheme, _ => { });
+        }
+
+        if (reviewer.Enabled)
+        {
+            // Tokens issued by POST /api/auth/reviewer (ADR 0005); everything else keeps its usual scheme.
+            authentication
+                .AddJwtBearer(ReviewerTokenService.Scheme, options =>
+                {
+                    options.MapInboundClaims = false;
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidIssuer = ReviewerTokenService.Issuer,
+                        ValidAudience = ReviewerTokenService.Audience,
+                        IssuerSigningKey = reviewer.GetSigningKey(),
+                        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                        ClockSkew = TimeSpan.FromMinutes(1)
+                    };
+                })
+                .AddPolicyScheme(SelectorScheme, SelectorScheme, options =>
+                {
+                    options.ForwardDefaultSelector = context =>
+                        ReviewerTokenService.IsReviewerToken(context) ? ReviewerTokenService.Scheme : primaryScheme;
+                });
+        }
+
         if (!hasEntra)
         {
-            if (!environment.IsDevelopment())
-            {
-                throw new InvalidOperationException(
-                    "Entra:TenantId and Entra:ClientId must be configured outside Development.");
-            }
-
-            services
-                .AddAuthentication(DevScheme)
-                .AddScheme<AuthenticationSchemeOptions, DevHeaderAuthHandler>(DevScheme, _ => { });
-
             services.AddAuthorizationBuilder()
                 .AddPolicy(ApiScopePolicy, policy => policy.RequireAuthenticatedUser());
 
             return services;
         }
-
-        var authority = $"https://{tenantId}.ciamlogin.com/{tenantId}/v2.0";
-
-        services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.Authority = authority;
-                options.Audience = clientId;
-                options.MapInboundClaims = false;
-            });
 
         services.AddAuthorizationBuilder()
             .AddPolicy(ApiScopePolicy, policy =>
