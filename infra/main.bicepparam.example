@@ -1,6 +1,6 @@
 using './main.bicep'
 
-param location = 'westeurope'
+param location = 'francecentral'
 param environmentName = 'prod'
 param baseName = 'yuzuy'
 
@@ -24,4 +24,7 @@ param fcmServiceAccountSecretName = ''
 param apiMinReplicas = 0
 param workerMinReplicas = 0
 param sqlAutoPauseDelayMinutes = 15
+param sqlUseFreeLimit = true
+param sqlFreeLimitExhaustionBehavior = 'AutoPause'
+param deployWorker = false
 param enableKeyVaultPurgeProtection = true

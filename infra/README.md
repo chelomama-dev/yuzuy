@@ -9,11 +9,11 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 - **Log Analytics Workspace** + **Application Insights** for container logs and OpenTelemetry (`APPLICATIONINSIGHTS_CONNECTION_STRING`).
 - **Two User-Assigned Managed Identities** (`yuzuy-<env>-api-id`, `yuzuy-<env>-worker-id`) — zero connection-string passwords or storage keys.
 - **Azure Key Vault** (RBAC-enabled, soft delete, optional purge protection) + RSA 2048 **`dataprotection`** key for wrapping ASP.NET Core Data Protection keys (`DataProtection__KeyVaultKeyId`).
-- **Azure SQL Server** (Entra-only authentication) + **Serverless database `yuzuydb`** (`GP_S_Gen5_1`, auto-pause after `sqlAutoPauseDelayMinutes`, default 15 min).
+- **Azure SQL Server** (Entra-only authentication) + **Serverless database `yuzuydb`** (`GP_S_Gen5_2` on the **Azure SQL free tier** by default: 100,000 vCore-seconds and 32 GB per month, auto-pause after 15 idle minutes).
 - **Azure Storage Account** (Shared Key access disabled) + **`alerts` queue** with `Storage Queue Data Contributor` RBAC assignments.
 - **Azure Container Apps Environment** running:
   - **`yuzuy-<env>-api`**: external HTTPS ingress on port `8080`, `/alive` + `/health` probes, Entra JWT auth.
-  - **`yuzuy-<env>-worker`**: background check engine (`workerMinReplicas`), no public ingress.
+  - **`yuzuy-<env>-worker`**: background check engine (`workerMinReplicas`), no public ingress. Skipped entirely when `deployWorker = false`.
 
 ## 1. Bootstrap Entra External ID apps
 
@@ -32,32 +32,30 @@ Copy [`main.bicepparam.example`](main.bicepparam.example) to a gitignored local 
 
 ```bash
 az login
-az group create --name rg-yuzuy-prod --location westeurope
+az group create --name rg-yuzuy-prod-fr --location francecentral
 az deployment group create \
-  --resource-group rg-yuzuy-prod \
+  --resource-group rg-yuzuy-prod-fr \
   --template-file infra/main.bicep \
   --parameters infra/main.prod.bicepparam
 ```
 
-### Cost: parked vs. live
+### Cost: free tier, parked and live
 
-The worker polls SQL every 2 seconds, so while it runs the serverless database never auto-pauses and bills compute 24/7. The Azure SQL free offer does not help here: it is not available in `spaincentral` (checked 2026-12-03), and its 100,000 vCore-seconds per month would run out in a few days with a 24/7 poller anyway.
+Production runs in `francecentral` (resource group `rg-yuzuy-prod-fr`). That is the region of this subscription's other free tier databases, and Azure keeps all free tier databases of a subscription in one region. The free tier can only be chosen when a database is **created**: an existing database cannot be converted (checked 2026-12-03).
 
-- **Parked (current prod setting):** `apiMinReplicas = 0`, `workerMinReplicas = 0`. No checks run, the API scales to zero, and the database pauses after 15 idle minutes, so you only pay for storage. The first API call after a pause wakes the database, which takes about a minute, so that request may time out once.
-- **Live (real monitoring):** `apiMinReplicas = 1`, `workerMinReplicas = 1`. Expect roughly 0.5 vCore of serverless SQL compute billed 24/7.
+A serverless database only pauses after 15 minutes without any query, and the allowance only covers about 55 hours a month at the minimum 0.5 vCore. So the bill depends on how often something touches SQL:
 
-To switch without a full redeploy:
+- **Parked (current prod setting):** `deployWorker = false`, `apiMinReplicas = 0`. The API wakes the database only while someone uses the app. Cost is about zero.
+- **Worker on, no active monitors:** the scheduler sleeps until the next due check and backs off for hours when nothing is scheduled, so the database can still pause.
+- **Live monitoring:** any active monitor keeps the database awake 24/7, and the free allowance runs out in a few days. With `sqlFreeLimitExhaustionBehavior = 'AutoPause'` the database then stops until the next month. For real 24/7 monitoring, move the database to a fixed-price tier (for example Basic DTU) or switch to `BillOverUsage` knowingly.
 
-```bash
-az containerapp update -g rg-yuzuy-prod -n yuzuy-prod-worker --min-replicas 1   # 0 to park
-az containerapp update -g rg-yuzuy-prod -n yuzuy-prod-api    --min-replicas 1   # 0 to park
-```
-
-Keep the parameter file in sync so the next `az deployment group create` does not revert it.
+To deploy the worker, set `deployWorker = true` and redeploy. The Firebase secret must already be in this Key Vault.
 
 ## 3. One-time Azure SQL Managed Identity grants
 
 Connect to `yuzuydb` as the Entra SQL administrator (`sqlEntraAdminLogin`) and grant the two Managed Identities access:
+
+If an older deployment left identities with the same display name, add `WITH OBJECT_ID = '<principalId>'` to each `CREATE USER` (see `az identity show --query principalId`).
 
 ```sql
 CREATE USER [yuzuy-prod-api-id] FROM EXTERNAL PROVIDER;

@@ -49,8 +49,18 @@ param apiMinReplicas int = 1
 @maxValue(5)
 param workerMinReplicas int = 1
 
-@description('Minutes of inactivity before the serverless database auto-pauses (minimum 15, -1 disables auto-pause).')
+@description('Minutes of inactivity before the serverless database auto-pauses (minimum 15, -1 disables auto-pause). Free tier databases always use 15.')
 param sqlAutoPauseDelayMinutes int = 15
+
+@description('Create the database on the Azure SQL free tier (100,000 vCore-seconds and 32 GB per month). Only applies when the database is created: an existing database cannot be converted.')
+param sqlUseFreeLimit bool = true
+
+@description('What the free tier database does when the monthly allowance runs out: pause until next month, or keep running and bill the overage.')
+@allowed(['AutoPause', 'BillOverUsage'])
+param sqlFreeLimitExhaustionBehavior string = 'AutoPause'
+
+@description('Deploy yuzuy-worker. False parks the check engine entirely so nothing keeps the database awake.')
+param deployWorker bool = true
 
 @description('Enable Key Vault purge protection (recommended true in production).')
 param enableKeyVaultPurgeProtection bool = true
@@ -197,7 +207,7 @@ resource sqlFirewallAllowAzure 'Microsoft.Sql/servers/firewallRules@2023-08-01-p
   }
 }
 
-resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
+resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   parent: sqlServer
   name: 'yuzuydb'
   location: location
@@ -205,13 +215,16 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
     name: 'GP_S_Gen5'
     tier: 'GeneralPurpose'
     family: 'Gen5'
-    capacity: 1
+    capacity: 2 // the free tier is documented with GP_S_Gen5_2
   }
   properties: {
-    autoPauseDelay: sqlAutoPauseDelayMinutes
+    autoPauseDelay: sqlUseFreeLimit ? null : sqlAutoPauseDelayMinutes // the free tier only accepts its default
     minCapacity: json('0.5')
     maxSizeBytes: 34359738368 // 32 GiB
     zoneRedundant: false
+    requestedBackupStorageRedundancy: 'Local'
+    useFreeLimit: sqlUseFreeLimit
+    freeLimitExhaustionBehavior: sqlUseFreeLimit ? sqlFreeLimitExhaustionBehavior : null
   }
 }
 
@@ -395,7 +408,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   ]
 }
 
-resource workerApp 'Microsoft.App/containerApps@2024-03-01' = {
+resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) {
   name: '${namePrefix}-worker'
   location: location
   identity: {
