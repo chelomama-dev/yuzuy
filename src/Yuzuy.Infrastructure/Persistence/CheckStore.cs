@@ -33,6 +33,11 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                 """)
             .ToListAsync(ct);
 
+    public Task<DateTimeOffset?> GetNextDueAtAsync(CancellationToken ct) =>
+        db.Monitors
+            .Where(m => !m.IsPaused)
+            .MinAsync(m => (DateTimeOffset?)m.NextRunAtUtc, ct);
+
     public Task<Monitor?> GetForCheckAsync(MonitorRef monitor, CancellationToken ct) =>
         db.Monitors
             .AsNoTracking()
