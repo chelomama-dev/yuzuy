@@ -39,9 +39,16 @@ az deployment group create \
   --parameters infra/main.prod.bicepparam
 ```
 
+### Current state and next deployment
+
+**Nothing is deployed** (since 2026-12-03) until the app goes to Play Store testing. Only `rg-yuzuy-identity` (the Entra External ID tenant) is kept. When redeploying:
+
+- **Use a new resource group name** (for example `rg-yuzuy`). Key Vault names derive from the resource group ID, and the deleted vaults of `rg-yuzuy-prod` and `rg-yuzuy-prod-fr` stay soft-deleted with purge protection for 90 days, so their names can't be reused until then.
+- **Serve the API at `api.getyuzuy.com`** (Cloudflare DNS, DNS-only CNAME plus the `asuid` TXT record, Container Apps managed certificate), so the app's `API_BASE_URL` never changes again when the infrastructure moves. The landing page keeps the apex domain.
+
 ### Cost: free tier, parked and live
 
-Production runs in `francecentral` (resource group `rg-yuzuy-prod-fr`). That is the region of this subscription's other free tier databases, and Azure keeps all free tier databases of a subscription in one region. The free tier can only be chosen when a database is **created**: an existing database cannot be converted (checked 2026-12-03).
+Production goes to `francecentral`. That is the region of this subscription's other free tier databases, and Azure keeps all free tier databases of a subscription in one region. The free tier can only be chosen when a database is **created**: an existing database cannot be converted (checked 2026-12-03).
 
 A serverless database only pauses after 15 minutes without any query, and the allowance only covers about 55 hours a month at the minimum 0.5 vCore. So the bill depends on how often something touches SQL:
 
