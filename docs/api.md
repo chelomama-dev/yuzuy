@@ -7,6 +7,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | Endpoint | Purpose | Implemented |
 |---|---|---|
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
+| `POST /api/auth/reviewer` | Store-review sign-in with email + password (off by default) | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
 | `PATCH /api/me` | Update caller's time zone and quiet hours | Yes |
 | `DELETE /api/me` | Permanently delete the caller's account and personal data | Yes |
@@ -51,6 +52,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 - **PATCH:** sends only the fields that change. To clear a nullable field, send `null` explicitly.
 - **Auth** ([ADR 0001](adr/0001-authentication-with-entra-external-id.md)):
   - Every request except `/health` and `/alive` requires `Authorization: Bearer <token>` issued by Microsoft Entra External ID (`yuzuy` tenant) with scope `access_as_user`. Missing or invalid tokens return `401 Unauthorized`.
+  - When **reviewer access** is enabled ([ADR 0005](adr/0005-store-reviewer-access.md)), the API also accepts bearer tokens it issued itself from `POST /api/auth/reviewer`. They work exactly like Entra tokens for every other endpoint.
   - In `Development` when `Entra` configuration is absent, the API accepts `X-Dev-User-Id` (UUID or opaque ID), `X-Dev-User-Email`, and `X-Dev-User-Name` to simulate multiple users locally.
 - **Teams** ([ADR 0002](adr/0002-teams-are-the-tenants.md)):
   - Any `/api/teams/{teamId}/...` endpoint returns `404 Not Found` if the team does not exist **or the caller is not a member** (never `403`, to prevent ID probing).
@@ -75,6 +77,35 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 Unauthenticated liveness/readiness probe.
 
 - `200 OK`: `Healthy`
+
+---
+
+## Reviewer access
+
+### `POST /api/auth/reviewer`
+Unauthenticated. Signs in the single store-review account (Google Play / App Store reviewers and closed-test testers) without the Entra email code, because reviewers cannot receive it. **Disabled by default**: while `ReviewerAccess:Enabled` is `false` the route answers `404 Not Found`, as if it did not exist ([ADR 0005](adr/0005-store-reviewer-access.md)).
+
+Request:
+```json
+{
+  "email": "review@getyuzuy.com",
+  "password": "the-password-given-to-the-store"
+}
+```
+
+`200 OK`
+```json
+{
+  "accessToken": "eyJhbGciOiJIUzI1NiIs...",
+  "tokenType": "Bearer",
+  "expiresAt": "2026-12-04T10:00:00Z"
+}
+```
+- Send `accessToken` as `Authorization: Bearer <accessToken>`. There is no refresh token: after `expiresAt` the app signs in again.
+- On first sign-in (and whenever the account has no team) the API creates a demo team, `Equipo demo`, with a project and sample monitors against public endpoints, so reviewers see real data.
+- `401 Unauthorized`: wrong email or password (same answer for both).
+- `429 Too Many Requests`: more than 10 attempts per minute in total (there is one reviewer account).
+- `404 Not Found`: reviewer access is disabled.
 
 ---
 
@@ -673,6 +704,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
+- **2026-12-03:** Added `POST /api/auth/reviewer` (off by default) so store reviewers and closed-test testers can sign in without the Entra email code, plus its demo-data seeding.
 - **2026-12-02:** Added `DELETE /api/me` for permanent in-app account deletion (Google Play User Data compliance).
 - **2026-12-01:** Defined Phase 1.3 contract for Incidents (`GET /incidents`, `GET /incidents/{incidentId}` with `lastOkSnapshot`/`failureSnapshot` diff payloads, `POST /acknowledge`), Monitor Hourly Stats (`GET /monitors/{monitorId}/stats`), and FCM push notification data payload.
 - **2026-11-30:** Defined full Phase 1.2 contract for Projects, Monitors, Assertions (write-only encrypted headers/body), on-demand `check-now`, and CheckResults with DNS/TCP/TLS/TTFB timings and SSL metadata.
