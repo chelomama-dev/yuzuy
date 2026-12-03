@@ -14,6 +14,7 @@ builder.Services.AddProblemDetails();
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddOpenApi();
 builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddReviewerSignInRateLimit();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -37,8 +38,10 @@ if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("yuzuydb"))
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapDefaultEndpoints();
+app.MapReviewerEndpoints();
 
 var api = app.MapGroup("/api")
     .RequireAuthorization(AuthExtensions.ApiScopePolicy);
