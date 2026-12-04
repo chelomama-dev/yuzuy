@@ -21,10 +21,19 @@ class FakeMonitorsRepository implements MonitorsRepository {
   /// Free-plan cap, paused monitors included (docs/api.md).
   static const maxMonitorsPerTeam = 20;
 
+  /// On-demand checks per user per UTC day (docs/api.md).
+  static const maxManualChecksPerDay = 10;
+
+  static const manualCheckLimitDetail =
+      'Has alcanzado el límite de 10 comprobaciones manuales al día. '
+      'Se renueva a las 00:00 UTC.';
+
   final _byTeam = <String, List<_Record>>{};
   var _nextCheckId = 1000;
   var _nextMonitor = 0;
   var _nextAssertion = 0;
+  DateTime? _manualChecksDay;
+  var _manualChecksUsed = 0;
 
   DateTime get _now => _clock().toUtc();
 
@@ -136,7 +145,17 @@ class FakeMonitorsRepository implements MonitorsRepository {
   Future<CheckResult> checkNow(String teamId, String monitorId) async {
     await _delay();
     final record = _find(teamId, monitorId);
-    final result = _check(record, _now, Random(_nextCheckId));
+    final now = _now;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    if (_manualChecksDay != today) {
+      _manualChecksDay = today;
+      _manualChecksUsed = 0;
+    }
+    if (_manualChecksUsed >= maxManualChecksPerDay) {
+      throw const ApiException(statusCode: 429, detail: manualCheckLimitDetail);
+    }
+    _manualChecksUsed++;
+    final result = _check(record, now, Random(_nextCheckId));
     record.checks.insert(0, result);
     return result;
   }

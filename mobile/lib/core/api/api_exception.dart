@@ -16,8 +16,10 @@ class ApiException implements Exception {
     401 => 'Tu sesión no es válida. Vuelve a iniciar sesión.',
     403 => 'No tienes permiso para hacer esto.',
     404 => 'No se ha encontrado. Puede que se haya eliminado.',
-    // The contract guarantees a Spanish `detail` for business rule errors.
+    // The contract guarantees a Spanish `detail` for business rule errors
+    // and free-plan rate limits.
     409 => detail ?? 'La operación entra en conflicto con otra.',
+    429 => detail ?? 'Has alcanzado el límite diario. Inténtalo mañana.',
     _ => 'El servidor ha fallado. Inténtalo de nuevo.',
   };
 

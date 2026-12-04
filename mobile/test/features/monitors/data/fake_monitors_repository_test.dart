@@ -189,6 +189,22 @@ void main() {
     expect(checks.single.checkResultId, result.checkResultId);
   });
 
+  test('checkNow allows ten a day and renews the next UTC day', () async {
+    var clock = now;
+    repository = FakeMonitorsRepository(clock: () => clock);
+    final id = (await repository.listMonitors(team)).first.monitorId;
+
+    for (var i = 0; i < FakeMonitorsRepository.maxManualChecksPerDay; i++) {
+      await repository.checkNow(team, id);
+    }
+    // An unknown monitor doesn't use up the allowance.
+    expect(() => repository.checkNow(team, 'nope'), throwsStatus(404));
+    await expectLater(repository.checkNow(team, id), throwsStatus(429));
+
+    clock = DateTime.utc(2026, 12, 1, 0, 1);
+    await repository.checkNow(team, id);
+  });
+
   test('delete removes the monitor and unknown ids are 404', () async {
     final id = (await repository.listMonitors(team)).first.monitorId;
 
