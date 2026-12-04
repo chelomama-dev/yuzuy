@@ -19,12 +19,10 @@ param sqlEntraAdminObjectId = '00000000-0000-0000-0000-000000000000'
 param fcmProjectId = ''
 param fcmServiceAccountSecretName = ''
 
-// 0/0 parks the stack at near-zero cost (no checks, database auto-pauses).
-// Use 1/1 once Yuzuy runs real 24/7 monitoring.
+// Basic SQL has a fixed price (ADR 0006). The worker needs one replica for 24/7 checks;
+// the API can scale to zero (cold start on the first request).
+param sqlSkuName = 'Basic'
 param apiMinReplicas = 0
-param workerMinReplicas = 0
-param sqlAutoPauseDelayMinutes = 15
-param sqlUseFreeLimit = true
-param sqlFreeLimitExhaustionBehavior = 'AutoPause'
-param deployWorker = false
+param workerMinReplicas = 1
+param deployWorker = true
 param enableKeyVaultPurgeProtection = true

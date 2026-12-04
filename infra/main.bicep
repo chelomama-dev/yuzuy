@@ -44,25 +44,19 @@ param fcmServiceAccountSecretName string = ''
 @maxValue(5)
 param apiMinReplicas int = 1
 
-@description('Minimum replica count for yuzuy-worker (>= 1 for 24/7 checks; 0 parks the worker so the database can auto-pause).')
+@description('Minimum replica count for yuzuy-worker (>= 1 for 24/7 checks; 0 lets the worker scale to zero and stops scheduled checks).')
 @minValue(0)
 @maxValue(5)
 param workerMinReplicas int = 1
 
-@description('Minutes of inactivity before the serverless database auto-pauses (minimum 15, -1 disables auto-pause). Free tier databases always use 15.')
-param sqlAutoPauseDelayMinutes int = 15
+@description('Azure SQL DTU tier (ADR 0006): Basic is 5 DTU and 2 GB at a fixed price (about EUR 5.6/month in francecentral, checked 2026-12-04); S0 and S1 are the online scale-up path.')
+@allowed(['Basic', 'S0', 'S1'])
+param sqlSkuName string = 'Basic'
 
-@description('Create the database on the Azure SQL free tier (100,000 vCore-seconds and 32 GB per month). Only applies when the database is created: an existing database cannot be converted.')
-param sqlUseFreeLimit bool = true
+@description('How long yuzuy-worker sleeps when no monitor is active (TimeSpan). The database has a fixed price, so short is fine: a new first monitor waits at most this long for its first check.')
+param workerIdlePollInterval string = '00:01:00'
 
-@description('What the free tier database does when the monthly allowance runs out: pause until next month, or keep running and bill the overage.')
-@allowed(['AutoPause', 'BillOverUsage'])
-param sqlFreeLimitExhaustionBehavior string = 'AutoPause'
-
-@description('How long yuzuy-worker sleeps when no monitor is active (TimeSpan, e.g. 06:00:00). Longer than the 15-minute SQL auto-pause lets the database pause; a brand-new first monitor may wait this long for its first check.')
-param workerIdlePollInterval string = '06:00:00'
-
-@description('Deploy yuzuy-worker. False parks the check engine entirely so nothing keeps the database awake.')
+@description('Deploy yuzuy-worker. False parks the check engine entirely (no scheduled checks).')
 param deployWorker bool = true
 
 @description('Enable Key Vault purge protection (recommended true in production).')
@@ -180,7 +174,7 @@ resource workerKvSecretsRole 'Microsoft.Authorization/roleAssignments@2022-04-01
 }
 
 // ---------------------------------------------------------------------------
-// Azure SQL Server (Entra-only auth) + Serverless Database (yuzuydb)
+// Azure SQL Server (Entra-only auth) + DTU Database (yuzuydb, ADR 0006)
 // ---------------------------------------------------------------------------
 
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01-preview' = {
@@ -215,19 +209,13 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
   name: 'yuzuydb'
   location: location
   sku: {
-    name: 'GP_S_Gen5'
-    tier: 'GeneralPurpose'
-    family: 'Gen5'
-    capacity: 2 // the free tier is documented with GP_S_Gen5_2
+    name: sqlSkuName
+    tier: sqlSkuName == 'Basic' ? 'Basic' : 'Standard'
   }
   properties: {
-    autoPauseDelay: sqlUseFreeLimit ? null : sqlAutoPauseDelayMinutes // the free tier only accepts its default
-    minCapacity: json('0.5')
-    maxSizeBytes: 34359738368 // 32 GiB
+    maxSizeBytes: sqlSkuName == 'Basic' ? 2147483648 : 268435456000 // 2 GiB is the Basic maximum; 250 GiB is included in S0/S1
     zoneRedundant: false
     requestedBackupStorageRedundancy: 'Local'
-    useFreeLimit: sqlUseFreeLimit
-    freeLimitExhaustionBehavior: sqlUseFreeLimit ? sqlFreeLimitExhaustionBehavior : null
   }
 }
 
