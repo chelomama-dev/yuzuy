@@ -12,8 +12,7 @@ namespace Yuzuy.Api.Tests;
 [Collection(ApiTestCollection.Name)]
 public sealed class ReviewerAccessIntegrationTests(YuzuyApiFixture fixture)
 {
-    private const string Email = "review@getyuzuy.com";
-    private const string Password = "correct-horse-battery";
+    private const string Email = "reviewer@example.com";
     private static readonly string SigningKey = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray());
 
     [Fact]
@@ -21,19 +20,20 @@ public sealed class ReviewerAccessIntegrationTests(YuzuyApiFixture fixture)
     {
         using var client = fixture.CreateAnonymousClient();
 
-        await client.PostAsync("/api/auth/reviewer", new { email = Email, password = Password }, HttpStatusCode.NotFound);
+        await client.PostAsync("/api/auth/reviewer", new { email = Email }, HttpStatusCode.NotFound);
     }
 
     [Theory]
-    [InlineData(Email, "wrong-password-123")]
-    [InlineData("someone@getyuzuy.com", Password)]
-    [InlineData(null, null)]
-    public async Task SignIn_WithWrongCredentials_IsUnauthorized(string? email, string? password)
+    [InlineData("someone@example.com")]
+    [InlineData("reviewer@example.co")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task SignIn_WithAnotherEmail_IsUnauthorized(string? email)
     {
         await using var factory = WithReviewerAccess();
         using var client = factory.CreateClient();
 
-        await client.PostAsync("/api/auth/reviewer", new { email, password }, HttpStatusCode.Unauthorized);
+        await client.PostAsync("/api/auth/reviewer", new { email }, HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class ReviewerAccessIntegrationTests(YuzuyApiFixture fixture)
         using var anonymous = factory.CreateClient();
 
         var first = await anonymous.PostAsync(
-            "/api/auth/reviewer", new { email = "  REVIEW@getyuzuy.com ", password = Password }, HttpStatusCode.OK);
+            "/api/auth/reviewer", new { email = "  REVIEWER@example.com " }, HttpStatusCode.OK);
         Assert.Equal("Bearer", first.Id("tokenType"));
         Assert.True(first.GetProperty("expiresAt").GetDateTimeOffset() > DateTimeOffset.UtcNow.AddHours(23));
 
@@ -61,7 +61,8 @@ public sealed class ReviewerAccessIntegrationTests(YuzuyApiFixture fixture)
         var projects = await reviewer.GetAsync($"/api/teams/{teamId}/projects", HttpStatusCode.OK);
         Assert.Equal("Servicios públicos", Assert.Single(projects.GetProperty("projects").EnumerateArray()).Id("name"));
 
-        await anonymous.PostAsync("/api/auth/reviewer", new { email = Email, password = Password }, HttpStatusCode.OK);
+        // A leftover password field from older app builds is ignored.
+        await anonymous.PostAsync("/api/auth/reviewer", new { email = Email, password = "anything" }, HttpStatusCode.OK);
         Assert.Single((await reviewer.GetAsync("/api/me", HttpStatusCode.OK)).GetProperty("teams").EnumerateArray());
     }
 
@@ -98,7 +99,6 @@ public sealed class ReviewerAccessIntegrationTests(YuzuyApiFixture fixture)
         {
             builder.UseSetting("ReviewerAccess:Enabled", "true");
             builder.UseSetting("ReviewerAccess:Email", Email);
-            builder.UseSetting("ReviewerAccess:Password", Password);
             builder.UseSetting("ReviewerAccess:SigningKey", SigningKey);
         });
 }

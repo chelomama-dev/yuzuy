@@ -8,7 +8,7 @@ import 'package:yuzuy/core/push/push_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _RejectingReviewerAuthenticator implements Authenticator, ReviewerSignIn {
-  final attempts = <(String, String)>[];
+  final attempts = <String>[];
 
   @override
   Future<bool> isSignedIn() async => false;
@@ -23,14 +23,14 @@ class _RejectingReviewerAuthenticator implements Authenticator, ReviewerSignIn {
   Future<Map<String, String>> authHeaders() async => const {};
 
   @override
-  Future<void> signInAsReviewer(String email, String password) async {
-    attempts.add((email, password));
-    throw const AuthException('Correo o contraseña incorrectos.');
+  Future<void> signInAsReviewer(String email) async {
+    attempts.add(email);
+    throw const AuthException('Ese correo no tiene acceso de revisor.');
   }
 }
 
 void main() {
-  testWidgets('reviewer dialog sends the credentials and shows the error', (
+  testWidgets('reviewer dialog sends only the email and shows the error', (
     tester,
   ) async {
     final authenticator = _RejectingReviewerAuthenticator();
@@ -58,22 +58,19 @@ void main() {
 
     await tester.tap(find.byKey(const Key('reviewer-submit-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Escribe el correo y la contraseña.'), findsOneWidget);
+    expect(find.text('Escribe el correo de revisor.'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
     expect(authenticator.attempts, isEmpty);
 
     await tester.enterText(
       find.byKey(const Key('reviewer-email-field')),
-      'review@getyuzuy.com',
-    );
-    await tester.enterText(
-      find.byKey(const Key('reviewer-password-field')),
-      'wrong',
+      'someone@example.com',
     );
     await tester.tap(find.byKey(const Key('reviewer-submit-button')));
     await tester.pumpAndSettle();
 
-    expect(authenticator.attempts, [('review@getyuzuy.com', 'wrong')]);
-    expect(find.text('Correo o contraseña incorrectos.'), findsOneWidget);
+    expect(authenticator.attempts, ['someone@example.com']);
+    expect(find.text('Ese correo no tiene acceso de revisor.'), findsOneWidget);
     expect(find.byType(AlertDialog), findsOneWidget);
   });
 }

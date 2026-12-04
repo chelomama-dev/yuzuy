@@ -22,7 +22,7 @@ final authenticatorProvider = Provider<Authenticator>((ref) {
   final config = ref.watch(appConfigProvider);
   final primary = _primaryAuthenticator(config, ref.watch(clockProvider));
   if (config.demoMode) return primary;
-  // Store reviewers sign in with a password instead of the email code.
+  // Store reviewers sign in with their email only, without the email code.
   return ReviewerAwareAuthenticator(
     primary: primary,
     dio: Dio(

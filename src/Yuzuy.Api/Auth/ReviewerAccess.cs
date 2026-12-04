@@ -8,7 +8,7 @@ using Yuzuy.Application.Common;
 namespace Yuzuy.Api.Auth;
 
 /// <summary>
-/// Store-review sign-in without the Entra email code (ADR 0005). Off unless
+/// Store-review sign-in with the reviewer email only: no Entra code, no password (ADR 0005). Off unless
 /// <c>ReviewerAccess:Enabled</c> is <c>true</c>; the values come from Key Vault in production.
 /// </summary>
 public sealed class ReviewerAccessOptions
@@ -18,8 +18,6 @@ public sealed class ReviewerAccessOptions
     public bool Enabled { get; init; }
 
     public string? Email { get; init; }
-
-    public string? Password { get; init; }
 
     /// <summary>Base64 HMAC key of at least 32 bytes. Rotating it invalidates every issued token.</summary>
     public string? SigningKey { get; init; }
@@ -34,15 +32,10 @@ public sealed class ReviewerAccessOptions
             return options;
         }
 
-        if (string.IsNullOrWhiteSpace(options.Email) || string.IsNullOrWhiteSpace(options.Password))
+        if (string.IsNullOrWhiteSpace(options.Email))
         {
             throw new InvalidOperationException(
-                "ReviewerAccess:Email and ReviewerAccess:Password must be set when ReviewerAccess:Enabled is true.");
-        }
-
-        if (options.Password.Length < 12)
-        {
-            throw new InvalidOperationException("ReviewerAccess:Password must be at least 12 characters.");
+                "ReviewerAccess:Email must be set when ReviewerAccess:Enabled is true.");
         }
 
         if (options.TokenLifetimeMinutes is < 5 or > 7 * 24 * 60)
@@ -76,7 +69,7 @@ public sealed class ReviewerAccessOptions
     }
 }
 
-public sealed record ReviewerSignInRequest(string? Email, string? Password);
+public sealed record ReviewerSignInRequest(string? Email);
 
 public sealed record ReviewerTokenResponse(string AccessToken, string TokenType, DateTimeOffset ExpiresAt);
 
@@ -93,13 +86,10 @@ public sealed class ReviewerTokenService(ReviewerAccessOptions options, TimeProv
 
     public CallerIdentity Identity => new(ReviewerOid, options.Email, DisplayName);
 
-    public bool CredentialsMatch(string? email, string? password)
-    {
+    /// <summary>The email is the only credential (ADR 0005 amendment); case and surrounding spaces are ignored.</summary>
+    public bool EmailMatches(string? email) =>
         // Hash both sides first so the comparison takes the same time whatever the input length.
-        var emailMatches = FixedTimeEquals(email?.Trim().ToLowerInvariant(), options.Email!.Trim().ToLowerInvariant());
-        var passwordMatches = FixedTimeEquals(password, options.Password);
-        return emailMatches & passwordMatches;
-    }
+        FixedTimeEquals(email?.Trim().ToLowerInvariant(), options.Email!.Trim().ToLowerInvariant());
 
     public ReviewerTokenResponse IssueToken()
     {

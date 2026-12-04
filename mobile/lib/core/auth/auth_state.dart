@@ -33,11 +33,11 @@ class AuthController extends AsyncNotifier<AuthStatus> {
     return _onSignedIn();
   }
 
-  /// Signs in the store-review account with email + password (ADR 0005).
+  /// Signs in the store-review account with its email only (ADR 0005).
   /// Throws [AuthException] with a Spanish message on failure.
-  Future<bool> signInAsReviewer(String email, String password) async {
+  Future<bool> signInAsReviewer(String email) async {
     if (ref.read(authenticatorProvider) case final ReviewerSignIn reviewer) {
-      await reviewer.signInAsReviewer(email, password);
+      await reviewer.signInAsReviewer(email);
     } else {
       throw const AuthException('El acceso para revisores no está disponible.');
     }
