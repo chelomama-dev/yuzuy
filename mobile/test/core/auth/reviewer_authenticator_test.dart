@@ -63,29 +63,23 @@ void main() {
     },
   );
 
-  test(
-    'signs in with email and password and sends the reviewer token',
-    () async {
-      final auth = build();
+  test('signs in with the email only and sends the reviewer token', () async {
+    final auth = build();
 
-      await auth.signInAsReviewer('  review@getyuzuy.com ', 'secret-password');
+    await auth.signInAsReviewer('  reviewer@example.com ');
 
-      expect(adapter.last.path, '/api/auth/reviewer');
-      expect(adapter.last.method, 'POST');
-      expect(adapter.lastBody, {
-        'email': 'review@getyuzuy.com',
-        'password': 'secret-password',
-      });
-      expect(await auth.isSignedIn(), isTrue);
-      expect(await auth.authHeaders(), {
-        'Authorization': 'Bearer reviewer-token',
-      });
-    },
-  );
+    expect(adapter.last.path, '/api/auth/reviewer');
+    expect(adapter.last.method, 'POST');
+    expect(adapter.lastBody, {'email': 'reviewer@example.com'});
+    expect(await auth.isSignedIn(), isTrue);
+    expect(await auth.authHeaders(), {
+      'Authorization': 'Bearer reviewer-token',
+    });
+  });
 
   test('drops the reviewer token once it expires', () async {
     final auth = build();
-    await auth.signInAsReviewer('review@getyuzuy.com', 'secret-password');
+    await auth.signInAsReviewer('reviewer@example.com');
 
     clock = DateTime.utc(2026, 12, 4, 10);
 
@@ -95,7 +89,7 @@ void main() {
 
   test('sign out clears the reviewer session without ending Entra', () async {
     final auth = build();
-    await auth.signInAsReviewer('review@getyuzuy.com', 'secret-password');
+    await auth.signInAsReviewer('reviewer@example.com');
 
     await auth.signOut();
 
@@ -106,7 +100,7 @@ void main() {
   });
 
   for (final (status, message) in [
-    (401, 'Correo o contraseña incorrectos.'),
+    (401, 'Ese correo no tiene acceso de revisor.'),
     (404, 'El acceso para revisores no está activo.'),
     (429, 'Demasiados intentos. Espera un minuto y vuelve a probar.'),
   ]) {
@@ -117,7 +111,7 @@ void main() {
       final auth = build();
 
       await expectLater(
-        auth.signInAsReviewer('review@getyuzuy.com', 'nope'),
+        auth.signInAsReviewer('someone@example.com'),
         throwsA(
           isA<AuthException>().having((e) => e.message, 'message', message),
         ),

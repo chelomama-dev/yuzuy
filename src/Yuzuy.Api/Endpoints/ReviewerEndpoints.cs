@@ -38,11 +38,11 @@ public static class ReviewerEndpoints
             ReviewerDemoSeeder seeder,
             CancellationToken ct) =>
         {
-            if (!tokens.CredentialsMatch(request?.Email, request?.Password))
+            if (!tokens.EmailMatches(request?.Email))
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status401Unauthorized,
-                    detail: "Correo o contraseña incorrectos.");
+                    detail: "Ese correo no tiene acceso de revisor.");
             }
 
             await seeder.EnsureDemoDataAsync(tokens.Identity, ct);

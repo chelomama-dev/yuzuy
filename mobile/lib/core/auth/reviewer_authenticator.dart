@@ -2,10 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:yuzuy/core/auth/authenticator.dart';
 
-/// Email + password sign-in for the store-review account, which cannot
-/// receive the Entra email code (ADR 0005, `POST /api/auth/reviewer`).
+/// Email-only sign-in for the store-review account, which cannot receive the
+/// Entra email code (ADR 0005, `POST /api/auth/reviewer`).
 abstract interface class ReviewerSignIn {
-  Future<void> signInAsReviewer(String email, String password);
+  Future<void> signInAsReviewer(String email);
 }
 
 /// Uses the reviewer token while one is stored and otherwise delegates every
@@ -38,17 +38,17 @@ class ReviewerAwareAuthenticator implements Authenticator, ReviewerSignIn {
   Future<void> signIn() => primary.signIn();
 
   @override
-  Future<void> signInAsReviewer(String email, String password) async {
+  Future<void> signInAsReviewer(String email) async {
     final Response<Object?> response;
     try {
       response = await dio.post<Object?>(
         '/api/auth/reviewer',
-        data: {'email': email.trim(), 'password': password},
+        data: {'email': email.trim()},
       );
     } on DioException catch (e) {
       throw AuthException(switch (e.response?.statusCode) {
         null => 'No se puede conectar con el servidor.',
-        401 => 'Correo o contraseña incorrectos.',
+        401 => 'Ese correo no tiene acceso de revisor.',
         404 => 'El acceso para revisores no está activo.',
         429 => 'Demasiados intentos. Espera un minuto y vuelve a probar.',
         _ => 'No se pudo iniciar sesión. Inténtalo de nuevo.',

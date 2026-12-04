@@ -137,8 +137,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 }
 
-/// Email + password sign-in for store reviewers and testers, who cannot
-/// receive the email code (ADR 0005).
+/// Email-only sign-in for store reviewers and testers, who cannot receive the
+/// email code (ADR 0005).
 class ReviewerSignInDialog extends ConsumerStatefulWidget {
   const ReviewerSignInDialog({super.key});
 
@@ -149,20 +149,18 @@ class ReviewerSignInDialog extends ConsumerStatefulWidget {
 
 class _ReviewerSignInDialogState extends ConsumerState<ReviewerSignInDialog> {
   final _email = TextEditingController();
-  final _password = TextEditingController();
   var _busy = false;
   String? _error;
 
   @override
   void dispose() {
     _email.dispose();
-    _password.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
-      setState(() => _error = 'Escribe el correo y la contraseña.');
+    if (_email.text.trim().isEmpty) {
+      setState(() => _error = 'Escribe el correo de revisor.');
       return;
     }
     setState(() {
@@ -170,9 +168,7 @@ class _ReviewerSignInDialogState extends ConsumerState<ReviewerSignInDialog> {
       _error = null;
     });
     try {
-      await ref
-          .read(authStateProvider.notifier)
-          .signInAsReviewer(_email.text, _password.text);
+      await ref.read(authStateProvider.notifier).signInAsReviewer(_email.text);
       if (mounted) Navigator.of(context).pop();
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -201,7 +197,7 @@ class _ReviewerSignInDialogState extends ConsumerState<ReviewerSignInDialog> {
           children: [
             Text(
               'Solo para la revisión de la tienda y las pruebas cerradas. '
-              'Usa las credenciales que te hemos facilitado.',
+              'Escribe el correo de revisor que te hemos facilitado.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -214,18 +210,6 @@ class _ReviewerSignInDialogState extends ConsumerState<ReviewerSignInDialog> {
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'Correo'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('reviewer-password-field'),
-              controller: _password,
-              enabled: !_busy,
-              obscureText: true,
-              autocorrect: false,
-              enableSuggestions: false,
-              autofillHints: const [AutofillHints.password],
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _busy ? null : _submit(),
               decoration: const InputDecoration(labelText: 'Contraseña'),
