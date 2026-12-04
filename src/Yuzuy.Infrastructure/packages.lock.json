@@ -42,6 +42,15 @@
           "Microsoft.AspNetCore.DataProtection": "10.0.13"
         }
       },
+      "JsonPath.Net": {
+        "type": "Direct",
+        "requested": "[3.1.0, )",
+        "resolved": "3.1.0",
+        "contentHash": "S2zJIa6ej7hMdj0PT75w69HMa37CNcbhMZLDDfVDHouOftrvYxKQxaTw5DQT+cdhtRLAFRIsAPhECriKY2jKwQ==",
+        "dependencies": {
+          "Json.More.Net": "3.1.0"
+        }
+      },
       "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": {
         "type": "Direct",
         "requested": "[10.0.15, )",
@@ -118,16 +127,8 @@
       },
       "Json.More.Net": {
         "type": "Transitive",
-        "resolved": "2.2.0",
-        "contentHash": "fiyEZJNgiCzDa7/N9bZ+CnM5qnawyJ54+CkHNZ2svwxWBWNNFzydJ7RlroqMdOjokGBiLcKIxdajNvOklzlYqQ=="
-      },
-      "JsonPath.Net": {
-        "type": "Transitive",
-        "resolved": "2.2.0",
-        "contentHash": "oARgzvSWx8Xp7Y3oxapPDmB+gIGw31aqY0YS2xA0HfydYJMvWW6e0KeJIfPeCmqiOqKcOOXSwAYF/3yE+VhCOg==",
-        "dependencies": {
-          "Json.More.Net": "2.2.0"
-        }
+        "resolved": "3.1.0",
+        "contentHash": "7qGdCuzlojAC0u1a3aPoVyZTEmwnQaEThsTpeeMfMVjj3OmSzXwfY4mHvx8tDJbqr4xB1pMqh9PkjV/Dl7kHzA=="
       },
       "Microsoft.AspNetCore.Cryptography.Internal": {
         "type": "Transitive",
@@ -615,7 +616,7 @@
       "yuzuy.application": {
         "type": "Project",
         "dependencies": {
-          "JsonPath.Net": "[2.2.0, )",
+          "JsonPath.Net": "[3.1.0, )",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )",
           "Yuzuy.Domain": "[1.0.0, )"
