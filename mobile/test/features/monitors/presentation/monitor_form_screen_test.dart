@@ -85,7 +85,7 @@ void main() {
     final draft = monitors.drafts.single;
     expect(draft.name, 'Salud');
     expect(draft.httpMethod, 'GET');
-    expect(draft.intervalSeconds, 60);
+    expect(draft.intervalSeconds, 300);
     expect(draft.timeoutMs, 10000);
     expect(draft.headers, isNull);
     expect(draft.body, isNull);

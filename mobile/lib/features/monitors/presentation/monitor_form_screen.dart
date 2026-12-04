@@ -43,7 +43,8 @@ class MonitorFormScreen extends ConsumerWidget {
   }
 }
 
-const _intervals = [30, 60, 300, 900, 1800, 3600, 21600, 86400];
+/// Five minutes is the free-plan minimum (docs/adr/0006-basic-sql-and-free-plan-limits.md).
+const _intervals = [300, 900, 1800, 3600, 21600, 86400];
 const _timeouts = [1000, 3000, 5000, 10000, 15000, 20000, 30000];
 
 class _MonitorForm extends ConsumerStatefulWidget {
@@ -63,7 +64,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
   final _body = TextEditingController();
   late String _method = widget.initial?.httpMethod ?? 'GET';
   late String? _projectId = widget.initial?.projectId;
-  late int _interval = widget.initial?.intervalSeconds ?? 60;
+  late int _interval = widget.initial?.intervalSeconds ?? 300;
   late int _timeout = widget.initial?.timeoutMs ?? 10000;
   late final List<AssertionForm> _assertions =
       widget.initial?.assertions.map(AssertionForm.from).toList() ??
@@ -507,7 +508,10 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
       DropdownButtonFormField<int>(
         initialValue: _interval,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Intervalo'),
+        decoration: const InputDecoration(
+          labelText: 'Intervalo',
+          helperText: 'Mínimo 5 min en el plan gratuito',
+        ),
         items: [
           for (final value in {..._intervals, _interval}.toList()..sort())
             DropdownMenuItem(value: value, child: Text(formatSeconds(value))),

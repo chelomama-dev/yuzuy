@@ -43,7 +43,7 @@ MonitorDetail _monitor(List<Assertion> assertions) => MonitorDetail(
   name: 'Local API',
   url: 'https://local.test/health',
   httpMethod: 'GET',
-  intervalSeconds: 60,
+  intervalSeconds: 300,
   timeoutMs: 5000,
   status: MonitorStatus.up,
   isPaused: false,

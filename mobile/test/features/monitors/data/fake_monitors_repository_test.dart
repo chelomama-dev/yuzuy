@@ -26,7 +26,7 @@ void main() {
     httpMethod: 'POST',
     headers: {'Authorization': 'Bearer x', 'Accept': '*/*'},
     body: '{}',
-    intervalSeconds: 60,
+    intervalSeconds: 300,
     timeoutMs: 10000,
     assertions: [
       Assertion(
@@ -68,6 +68,35 @@ void main() {
       isTrue,
     );
     expect(production, isNotEmpty);
+  });
+
+  test('rejects intervals under five minutes', () async {
+    expect(
+      repository.createMonitor(
+        team,
+        MonitorDraft(
+          projectId: null,
+          name: 'Rápido',
+          url: 'https://api.example.com/fast',
+          httpMethod: 'GET',
+          headers: null,
+          body: null,
+          intervalSeconds: 60,
+          timeoutMs: 10000,
+          assertions: const [],
+        ),
+      ),
+      throwsStatus(400),
+    );
+  });
+
+  test('a team holds at most 20 monitors', () async {
+    for (var i = 0; i < FakeMonitorsRepository.maxMonitorsPerTeam; i++) {
+      await repository.createMonitor('full-team', draft);
+    }
+
+    expect(repository.createMonitor('full-team', draft), throwsStatus(409));
+    expect(await repository.createMonitor('other-team', draft), isNotNull);
   });
 
   test('a team without data has no monitors', () async {

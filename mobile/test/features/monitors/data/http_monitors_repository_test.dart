@@ -92,7 +92,7 @@ void main() {
         httpMethod: 'GET',
         headers: {'Authorization': 'Bearer secret-token'},
         body: null,
-        intervalSeconds: 60,
+        intervalSeconds: 300,
         timeoutMs: 10000,
         assertions: [
           Assertion(
@@ -114,7 +114,7 @@ void main() {
       'httpMethod': 'GET',
       'headers': {'Authorization': 'Bearer secret-token'},
       'body': null,
-      'intervalSeconds': 60,
+      'intervalSeconds': 300,
       'timeoutMs': 10000,
       'assertions': [
         {
