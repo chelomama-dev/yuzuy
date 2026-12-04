@@ -132,7 +132,7 @@ void main() {
         httpMethod: 'GET',
         headers: null,
         body: null,
-        intervalSeconds: 60,
+        intervalSeconds: 300,
         timeoutMs: 10000,
         assertions: [],
       ),

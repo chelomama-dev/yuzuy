@@ -17,6 +17,10 @@ class FakeMonitorsRepository implements MonitorsRepository {
 
   final DateTime Function() _clock;
   final Duration latency;
+
+  /// Free-plan cap, paused monitors included (docs/api.md).
+  static const maxMonitorsPerTeam = 20;
+
   final _byTeam = <String, List<_Record>>{};
   var _nextCheckId = 1000;
   var _nextMonitor = 0;
@@ -52,7 +56,13 @@ class FakeMonitorsRepository implements MonitorsRepository {
   @override
   Future<MonitorDetail> createMonitor(String teamId, MonitorDraft draft) async {
     await _delay();
-    _validate(draft.name, draft.url);
+    _validate(draft.name, draft.url, draft.intervalSeconds);
+    if ((_byTeam[teamId]?.length ?? 0) >= maxMonitorsPerTeam) {
+      throw const ApiException(
+        statusCode: 409,
+        detail: 'El equipo ha alcanzado el límite de 20 monitores.',
+      );
+    }
     final record = _Record(
       monitorId: 'demo-monitor-${++_nextMonitor}',
       projectId: draft.projectId,
@@ -82,6 +92,7 @@ class FakeMonitorsRepository implements MonitorsRepository {
     _validate(
       changes['name'] as String? ?? record.name,
       changes['url'] as String? ?? record.url,
+      changes['intervalSeconds'] as int? ?? record.intervalSeconds,
     );
 
     for (final MapEntry(:key, :value) in changes.entries) {
@@ -147,7 +158,7 @@ class FakeMonitorsRepository implements MonitorsRepository {
     throw const ApiException(statusCode: 404);
   }
 
-  void _validate(String name, String url) {
+  void _validate(String name, String url, int intervalSeconds) {
     final uri = Uri.tryParse(url);
     final errors = {
       if (name.trim().isEmpty || name.length > 120)
@@ -156,6 +167,8 @@ class FakeMonitorsRepository implements MonitorsRepository {
           !(uri.isScheme('http') || uri.isScheme('https')) ||
           uri.host.isEmpty)
         'url': ['Must be an absolute http or https URL.'],
+      if (intervalSeconds < 300 || intervalSeconds > 86400)
+        'intervalSeconds': ['Interval must be between 300 and 86400 seconds.'],
     };
     if (errors.isNotEmpty) {
       throw ApiException(statusCode: 400, errors: errors);
@@ -217,7 +230,7 @@ class FakeMonitorsRepository implements MonitorsRepository {
       String? projectId,
       MonitorStatus health = MonitorStatus.up,
       bool paused = false,
-      int interval = 60,
+      int interval = 300,
       int baseTtfbMs = 60,
       int? sslDays = 45,
       double uptime = 100,
