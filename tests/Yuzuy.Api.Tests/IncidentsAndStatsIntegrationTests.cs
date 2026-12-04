@@ -42,7 +42,7 @@ public sealed class IncidentsAndStatsIntegrationTests(YuzuyApiFixture fixture)
             url = "https://api.example.com/v1/checkout/health",
             httpMethod = "GET",
             headers = new Dictionary<string, string> { ["Authorization"] = "Bearer super-secret-request-token" },
-            intervalSeconds = 60,
+            intervalSeconds = 300,
             timeoutMs = 10000,
             assertions = new object[]
             {

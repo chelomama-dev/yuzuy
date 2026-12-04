@@ -22,7 +22,7 @@ internal static class ApiTestExtensions
     public static object MonitorBody(
         string name = "API Pagos /health",
         string url = "https://api.example.com/health",
-        string? projectId = null) => new { projectId, name, url, httpMethod = "GET", intervalSeconds = 60, timeoutMs = 10000 };
+        string? projectId = null) => new { projectId, name, url, httpMethod = "GET", intervalSeconds = 300, timeoutMs = 10000 };
 
     public static async Task<JsonElement> GetAsync(this HttpClient client, string url, HttpStatusCode expected) =>
         await ReadAsync(await client.GetAsync(url), expected);
