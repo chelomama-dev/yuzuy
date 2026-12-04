@@ -48,7 +48,7 @@ It goes beyond basic `GET /health` pings:
 - **Testing:** **xUnit** (`Yuzuy.UnitTests`) + **Testcontainers** with real SQL Server (`Yuzuy.Api.Tests`, self-signed test tokens, cross-team isolation tests).
 
 ### Cloud, Infrastructure & Auth (Microsoft Azure)
-- **IaC:** **Bicep** (`infra/main.bicep`) provisioning Azure Container Apps (`yuzuy-api`, `yuzuy-worker`), Azure SQL (serverless), Azure Key Vault, and Azure Storage Queues.
+- **IaC:** **Bicep** (`infra/main.bicep`) provisioning Azure Container Apps (`yuzuy-api`, `yuzuy-worker`), Azure SQL (Basic DTU tier, ADR 0006), Azure Key Vault, and Azure Storage Queues.
 - **User authentication:** **Microsoft Entra External ID (CIAM)** — dedicated `yuzuy` tenant with `signup-signin` flow using **email + OTP**. Bootstrapped via `infra/scripts/bootstrap-entra-apps.sh` (`yuzuy-api` + public client `yuzuy-android`).
   - Local dev fallback: in `Development` without `Entra` user-secrets, the API accepts `X-Dev-User-Id`, `X-Dev-User-Email`, and `X-Dev-User-Name` headers.
   - Store reviewer access (ADR 0005): `POST /api/auth/reviewer` signs in one reviewer account with email + password and an API-issued token, with demo data seeded. **Off by default** (`ReviewerAccess:Enabled`); its email, password and signing key live only in user-secrets / Key Vault.
