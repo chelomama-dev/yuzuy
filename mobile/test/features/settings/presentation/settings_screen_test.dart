@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/links/link_opener.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/features/settings/data/demo_me_repository.dart';
 import 'package:yuzuy/features/settings/data/me_repository.dart';
@@ -88,20 +90,21 @@ void main() {
     );
   }
 
-  testWidgets('navigates to Settings from Dashboard app bar and shows dev badge', (
-    tester,
-  ) async {
-    await pumpApp(
-      tester,
-      config: const AppConfig(apiBaseUrl: 'http://api.test', demoMode: false),
-    );
+  testWidgets(
+    'navigates to Settings from Dashboard app bar and shows dev badge',
+    (tester) async {
+      await pumpApp(
+        tester,
+        config: const AppConfig(apiBaseUrl: 'http://api.test', demoMode: false),
+      );
 
-    await tester.tap(find.byTooltip('Ajustes'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ajustes'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Ajustes'), findsOneWidget);
-    expect(find.text('Modo desarrollo'), findsOneWidget);
-  });
+      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.text('Modo desarrollo'), findsOneWidget);
+    },
+  );
 
   testWidgets('confirms and deletes account from Settings', (tester) async {
     final teams = FakeTeamsRepository(clock: () => testNow);
@@ -122,4 +125,59 @@ void main() {
 
     expect(meRepo.deleteCount, 1);
   });
+
+  testWidgets('opens the landing page and the privacy policy from Settings', (
+    tester,
+  ) async {
+    final links = RecordingLinkOpener();
+    await pumpApp(tester, location: Routes.settings, linkOpener: links);
+
+    await _scrollTo(tester, const Key('landing-tile'));
+    await tapVisible(tester, find.byKey(const Key('landing-tile')));
+    await tapVisible(tester, find.byKey(const Key('privacy-policy-tile')));
+
+    expect(links.opened, [YuzuyLinks.landing, YuzuyLinks.privacy]);
+  });
+
+  testWidgets('copies the link when no browser can open it', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await pumpApp(
+      tester,
+      location: Routes.settings,
+      linkOpener: RecordingLinkOpener(succeeds: false),
+    );
+    await _scrollTo(tester, const Key('landing-tile'));
+    await tapVisible(tester, find.byKey(const Key('landing-tile')));
+
+    expect(copied, ['https://getyuzuy.com/']);
+    expect(
+      find.text(
+        'No se pudo abrir el navegador. Enlace copiado: https://getyuzuy.com/',
+      ),
+      findsOneWidget,
+    );
+  });
 }
+
+Future<void> _scrollTo(WidgetTester tester, Key key) =>
+    tester.scrollUntilVisible(
+      find.byKey(key),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );

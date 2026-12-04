@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/auth/authenticator.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/links/link_opener.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -119,13 +120,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Política de privacidad: getyuzuy.com/privacy',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      TextButton(
+                        key: const Key('sign-in-landing-link'),
+                        onPressed: () =>
+                            openLink(context, ref, YuzuyLinks.landing),
+                        child: const Text('getyuzuy.com'),
+                      ),
+                      TextButton(
+                        key: const Key('sign-in-privacy-link'),
+                        onPressed: () =>
+                            openLink(context, ref, YuzuyLinks.privacy),
+                        child: const Text('Política de privacidad'),
+                      ),
+                    ],
                   ),
                 ],
               ),

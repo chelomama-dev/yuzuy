@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:yuzuy/app/app.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/links/link_opener.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/core/providers.dart';
@@ -86,6 +87,21 @@ class SpyMonitorsRepository extends FakeMonitorsRepository {
   }
 }
 
+/// Records the URLs the app asks to open instead of launching a browser.
+class RecordingLinkOpener implements LinkOpener {
+  RecordingLinkOpener({this.succeeds = true});
+
+  /// Whether a browser "opens" the URL.
+  final bool succeeds;
+  final opened = <Uri>[];
+
+  @override
+  Future<bool> open(Uri url) async {
+    opened.add(url);
+    return succeeds;
+  }
+}
+
 /// Pumps the whole app on a phone-sized screen with demo data.
 Future<void> pumpApp(
   WidgetTester tester, {
@@ -96,6 +112,7 @@ Future<void> pumpApp(
   IncidentsRepository? incidents,
   MeRepository? meRepository,
   LocalCheckRunner? localCheckRunner,
+  LinkOpener? linkOpener,
   Brightness? brightness,
   bool settle = true,
 }) async {
@@ -128,6 +145,9 @@ Future<void> pumpApp(
         ),
         incidentsRepositoryProvider.overrideWithValue(incidentsRepository),
         meRepositoryProvider.overrideWithValue(settingsRepository),
+        linkOpenerProvider.overrideWithValue(
+          linkOpener ?? RecordingLinkOpener(),
+        ),
         if (localCheckRunner != null)
           localCheckRunnerProvider.overrideWithValue(localCheckRunner),
       ],
