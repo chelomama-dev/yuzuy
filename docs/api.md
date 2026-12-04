@@ -7,7 +7,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | Endpoint | Purpose | Implemented |
 |---|---|---|
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
-| `POST /api/auth/reviewer` | Store-review sign-in with email + password (off by default) | Yes |
+| `POST /api/auth/reviewer` | Store-review sign-in with the reviewer email only (off by default) | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
 | `PATCH /api/me` | Update caller's time zone and quiet hours | Yes |
 | `DELETE /api/me` | Permanently delete the caller's account and personal data | Yes |
@@ -88,10 +88,10 @@ Unauthenticated. Signs in the single store-review account (Google Play / App Sto
 Request:
 ```json
 {
-  "email": "review@getyuzuy.com",
-  "password": "the-password-given-to-the-store"
+  "email": "reviewer@example.com"
 }
 ```
+- Only the email is checked, with no password and no code ([ADR 0005](adr/0005-store-reviewer-access.md)). The configured address lives in secrets, never in git. Any other field (such as the old `password`) is ignored.
 
 `200 OK`
 ```json
@@ -103,7 +103,7 @@ Request:
 ```
 - Send `accessToken` as `Authorization: Bearer <accessToken>`. There is no refresh token: after `expiresAt` the app signs in again.
 - On first sign-in (and whenever the account has no team) the API creates a demo team, `Equipo demo`, with a project and sample monitors against public endpoints, so reviewers see real data.
-- `401 Unauthorized`: wrong email or password (same answer for both).
+- `401 Unauthorized`: the email is not the reviewer email.
 - `429 Too Many Requests`: more than 10 attempts per minute in total (there is one reviewer account).
 - `404 Not Found`: reviewer access is disabled.
 
@@ -704,6 +704,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
+- **2026-12-04:** `POST /api/auth/reviewer` now takes only `email`; the password is gone. Reviewer access stays off by default and is switched off once the store review ends.
 - **2026-12-03:** Added `POST /api/auth/reviewer` (off by default) so store reviewers and closed-test testers can sign in without the Entra email code, plus its demo-data seeding.
 - **2026-12-02:** Added `DELETE /api/me` for permanent in-app account deletion (Google Play User Data compliance).
 - **2026-12-01:** Defined Phase 1.3 contract for Incidents (`GET /incidents`, `GET /incidents/{incidentId}` with `lastOkSnapshot`/`failureSnapshot` diff payloads, `POST /acknowledge`), Monitor Hourly Stats (`GET /monitors/{monitorId}/stats`), and FCM push notification data payload.
