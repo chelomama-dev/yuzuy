@@ -1,3 +1,11 @@
+# Low-noise Dependabot: at most one version-update PR per ecosystem per month, plus security fixes.
+#
+# - Version updates: monthly, every update in one grouped PR per ecosystem, and never more than one open at a time.
+#   A 7-day cooldown skips releases younger than a week (yanked or compromised versions usually go in days).
+# - Security updates: one grouped PR per ecosystem. Which alerts get a PR is not set here: repo-level
+#   "Dependabot security updates" stays off and an auto-triage rule opens PRs for high and critical alerts only
+#   (Settings → Code security → Dependabot rules). The cooldown does not delay security updates.
+# - No `ignore` entries on purpose: Dependabot applies them to security updates too, so they could hide a fix.
 version: 2
 
 updates:
@@ -6,30 +14,42 @@ updates:
       - /src/*
       - /tests/*
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
     groups:
       dotnet:
+        applies-to: version-updates
         patterns: ["*"]
-        update-types: [minor, patch]
-      dotnet-major:
+      dotnet-security:
+        applies-to: security-updates
         patterns: ["*"]
-        update-types: [major]
-    open-pull-requests-limit: 5
 
   - package-ecosystem: pub
     directory: /mobile
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
     groups:
       flutter:
+        applies-to: version-updates
         patterns: ["*"]
-        update-types: [minor, patch]
-    open-pull-requests-limit: 5
+      flutter-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
