@@ -67,7 +67,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
   }
   ```
   - Validation errors (`400`) include an `errors` map (`field -> string[]`).
-  - Business rule errors (`409 Conflict`) include a user-facing `detail` **in Spanish** ready to display in the mobile UI.
+  - Business rule errors (`409 Conflict`) and free-plan rate limits (`429 Too Many Requests`) include a user-facing `detail` **in Spanish** ready to display in the mobile UI.
 
 ---
 
@@ -525,6 +525,8 @@ Executes an immediate cloud check through the SSRF-protected check engine, persi
 }
 ```
 - `httpStatusCode`, `dnsMs`, `tcpMs`, `tlsMs`, `ttfbMs`, `sslDaysRemaining`, `errorSummary`: *nullable*.
+- `404 Not Found`.
+- `429 Too Many Requests`: the caller has already run 10 on-demand checks today (UTC), across all their teams and monitors ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)). `detail`: `"Has alcanzado el límite de 10 comprobaciones manuales al día. Se renueva a las 00:00 UTC."`. The limit is per user, not per team, so creating teams does not reset it. Scheduled checks and "Test from my device" (which runs on the phone) do not count.
 
 ### `GET /api/teams/{teamId}/monitors/{monitorId}/checks`
 Lists recent check results for the monitor, newest first.
@@ -706,6 +708,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
+- **2026-12-04:** `POST .../check-now` is limited to 10 calls per user per UTC day and returns `429 Too Many Requests` with a Spanish `detail` beyond that ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)).
 - **2026-12-04:** Free-plan limits ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)): `intervalSeconds` is now `300`–`86400` (default `300`, was `30`–`86400`, default `60`), and a team can have at most 20 monitors (`409` on create). Existing monitors under five minutes are moved to five minutes by a migration; teams already over 20 keep their monitors but cannot create more.
 - **2026-12-04:** `POST /api/auth/reviewer` now takes only `email`; the password is gone. Reviewer access stays off by default and is switched off once the store review ends.
 - **2026-12-03:** Added `POST /api/auth/reviewer` (off by default) so store reviewers and closed-test testers can sign in without the Entra email code, plus its demo-data seeding.

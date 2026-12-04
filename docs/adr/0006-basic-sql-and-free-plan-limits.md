@@ -30,6 +30,7 @@ Prices checked on 2026-12-04 with the Azure Retail Prices API (`francecentral`, 
 - **Free-plan limits**, enforced by the API:
   - `intervalSeconds` is `300`–`86400` (five minutes minimum, default five minutes).
   - At most **20 monitors per team**, paused ones included.
+  - At most **10 on-demand checks (`check-now`) per user per UTC day** (amended 2026-12-04, see below).
 - A migration moves existing monitors under five minutes to five minutes. Teams already over 20 keep their monitors but cannot create more.
 - With a fixed-price database there is nothing to gain from long idle sleeps, so the worker's idle poll goes back to one minute and the worker runs with at least one replica.
 
@@ -38,5 +39,14 @@ Prices checked on 2026-12-04 with the Azure Retail Prices API (`francecentral`, 
 - Storage: a check result takes about 150 bytes with its indexes and is kept 30 days, so a monitor at five minutes uses about 1.3 MB a month. 20 monitors per team leave the 2 GB comfortable for the closed beta; the hourly stats and incident snapshots are small next to it.
 - 5 DTU is enough for the write rate these limits allow (one team at the cap does about 0.07 checks per second).
 - Shorter intervals and more monitors become the levers for future paid plans. Lowering the floor later is a validator change; raising it after launch would have broken existing monitors, which is why it is set now.
-- `check-now` is not limited yet. If someone abuses it, it is the next thing to rate-limit.
 - If usage outgrows Basic, move to S0 before revisiting the architecture.
+
+## Amendment (2026-12-04): daily `check-now` limit
+
+`check-now` makes an outbound request from Azure and writes a result each time, with no interval floor, so it was the one way around the limits above (and a way to aim our egress at someone else's server).
+
+- The limit is **10 per user per UTC day**, counted in the `Users` row (`ManualChecksDayUtc`, `ManualChecksUsed`) and taken with a single conditional `UPDATE`, so parallel requests, API restarts and several API replicas cannot go past it. An in-memory ASP.NET Core rate limiter was rejected for exactly those reasons.
+- Per user, not per team: a team is free to create, a verified email is not.
+- Beyond it the API answers `429 Too Many Requests` with a Spanish `detail`. A request for a monitor that doesn't exist (`404`) does not use up the allowance.
+- "Test from my device" runs on the phone and costs the backend nothing, so it stays unlimited.
+- Ten is enough to check a new monitor and a fix a few times; a higher allowance is another lever for paid plans.
