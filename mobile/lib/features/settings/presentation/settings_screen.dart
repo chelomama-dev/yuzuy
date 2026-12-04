@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/links/link_opener.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/settings/data/me_repository.dart';
@@ -172,12 +172,6 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     }
   }
 
-  Future<void> _copyPrivacyUrl() async {
-    const url = 'https://getyuzuy.com/privacy';
-    await Clipboard.setData(const ClipboardData(text: url));
-    if (mounted) showMessage(context, 'Enlace copiado: $url');
-  }
-
   @override
   Widget build(BuildContext context) {
     final config = ref.watch(appConfigProvider);
@@ -293,9 +287,9 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 key: const Key('privacy-policy-tile'),
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: const Text('Política de privacidad'),
-                subtitle: const Text('https://getyuzuy.com/privacy'),
-                trailing: const Icon(Icons.copy_outlined, size: 18),
-                onTap: _copyPrivacyUrl,
+                subtitle: const Text('getyuzuy.com/privacy'),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => openLink(context, ref, YuzuyLinks.privacy),
               ),
               const Divider(height: 1),
               ListTile(
@@ -320,14 +314,24 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
             ],
           ),
         ),
+        const SectionTitle('Sobre Yuzuy'),
+        Card(
+          child: ListTile(
+            key: const Key('landing-tile'),
+            leading: const Icon(Icons.language),
+            title: const Text('Visitar la web de Yuzuy'),
+            subtitle: const Text('getyuzuy.com'),
+            trailing: const Icon(Icons.open_in_new, size: 18),
+            onTap: () => openLink(context, ref, YuzuyLinks.landing),
+          ),
+        ),
         const SizedBox(height: 24),
         Text(
           'Yuzuy · Versión ${AppConfig.appVersion}',
           key: const Key('app-version-label'),
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
