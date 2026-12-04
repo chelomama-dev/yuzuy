@@ -2,7 +2,7 @@
 
 ## Phase 0 — Foundation & Documentation (in progress)
 - [x] `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, repo skills (`github-flow`, `yuzuy-team`), and `.claude/settings.json`
-- [x] Core docs (`README.md`, `PRODUCT.md`, `docs/roadmap.md`, `docs/api.md`, ADRs `0001`–`0004`)
+- [x] Core docs (`README.md`, `PRODUCT.md`, `docs/roadmap.md`, `docs/api.md`, ADRs `0001`–`0006`)
 - [x] `.NET 10` solution skeleton (`Yuzuy.slnx`, `src/`, `tests/`, `Directory.Build.props`, `global.json`, `dotnet-tools.json`)
 - [x] Flutter app skeleton (`mobile/`, `dev.chelomama.yuzuy`, `DEMO=true` mode)
 - [x] CI/CD workflows (`.github/workflows/ci.yml`, `.github/actions/android-ndk/`, `.github/dependabot.yml`)

@@ -396,7 +396,7 @@ Optional query parameters:
       "name": "API Pagos /health",
       "url": "https://api.example.com/health",
       "httpMethod": "GET",
-      "intervalSeconds": 60,
+      "intervalSeconds": 300,
       "timeoutMs": 10000,
       "status": "up",
       "isPaused": false,
@@ -423,7 +423,7 @@ Request:
     "Authorization": "Bearer secret-token"
   },
   "body": null,
-  "intervalSeconds": 60,
+  "intervalSeconds": 300,
   "timeoutMs": 10000,
   "assertions": [
     {
@@ -446,11 +446,12 @@ Request:
 - `name`: 1–120 characters.
 - `url`: valid `http://` or `https://` absolute URL (max 2048 chars).
 - `httpMethod`: `"GET"` | `"POST"` | `"PUT"` | `"PATCH"` | `"DELETE"` | `"HEAD"`.
-- `intervalSeconds`: `30` to `86400` (default `60`).
+- `intervalSeconds`: `300` to `86400` (default `300`). Five minutes is the free-plan floor ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)); shorter intervals are reserved for future paid plans.
 - `timeoutMs`: `1000` to `30000` (default `10000`).
 - `headers`: *nullable* object (`Record<string, string>`, max 20 headers); encrypted at rest.
 - `body`: *nullable* string (max 65536 chars); encrypted at rest.
 - `201 Created` (`Location: /api/teams/{teamId}/monitors/{monitorId}`): returns `MonitorDetail` (same shape as `GET /api/teams/{teamId}/monitors/{monitorId}`).
+- `409 Conflict`: the team already has 20 monitors, paused ones included (`detail`: `"El equipo ha alcanzado el límite de 20 monitores."`).
 
 ### `GET /api/teams/{teamId}/monitors/{monitorId}`
 `200 OK`
@@ -463,7 +464,7 @@ Request:
   "httpMethod": "GET",
   "headerNames": ["Authorization"],
   "hasBody": false,
-  "intervalSeconds": 60,
+  "intervalSeconds": 300,
   "timeoutMs": 10000,
   "status": "up",
   "isPaused": false,
@@ -490,6 +491,7 @@ Request:
 ### `PATCH /api/teams/{teamId}/monitors/{monitorId}`
 Partial update of `projectId`, `name`, `url`, `httpMethod`, `headers` (replaces all headers if provided; `{}` clears), `body` (replaces if provided; `null` clears), `intervalSeconds`, `timeoutMs`, `isPaused`, and `assertions` (replaces full list if provided).
 - Pausing sets `status = "paused"`; resuming sets `nextRunAtUtc = now` so the worker picks it up immediately.
+- `intervalSeconds` follows the same `300`–`86400` range as on create (`400` otherwise).
 - `200 OK`: updated `MonitorDetail`.
 - `404 Not Found`.
 
@@ -704,6 +706,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
+- **2026-12-04:** Free-plan limits ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)): `intervalSeconds` is now `300`–`86400` (default `300`, was `30`–`86400`, default `60`), and a team can have at most 20 monitors (`409` on create). Existing monitors under five minutes are moved to five minutes by a migration; teams already over 20 keep their monitors but cannot create more.
 - **2026-12-04:** `POST /api/auth/reviewer` now takes only `email`; the password is gone. Reviewer access stays off by default and is switched off once the store review ends.
 - **2026-12-03:** Added `POST /api/auth/reviewer` (off by default) so store reviewers and closed-test testers can sign in without the Entra email code, plus its demo-data seeding.
 - **2026-12-02:** Added `DELETE /api/me` for permanent in-app account deletion (Google Play User Data compliance).

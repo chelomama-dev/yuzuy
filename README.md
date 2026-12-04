@@ -14,7 +14,7 @@
 ## Stack
 
 - **Backend & Worker:** .NET 10 (C#), ASP.NET Core Minimal APIs, EF Core 10, SQL Server (Azure SQL), .NET Aspire.
-- **Cloud & Auth:** Microsoft Azure (Container Apps, Azure SQL serverless, Key Vault, Storage Queues, Bicep), Microsoft Entra External ID (email + OTP), Azure Managed Identity, Firebase Cloud Messaging (FCM).
+- **Cloud & Auth:** Microsoft Azure (Container Apps, Azure SQL Basic, Key Vault, Storage Queues, Bicep), Microsoft Entra External ID (email + OTP), Azure Managed Identity, Firebase Cloud Messaging (FCM).
 - **Mobile:** Flutter (Android-first, iOS-ready), Riverpod, `go_router`, `dio`, `json_serializable`, `flutter_appauth`, `fl_chart`, Spanish UI (`es_ES`).
 
 ## Documentation
