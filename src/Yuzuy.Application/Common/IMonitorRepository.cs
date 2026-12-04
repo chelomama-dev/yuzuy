@@ -16,6 +16,9 @@ public interface IMonitorRepository
 
     Task<bool> ExistsAsync(Guid teamId, Guid monitorId, CancellationToken ct);
 
+    /// <summary>All the team's monitors, paused ones included.</summary>
+    Task<int> CountAsync(Guid teamId, CancellationToken ct);
+
     void Add(Monitor monitor);
 
     Task SaveChangesAsync(CancellationToken ct);

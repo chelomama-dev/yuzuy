@@ -21,7 +21,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         httpMethod = "POST",
         headers = new Dictionary<string, string> { ["Authorization"] = "Bearer secret-token", ["X-Env"] = "header-value-2" },
         body = "{\"password\":\"body-secret\"}",
-        intervalSeconds = 120,
+        intervalSeconds = 600,
         timeoutMs = 5000,
         assertions = new object[]
         {
@@ -48,7 +48,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Equal("POST", detail.Id("httpMethod"));
         Assert.Equal(["Authorization", "X-Env"], detail.GetProperty("headerNames").EnumerateArray().Select(h => h.GetString()));
         Assert.True(detail.GetProperty("hasBody").GetBoolean());
-        Assert.Equal(120, detail.GetProperty("intervalSeconds").GetInt32());
+        Assert.Equal(600, detail.GetProperty("intervalSeconds").GetInt32());
         Assert.Equal("up", detail.Id("status"));
         Assert.Equal(JsonValueKind.Null, detail.GetProperty("uptime24hPercent").ValueKind);
 
@@ -67,7 +67,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
 
         var monitor = await client.CreateMonitorAsync(teamId, new { name = "M", url = "http://example.com", httpMethod = "GET" });
 
-        Assert.Equal(60, monitor.GetProperty("intervalSeconds").GetInt32());
+        Assert.Equal(300, monitor.GetProperty("intervalSeconds").GetInt32());
         Assert.Equal(10000, monitor.GetProperty("timeoutMs").GetInt32());
         Assert.Empty(monitor.GetProperty("headerNames").EnumerateArray());
         Assert.False(monitor.GetProperty("hasBody").GetBoolean());
@@ -167,7 +167,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         {
             httpMethod = "PUT",
             url = "https://other.example.com/",
-            intervalSeconds = 30,
+            intervalSeconds = 300,
             timeoutMs = 1000,
             headers = new Dictionary<string, string> { ["X-New"] = "v" },
             assertions = new[] { new { type = "maxLatencyMs", @operator = "lessThanOrEqual", expectedValue = "500", severity = "degraded" } }
@@ -229,6 +229,30 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
     }
 
     [Fact]
+    public async Task Create_BeyondTwentyMonitors_Returns409_CountingPausedOnes()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var teamId = await client.CreateTeamAsync();
+        var first = (await client.CreateMonitorAsync(teamId)).Id("monitorId");
+        await client.PatchAsync($"/api/teams/{teamId}/monitors/{first}", new { isPaused = true }, HttpStatusCode.OK);
+        for (var i = 1; i < 20; i++)
+        {
+            await client.CreateMonitorAsync(teamId);
+        }
+
+        var problem = await client.PostAsync($"/api/teams/{teamId}/monitors", ApiTestExtensions.MonitorBody(), HttpStatusCode.Conflict);
+
+        Assert.Equal("El equipo ha alcanzado el límite de 20 monitores.", problem.Id("detail"));
+
+        // The cap is per team: another team of the same user still has room.
+        await client.CreateMonitorAsync(await client.CreateTeamAsync());
+
+        // Deleting one frees a slot.
+        await client.DeleteAsync($"/api/teams/{teamId}/monitors/{first}", HttpStatusCode.NoContent);
+        await client.CreateMonitorAsync(teamId);
+    }
+
+    [Fact]
     public async Task Patch_ShorterInterval_BringsTheNextRunForward()
     {
         using var client = fixture.CreateClientForNewUser();
@@ -238,10 +262,10 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
         await db.Monitors.Where(m => m.Id == id).ExecuteUpdateAsync(s => s.SetProperty(m => m.NextRunAtUtc, DateTimeOffset.UtcNow.AddDays(1)));
 
-        await client.PatchAsync($"/api/teams/{teamId}/monitors/{id}", new { intervalSeconds = 30 }, HttpStatusCode.OK);
+        await client.PatchAsync($"/api/teams/{teamId}/monitors/{id}", new { intervalSeconds = 300 }, HttpStatusCode.OK);
 
         var next = (await db.Monitors.AsNoTracking().SingleAsync(m => m.Id == id)).NextRunAtUtc;
-        Assert.True(next <= DateTimeOffset.UtcNow.AddSeconds(30));
+        Assert.True(next <= DateTimeOffset.UtcNow.AddSeconds(300));
     }
 
     [Fact]
@@ -299,7 +323,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
     [InlineData("url", """{"url":"file:///etc/passwd"}""")]
     [InlineData("url", """{"url":"https://user:pass@example.com"}""")]
     [InlineData("httpMethod", """{"httpMethod":"TRACE"}""")]
-    [InlineData("intervalSeconds", """{"intervalSeconds":29}""")]
+    [InlineData("intervalSeconds", """{"intervalSeconds":299}""")]
     [InlineData("intervalSeconds", """{"intervalSeconds":86401}""")]
     [InlineData("timeoutMs", """{"timeoutMs":999}""")]
     [InlineData("timeoutMs", """{"timeoutMs":30001}""")]

@@ -52,6 +52,9 @@ public sealed class MonitorRepository(YuzuyDbContext db) : IMonitorRepository
     public Task<bool> ExistsAsync(Guid teamId, Guid monitorId, CancellationToken ct) =>
         db.Monitors.AnyAsync(m => m.TeamId == teamId && m.Id == monitorId, ct);
 
+    public Task<int> CountAsync(Guid teamId, CancellationToken ct) =>
+        db.Monitors.CountAsync(m => m.TeamId == teamId, ct);
+
     public void Add(Monitor monitor) => db.Monitors.Add(monitor);
 
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

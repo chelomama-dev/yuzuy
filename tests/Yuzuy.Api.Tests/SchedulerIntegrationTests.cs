@@ -79,9 +79,12 @@ public sealed class SchedulerIntegrationTests(YuzuyApiFixture fixture) : IAsyncL
     [Fact]
     public async Task ClaimDue_ConcurrentReplicas_NeverClaimTheSameMonitorTwice()
     {
-        for (var i = 0; i < 40; i++)
+        // Two teams, because a team holds at most 20 monitors (ADR 0006).
+        var otherTeamId = await _client.CreateTeamAsync();
+        for (var i = 0; i < 20; i++)
         {
             await CreateAsync($"m{i}");
+            await CreateAsync($"o{i}", teamId: otherTeamId);
         }
 
         var now = DateTimeOffset.UtcNow.AddSeconds(1);
@@ -116,7 +119,7 @@ public sealed class SchedulerIntegrationTests(YuzuyApiFixture fixture) : IAsyncL
         Assert.True(result.Id > 0);
         var saved = await LoadAsync(monitor);
         Assert.Null(saved.LockedUntilUtc);
-        Assert.InRange(saved.NextRunAtUtc, before.AddSeconds(60), DateTimeOffset.UtcNow.AddSeconds(60));
+        Assert.InRange(saved.NextRunAtUtc, before.AddSeconds(300), DateTimeOffset.UtcNow.AddSeconds(300));
         Assert.Equal(7, saved.LastTotalMs);
     }
 
@@ -285,10 +288,11 @@ public sealed class SchedulerIntegrationTests(YuzuyApiFixture fixture) : IAsyncL
 
     private string Url(MonitorRef monitor) => $"/api/teams/{_teamId}/monitors/{monitor.MonitorId}";
 
-    private async Task<MonitorRef> CreateAsync(string name, string url = "https://example.com/")
+    private async Task<MonitorRef> CreateAsync(string name, string url = "https://example.com/", string? teamId = null)
     {
-        var monitor = await _client.CreateMonitorAsync(_teamId, ApiTestExtensions.MonitorBody(name, url));
-        return new MonitorRef(Guid.Parse(_teamId), Guid.Parse(monitor.Id("monitorId")));
+        teamId ??= _teamId;
+        var monitor = await _client.CreateMonitorAsync(teamId, ApiTestExtensions.MonitorBody(name, url));
+        return new MonitorRef(Guid.Parse(teamId), Guid.Parse(monitor.Id("monitorId")));
     }
 
     private Task SetAsync(MonitorRef monitor, DateTimeOffset next, DateTimeOffset? lockedUntil = null) =>

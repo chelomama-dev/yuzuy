@@ -76,9 +76,11 @@ internal sealed class MonitorValidator
 
     public int IntervalSeconds(int? value)
     {
-        if (value is null or < 30 or > 86400)
+        if (value is null or < FreePlanLimits.MinIntervalSeconds or > FreePlanLimits.MaxIntervalSeconds)
         {
-            Fail("intervalSeconds", "Interval must be between 30 and 86400 seconds.");
+            Fail(
+                "intervalSeconds",
+                $"Interval must be between {FreePlanLimits.MinIntervalSeconds} and {FreePlanLimits.MaxIntervalSeconds} seconds.");
         }
 
         return value ?? 0;

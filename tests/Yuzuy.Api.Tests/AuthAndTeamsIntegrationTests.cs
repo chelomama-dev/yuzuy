@@ -172,7 +172,7 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
             name = "Health",
             url = "https://example.com/health",
             httpMethod = "GET",
-            intervalSeconds = 60,
+            intervalSeconds = 300,
             timeoutSeconds = 10,
             projectId
         });

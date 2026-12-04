@@ -8,6 +8,9 @@ internal static class MonitorRules
     public static readonly TimeSpan UptimeWindow = TimeSpan.FromHours(24);
 
     public static AppError NotFound(Guid monitorId) => AppError.NotFound($"Monitor {monitorId} was not found.");
+
+    public static readonly AppError TeamFull =
+        AppError.Conflict($"El equipo ha alcanzado el límite de {FreePlanLimits.MaxMonitorsPerTeam} monitores.");
 }
 
 /// <summary>Builds monitor responses; the only place that decides what leaves the backend.</summary>
@@ -129,7 +132,7 @@ public sealed class CreateMonitorHandler(
             Name = validator.Name(request.Name),
             Url = validator.Url(request.Url),
             HttpMethod = validator.HttpMethod(request.HttpMethod),
-            IntervalSeconds = validator.IntervalSeconds(request.IntervalSeconds ?? 60),
+            IntervalSeconds = validator.IntervalSeconds(request.IntervalSeconds ?? FreePlanLimits.DefaultIntervalSeconds),
             TimeoutMs = validator.TimeoutMs(request.TimeoutMs ?? 10000),
             Assertions = validator.Assertions(request.Assertions),
             NextRunAtUtc = now,
@@ -147,6 +150,12 @@ public sealed class CreateMonitorHandler(
         if (validator.HasErrors)
         {
             return Result<MonitorDetail>.Failure(validator.ToError());
+        }
+
+        // Two creates racing at 19 can both pass and leave 21; that's fine for a cost guard.
+        if (await monitors.CountAsync(teamId, ct) >= FreePlanLimits.MaxMonitorsPerTeam)
+        {
+            return Result<MonitorDetail>.Failure(MonitorRules.TeamFull);
         }
 
         secrets.SetHeaders(monitor, headers);
