@@ -1,4 +1,5 @@
 using Yuzuy.Application.Common;
+using Yuzuy.Application.Me;
 using Yuzuy.Application.Monitors;
 using Yuzuy.Domain.Monitors;
 
@@ -21,10 +22,36 @@ internal static class CheckMappings
         c.ErrorSummary);
 }
 
-public sealed class CheckNowHandler(CheckExecutor executor)
+public sealed class CheckNowHandler(
+    CheckExecutor executor,
+    IMonitorRepository monitors,
+    UserSyncService userSync,
+    IUserRepository users,
+    TimeProvider clock)
 {
-    public async Task<Result<CheckResultResponse>> HandleAsync(Guid teamId, Guid monitorId, CancellationToken ct)
+    public static readonly AppError DailyLimitReached = AppError.TooManyRequests(
+        $"Has alcanzado el límite de {FreePlanLimits.MaxManualChecksPerUserPerDay} comprobaciones manuales al día. " +
+        "Se renueva a las 00:00 UTC.");
+
+    public async Task<Result<CheckResultResponse>> HandleAsync(
+        CallerIdentity caller,
+        Guid teamId,
+        Guid monitorId,
+        CancellationToken ct)
     {
+        // A missing monitor doesn't use up the allowance.
+        if (!await monitors.ExistsAsync(teamId, monitorId, ct))
+        {
+            return Result<CheckResultResponse>.Failure(MonitorRules.NotFound(monitorId));
+        }
+
+        var user = await userSync.EnsureUserAsync(caller, ct);
+        var todayUtc = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        if (!await users.TryUseManualCheckAsync(user.Id, todayUtc, FreePlanLimits.MaxManualChecksPerUserPerDay, ct))
+        {
+            return Result<CheckResultResponse>.Failure(DailyLimitReached);
+        }
+
         var result = await executor.CheckNowAsync(new MonitorRef(teamId, monitorId), ct);
         return result is null
             ? Result<CheckResultResponse>.Failure(MonitorRules.NotFound(monitorId))

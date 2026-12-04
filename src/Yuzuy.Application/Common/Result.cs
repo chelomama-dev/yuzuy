@@ -5,7 +5,8 @@ public enum AppErrorKind
     Validation,
     Forbidden,
     NotFound,
-    Conflict
+    Conflict,
+    TooManyRequests
 }
 
 public sealed record AppError(
@@ -27,6 +28,9 @@ public sealed record AppError(
 
     public static AppError Conflict(string detail) =>
         new(AppErrorKind.Conflict, detail);
+
+    public static AppError TooManyRequests(string detail) =>
+        new(AppErrorKind.TooManyRequests, detail);
 }
 
 public readonly record struct Result(AppError? Error)

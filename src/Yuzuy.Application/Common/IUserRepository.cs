@@ -18,5 +18,11 @@ public interface IUserRepository
 
     void RemoveUser(User user);
 
+    /// <summary>
+    /// Takes one on-demand check from the user's daily allowance in a single atomic update, so parallel requests and
+    /// several API replicas can't go past it. False when the allowance for <paramref name="todayUtc"/> is used up.
+    /// </summary>
+    Task<bool> TryUseManualCheckAsync(Guid userId, DateOnly todayUtc, int dailyLimit, CancellationToken ct);
+
     Task SaveChangesAsync(CancellationToken ct);
 }

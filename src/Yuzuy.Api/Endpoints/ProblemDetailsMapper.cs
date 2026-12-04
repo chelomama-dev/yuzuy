@@ -24,6 +24,10 @@ public static class ProblemDetailsMapper
             title: "Conflict",
             detail: error.Detail,
             statusCode: StatusCodes.Status409Conflict),
+        AppErrorKind.TooManyRequests => Results.Problem(
+            title: "Too Many Requests",
+            detail: error.Detail,
+            statusCode: StatusCodes.Status429TooManyRequests),
         _ => Results.Problem(
             title: "Internal Server Error",
             statusCode: StatusCodes.Status500InternalServerError)
