@@ -16,6 +16,12 @@ public sealed class User
 
     public string? QuietHoursEnd { get; set; }
 
+    /// <summary>The UTC day <see cref="ManualChecksUsed"/> counts; null until the first on-demand check.</summary>
+    public DateOnly? ManualChecksDayUtc { get; set; }
+
+    /// <summary>On-demand checks used on <see cref="ManualChecksDayUtc"/> (ADR 0006).</summary>
+    public int ManualChecksUsed { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; init; }
 
     public DateTimeOffset UpdatedAtUtc { get; set; }

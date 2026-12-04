@@ -3,7 +3,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using Yuzuy.Application.Checks;
+using Yuzuy.Application.Monitors;
+using Yuzuy.Infrastructure.Persistence;
 
 namespace Yuzuy.Api.Tests;
 
@@ -129,6 +132,69 @@ public sealed class ChecksIntegrationTests(YuzuyApiFixture fixture)
         {
             await client.GetAsync($"{url}/checks?limit={limit}", HttpStatusCode.BadRequest);
         }
+    }
+
+    [Fact]
+    public async Task CheckNow_AllowsTenPerUserPerDayAcrossTeams()
+    {
+        var runner = new FakeCheckRunner();
+        await using var factory = WithRunner(runner);
+        using var client = YuzuyApiFixture.CreateClientForUser(factory, "oid-quota", "quota@getyuzuy.com", "Quota");
+        var teamId = await client.CreateTeamAsync();
+        var url = $"/api/teams/{teamId}/monitors/{(await client.CreateMonitorAsync(teamId)).Id("monitorId")}";
+
+        for (var i = 0; i < FreePlanLimits.MaxManualChecksPerUserPerDay - 1; i++)
+        {
+            await client.PostAsync($"{url}/check-now", null, HttpStatusCode.OK);
+        }
+
+        // A monitor that doesn't exist doesn't use up the allowance.
+        await client.PostAsync($"/api/teams/{teamId}/monitors/{Guid.NewGuid()}/check-now", null, HttpStatusCode.NotFound);
+        await client.PostAsync($"{url}/check-now", null, HttpStatusCode.OK);
+
+        var problem = await client.PostAsync($"{url}/check-now", null, HttpStatusCode.TooManyRequests);
+        Assert.Equal(
+            "Has alcanzado el límite de 10 comprobaciones manuales al día. Se renueva a las 00:00 UTC.",
+            problem.Id("detail"));
+        Assert.Equal(FreePlanLimits.MaxManualChecksPerUserPerDay, runner.Urls.Count);
+
+        // Per user: a new team doesn't reset it, another user has their own.
+        var otherTeam = await client.CreateTeamAsync();
+        var otherUrl = $"/api/teams/{otherTeam}/monitors/{(await client.CreateMonitorAsync(otherTeam)).Id("monitorId")}";
+        await client.PostAsync($"{otherUrl}/check-now", null, HttpStatusCode.TooManyRequests);
+        using var someoneElse = YuzuyApiFixture.CreateClientForUser(factory, "oid-quota-2", "quota2@getyuzuy.com", "Quota 2");
+        var theirTeam = await someoneElse.CreateTeamAsync();
+        var theirUrl = $"/api/teams/{theirTeam}/monitors/{(await someoneElse.CreateMonitorAsync(theirTeam)).Id("monitorId")}";
+        await someoneElse.PostAsync($"{theirUrl}/check-now", null, HttpStatusCode.OK);
+
+        // It renews on the next UTC day.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+            var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
+            await db.Users.Where(u => u.EntraOid == "oid-quota")
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.ManualChecksDayUtc, yesterday));
+        }
+
+        await client.PostAsync($"{url}/check-now", null, HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task CheckNow_ParallelRequestsCannotGoPastTheAllowance()
+    {
+        await using var factory = WithRunner(new FakeCheckRunner());
+        using var client = YuzuyApiFixture.CreateClientForUser(factory, "oid-burst", "burst@getyuzuy.com", "Burst");
+        var teamId = await client.CreateTeamAsync();
+        var url = $"/api/teams/{teamId}/monitors/{(await client.CreateMonitorAsync(teamId)).Id("monitorId")}/check-now";
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 25).Select(_ => client.PostAsync(url, null)));
+
+        Assert.Equal(
+            FreePlanLimits.MaxManualChecksPerUserPerDay,
+            responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.All(
+            responses.Where(r => r.StatusCode != HttpStatusCode.OK),
+            r => Assert.Equal(HttpStatusCode.TooManyRequests, r.StatusCode));
     }
 
     private WebApplicationFactory<Program> WithRunner(FakeCheckRunner runner) =>

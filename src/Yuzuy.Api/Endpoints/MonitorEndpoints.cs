@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Yuzuy.Api.Auth;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Monitors;
 using Yuzuy.Application.Stats;
@@ -72,12 +74,13 @@ public static class MonitorEndpoints
         });
 
         team.MapPost("/monitors/{monitorId:guid}/check-now", async (
+            ClaimsPrincipal user,
             Guid teamId,
             Guid monitorId,
             CheckNowHandler handler,
             CancellationToken ct) =>
         {
-            var result = await handler.HandleAsync(teamId, monitorId, ct);
+            var result = await handler.HandleAsync(user.GetCallerIdentity(), teamId, monitorId, ct);
             return result.IsSuccess
                 ? Results.Ok(result.Value)
                 : ProblemDetailsMapper.ToHttpResult(result.Error!);

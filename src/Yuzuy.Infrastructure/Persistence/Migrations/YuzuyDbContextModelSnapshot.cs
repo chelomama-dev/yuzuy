@@ -496,6 +496,12 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
+                    b.Property<DateOnly?>("ManualChecksDayUtc")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ManualChecksUsed")
+                        .HasColumnType("int");
+
                     b.Property<string>("QuietHoursEnd")
                         .HasMaxLength(5)
                         .HasColumnType("nvarchar(5)");
