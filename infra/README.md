@@ -9,7 +9,7 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 - **Log Analytics Workspace** + **Application Insights** for container logs and OpenTelemetry (`APPLICATIONINSIGHTS_CONNECTION_STRING`).
 - **Two User-Assigned Managed Identities** (`yuzuy-<env>-api-id`, `yuzuy-<env>-worker-id`) — zero connection-string passwords or storage keys.
 - **Azure Key Vault** (RBAC-enabled, soft delete, optional purge protection) + RSA 2048 **`dataprotection`** key for wrapping ASP.NET Core Data Protection keys (`DataProtection__KeyVaultKeyId`).
-- **Azure SQL Server** (Entra-only authentication) + **Serverless database `yuzuydb`** (`GP_S_Gen5_2` on the **Azure SQL free tier** by default: 100,000 vCore-seconds and 32 GB per month, auto-pause after 15 idle minutes).
+- **Azure SQL Server** (Entra-only authentication) + **database `yuzuydb` on the Basic DTU tier** (5 DTU, 2 GB, fixed price; `sqlSkuName` scales it to `S0`/`S1`). See [ADR 0006](../docs/adr/0006-basic-sql-and-free-plan-limits.md).
 - **Azure Storage Account** (Shared Key access disabled) + **`alerts` queue** with `Storage Queue Data Contributor` RBAC assignments.
 - **Azure Container Apps Environment** running:
   - **`yuzuy-<env>-api`**: external HTTPS ingress on port `8080`, `/alive` + `/health` probes, Entra JWT auth.
@@ -46,17 +46,13 @@ az deployment group create \
 - **Use a new resource group name** (for example `rg-yuzuy`). Key Vault names derive from the resource group ID, and the deleted vaults of `rg-yuzuy-prod` and `rg-yuzuy-prod-fr` stay soft-deleted with purge protection for 90 days, so their names can't be reused until then.
 - **Serve the API at `api.getyuzuy.com`** (Cloudflare DNS, DNS-only CNAME plus the `asuid` TXT record, Container Apps managed certificate), so the app's `API_BASE_URL` never changes again when the infrastructure moves. The landing page keeps the apex domain.
 
-### Cost: free tier, parked and live
+### Cost
 
-Production goes to `francecentral`. That is the region of this subscription's other free tier databases, and Azure keeps all free tier databases of a subscription in one region. The free tier can only be chosen when a database is **created**: an existing database cannot be converted (checked 2026-12-03).
+Production goes to `francecentral`. The database runs on **Azure SQL Basic** (≈ €5.6/month there, checked 2026-12-04), decided in [ADR 0006](../docs/adr/0006-basic-sql-and-free-plan-limits.md): serverless never auto-pauses under a 24/7 check worker, so the free offer runs out in days and the overage costs about €217/month.
 
-A serverless database only pauses after 15 minutes without any query, and the allowance only covers about 55 hours a month at the minimum 0.5 vCore. So the bill depends on how often something touches SQL:
-
-- **Parked (current prod setting):** `deployWorker = false`, `apiMinReplicas = 0`. The API wakes the database only while someone uses the app. Cost is about zero.
-- **Worker on, no active monitors:** the scheduler sleeps until the next due check (at most 1 minute while monitors are active) and for `workerIdlePollInterval` (default 6 h) when none is, so the database can still pause. A brand-new first monitor may wait that long for its first scheduled check.
-- **Live monitoring:** any active monitor keeps the database awake 24/7, and the free allowance runs out in a few days. With `sqlFreeLimitExhaustionBehavior = 'AutoPause'` the database then stops until the next month. For real 24/7 monitoring, move the database to a fixed-price tier (for example Basic DTU) or switch to `BillOverUsage` knowingly.
-
-To deploy the worker, set `deployWorker = true` and redeploy. The Firebase secret must already be in this Key Vault.
+- The free-plan limits (intervals of five minutes or more, 20 monitors per team) keep the load within Basic's 5 DTU and 2 GB.
+- If it falls short, set `sqlSkuName = 'S0'` (≈ €16.8/month) and redeploy: scaling up is online, with no migration.
+- The worker needs `workerMinReplicas = 1` for 24/7 checks. `deployWorker = false` parks the check engine.
 
 ## 3. One-time Azure SQL Managed Identity grants
 
