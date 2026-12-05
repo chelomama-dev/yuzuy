@@ -1,24 +1,31 @@
-import type { IncidentSummary, MonitorStatus, MonitorSummary } from '../../core/api/types';
+import type { IncidentSummary, MonitorSummary, ProjectSummary } from '../../core/api/types';
+import { MonitorsTable } from '../monitors/MonitorsTable';
 
 interface DashboardPageProps {
   teamName: string;
   monitors: MonitorSummary[];
+  projects: ProjectSummary[];
   incidents: IncidentSummary[];
   isLoading: boolean;
+  checkingMonitorId: string | null;
+  checkError: string | null;
+  onCheckNow: (monitorId: string) => void;
 }
 
-const statusMeta: Record<MonitorStatus, { label: string; bg: string; ink: string }> = {
-  Up: { label: 'Activo', bg: 'var(--up-bg)', ink: 'var(--up-ink)' },
-  Degraded: { label: 'Degradado', bg: 'var(--degraded-bg)', ink: 'var(--degraded-ink)' },
-  Down: { label: 'Caído', bg: 'var(--down-bg)', ink: 'var(--down-ink)' },
-  Unknown: { label: 'Pendiente', bg: 'var(--surface-raised)', ink: 'var(--ink-muted)' },
-};
-
-export function DashboardPage({ teamName, monitors, incidents, isLoading }: DashboardPageProps) {
-  const upCount = monitors.filter((m) => m.status === 'Up').length;
-  const degradedCount = monitors.filter((m) => m.status === 'Degraded').length;
-  const downCount = monitors.filter((m) => m.status === 'Down').length;
-  const openIncidents = incidents.filter((i) => i.status !== 'Resolved').length;
+export function DashboardPage({
+  teamName,
+  monitors,
+  projects,
+  incidents,
+  isLoading,
+  checkingMonitorId,
+  checkError,
+  onCheckNow,
+}: DashboardPageProps) {
+  const upCount = monitors.filter((m) => m.status === 'up').length;
+  const degradedCount = monitors.filter((m) => m.status === 'degraded').length;
+  const downCount = monitors.filter((m) => m.status === 'down').length;
+  const openIncidents = incidents.filter((i) => i.status === 'open').length;
 
   return (
     <div className="space-y-6">
@@ -34,70 +41,14 @@ export function DashboardPage({ teamName, monitors, incidents, isLoading }: Dash
         <KpiCard label="Incidentes abiertos" value={openIncidents} accent="var(--yuzu)" />
       </section>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
-          <h2 className="font-semibold text-sm">Monitores ({monitors.length})</h2>
-        </div>
-
-        {isLoading ? (
-          <div className="p-6 text-sm text-[var(--ink-muted)]">Cargando monitores...</div>
-        ) : monitors.length === 0 ? (
-          <div className="p-6 text-sm text-[var(--ink-muted)]">
-            No hay monitores configurados en este equipo todavía.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--ink-subtle)]">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Estado</th>
-                  <th className="px-5 py-3 font-medium">Monitor</th>
-                  <th className="px-5 py-3 font-medium">Endpoint</th>
-                  <th className="px-5 py-3 font-medium">Latencia</th>
-                  <th className="px-5 py-3 font-medium">SSL</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {monitors.map((monitor) => {
-                  const meta = statusMeta[monitor.status];
-                  return (
-                    <tr key={monitor.id} className="hover:bg-[var(--surface-raised)]">
-                      <td className="px-5 py-3.5">
-                        <span
-                          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-                          style={{ backgroundColor: meta.bg, color: meta.ink }}
-                        >
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 font-medium">
-                        <div>{monitor.name}</div>
-                        {monitor.projectName && (
-                          <div className="text-xs text-[var(--ink-subtle)]">
-                            {monitor.projectName}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-[var(--ink-muted)]">
-                        <span className="font-semibold text-[var(--ink)] mr-1.5">
-                          {monitor.method}
-                        </span>
-                        {monitor.url}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs">
-                        {monitor.lastLatencyMs != null ? `${monitor.lastLatencyMs} ms` : '—'}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs">
-                        {monitor.sslDaysRemaining != null ? `${monitor.sslDaysRemaining} d` : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <MonitorsTable
+        monitors={monitors}
+        projects={projects}
+        isLoading={isLoading}
+        checkingMonitorId={checkingMonitorId}
+        checkError={checkError}
+        onCheckNow={onCheckNow}
+      />
     </div>
   );
 }
