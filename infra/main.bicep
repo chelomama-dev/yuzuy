@@ -74,6 +74,19 @@ param apiCustomDomainName string = ''
 @description('Name of the Container Apps managed certificate bound to apiCustomDomainName (az containerapp env certificate list).')
 param apiCustomDomainCertificateName string = ''
 
+@description('Daily ingestion cap in GB for Log Analytics (string decimal, e.g. "0.2" = 200 MB/day ~ 6 GB/month, keeping spend near the 5 GB free tier).')
+param logAnalyticsDailyQuotaGb string = '0.2'
+
+@description('Optional email address for Resource Group budget and operational metric alerts. Leave empty to skip alerts and budget.')
+param alertEmail string = ''
+
+@description('Monthly cost budget cap scoped only to this Resource Group (in your Azure billing currency, e.g. 20 EUR).')
+@minValue(1)
+param monthlyBudgetAmount int = 20
+
+@description('First day of the month for the recurring monthly budget (YYYY-MM-01).')
+param budgetStartDate string = utcNow('yyyy-MM-01')
+
 var uniqueSuffix = take(uniqueString(resourceGroup().id), 6)
 var namePrefix = '${baseName}-${environmentName}'
 
@@ -95,6 +108,9 @@ resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
       name: 'PerGB2018'
     }
     retentionInDays: 30
+    workspaceCapping: {
+      dailyQuotaGb: json(logAnalyticsDailyQuotaGb)
+    }
   }
 }
 
@@ -559,6 +575,28 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
 }
 
 // ---------------------------------------------------------------------------
+// Observability Panel, Resource-Group Budget & Alerts
+// ---------------------------------------------------------------------------
+
+module observability './observability.bicep' = {
+  name: '${namePrefix}-observability'
+  params: {
+    location: location
+    environmentName: environmentName
+    namePrefix: namePrefix
+    logAnalyticsWorkspaceId: logAnalytics.id
+    appInsightsId: appInsights.id
+    keyVaultName: keyVault.name
+    sqlDatabaseId: sqlDatabase.id
+    apiAppId: apiApp.id
+    workerAppId: deployWorker ? workerApp.id : ''
+    alertEmail: alertEmail
+    monthlyBudgetAmount: monthlyBudgetAmount
+    budgetStartDate: budgetStartDate
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Outputs
 // ---------------------------------------------------------------------------
 
@@ -574,3 +612,5 @@ output apiManagedIdentityName string = apiIdentity.name
 output apiManagedIdentityClientId string = apiIdentity.properties.clientId
 output workerManagedIdentityName string = workerIdentity.name
 output workerManagedIdentityClientId string = workerIdentity.properties.clientId
+output dashboardPortalUrl string = observability.outputs.dashboardPortalUrl
+output workbookPortalUrl string = observability.outputs.workbookPortalUrl
