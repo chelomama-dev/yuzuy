@@ -13,6 +13,24 @@ builder.Services.AddProblemDetails();
 // Malformed input is a 400 in every environment; by default Development throws, which surfaces as a 500.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddOpenApi();
+var configuredCorsOrigins = builder.Configuration["Cors:AllowedOrigins"]
+    ?.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    ?? [];
+var allowedCorsOrigins = configuredCorsOrigins.Length > 0
+    ? configuredCorsOrigins
+    : builder.Environment.IsDevelopment()
+        ? ["http://localhost:5173", "http://127.0.0.1:5173"]
+        : ["https://app.getyuzuy.com"];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("YuzuyWeb", policy =>
+    {
+        policy.WithOrigins(allowedCorsOrigins)
+            .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+            .WithHeaders("Authorization", "Content-Type", "X-Dev-User-Id", "X-Dev-User-Email", "X-Dev-User-Name");
+    });
+});
 builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddReviewerSignInRateLimit();
 builder.Services.AddApplication();
@@ -36,6 +54,7 @@ if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("yuzuydb"))
     await db.Database.MigrateAsync();
 }
 
+app.UseCors("YuzuyWeb");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

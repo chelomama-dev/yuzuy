@@ -74,6 +74,9 @@ param apiCustomDomainName string = ''
 @description('Name of the Container Apps managed certificate bound to apiCustomDomainName (az containerapp env certificate list).')
 param apiCustomDomainCertificateName string = ''
 
+@description('Comma-separated allowed CORS origins for the web SPA (e.g. https://app.getyuzuy.com).')
+param corsAllowedOrigins string = 'https://app.getyuzuy.com'
+
 @description('Daily ingestion cap in GB for Log Analytics (string decimal, e.g. "0.2" = 200 MB/day ~ 6 GB/month, keeping spend near the 5 GB free tier).')
 param logAnalyticsDailyQuotaGb string = '0.2'
 
@@ -425,6 +428,10 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             {
               name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
               value: appInsights.properties.ConnectionString
+            }
+            {
+              name: 'Cors__AllowedOrigins'
+              value: corsAllowedOrigins
             }
           ], reviewerAccessEnabled
             ? [

@@ -42,6 +42,21 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: npm
+    directory: /landing
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    groups:
+      landing:
+        applies-to: version-updates
+        patterns: ["*"]
+      landing-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: npm
     directory: /web
     schedule:
       interval: monthly

@@ -1,0 +1,85 @@
+# CI + deploy of the landing page (landing/) to Cloudflare Workers (static assets).
+#
+# - Every PR touching landing/: astro check + build, so breakage shows up before publishing.
+# - Push to main (i.e. a merged PR) touching landing/, or a manual run: build and deploy to
+#   https://getyuzuy.com, ONLY if the repo has the SITE_URL variable (delete it to pause deploys).
+#
+# One-time setup (Settings -> Secrets and variables -> Actions):
+#   Variables: SITE_URL              = https://getyuzuy.com
+#   Secrets:   CLOUDFLARE_API_TOKEN  = token with "Workers Scripts: Edit" (account) and
+#                                      "Workers Routes: Edit" (zone getyuzuy.com) for the custom domains
+#              CLOUDFLARE_ACCOUNT_ID = Cloudflare account ID
+name: Landing
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'landing/**'
+      - '.github/workflows/landing.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'landing/**'
+      - '.github/workflows/landing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: landing-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    working-directory: landing
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: landing/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: landing-dist
+          path: landing/dist
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production-web
+      url: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: landing/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: landing-dist
+          path: landing/dist
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: landing
+          command: deploy

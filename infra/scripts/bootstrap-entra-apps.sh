@@ -18,6 +18,9 @@ SUBDOMAIN="yuzuy"
 API_APP_NAME="yuzuy-api"
 MOBILE_APP_NAME="yuzuy-android"
 MOBILE_REDIRECT_URI="dev.chelomama.yuzuy://auth"
+WEB_APP_NAME="yuzuy-web"
+WEB_REDIRECT_URI_PROD="https://app.getyuzuy.com/auth/callback"
+WEB_REDIRECT_URI_LOCAL="http://localhost:5173/auth/callback"
 API_SCOPE_NAME="access_as_user"
 # Deterministic UUID for the `access_as_user` OAuth2 delegated permission scope.
 DEFAULT_SCOPE_ID="7b1d8b5a-3e6d-4b7e-9c2a-8f4e2d1a0b3c"
@@ -203,15 +206,78 @@ if [[ -z "$(az ad sp list --filter "appId eq '$MOBILE_APP_ID'" --query "[0].id" 
   echo "    Created service principal for '$MOBILE_APP_NAME'"
 fi
 
-# Pre-authorize yuzuy-android on yuzuy-api so mobile sign-in does not show an extra consent prompt.
+echo "==> Provisioning '$WEB_APP_NAME' (SPA public client)..."
+
+WEB_OBJECT_ID="$(az ad app list --display-name "$WEB_APP_NAME" --query "[?displayName=='$WEB_APP_NAME'].id | [0]" -o tsv)"
+if [[ -z "$WEB_OBJECT_ID" ]]; then
+  WEB_OBJECT_ID="$(az ad app create \
+    --display-name "$WEB_APP_NAME" \
+    --sign-in-audience AzureADMyOrg \
+    --query id -o tsv)"
+  echo "    Created app registration '$WEB_APP_NAME' (objectId: $WEB_OBJECT_ID)"
+else
+  echo "    Found existing app registration '$WEB_APP_NAME' (objectId: $WEB_OBJECT_ID)"
+fi
+
+WEB_APP_ID="$(az ad app show --id "$WEB_OBJECT_ID" --query appId -o tsv)"
+
+WEB_PATCH_BODY="$(jq -n \
+  --arg prodUri "$WEB_REDIRECT_URI_PROD" \
+  --arg localUri "$WEB_REDIRECT_URI_LOCAL" \
+  --arg apiAppId "$API_APP_ID" \
+  --arg apiScopeId "$SCOPE_ID" \
+  --arg graphAppId "$MS_GRAPH_APP_ID" \
+  --arg openid "$SCOPE_OPENID" \
+  --arg profile "$SCOPE_PROFILE" \
+  --arg email "$SCOPE_EMAIL" \
+  --arg offline "$SCOPE_OFFLINE_ACCESS" \
+  '{
+    spa: {
+      redirectUris: [$prodUri, $localUri]
+    },
+    requiredResourceAccess: [
+      {
+        resourceAppId: $apiAppId,
+        resourceAccess: [
+          { id: $apiScopeId, type: "Scope" }
+        ]
+      },
+      {
+        resourceAppId: $graphAppId,
+        resourceAccess: [
+          { id: $openid, type: "Scope" },
+          { id: $profile, type: "Scope" },
+          { id: $email, type: "Scope" },
+          { id: $offline, type: "Scope" }
+        ]
+      }
+    ]
+  }')"
+
+az rest --method PATCH \
+  --url "https://graph.microsoft.com/v1.0/applications/$WEB_OBJECT_ID" \
+  --headers "Content-Type=application/json" \
+  --body "$WEB_PATCH_BODY" >/dev/null
+
+if [[ -z "$(az ad sp list --filter "appId eq '$WEB_APP_ID'" --query "[0].id" -o tsv)" ]]; then
+  az ad sp create --id "$WEB_APP_ID" >/dev/null
+  echo "    Created service principal for '$WEB_APP_NAME'"
+fi
+
+# Pre-authorize yuzuy-android and yuzuy-web on yuzuy-api so sign-in does not show an extra consent prompt.
 PREAUTH_BODY="$(jq -n \
   --arg mobileAppId "$MOBILE_APP_ID" \
+  --arg webAppId "$WEB_APP_ID" \
   --arg scopeId "$SCOPE_ID" \
   '{
     api: {
       preAuthorizedApplications: [
         {
           appId: $mobileAppId,
+          delegatedPermissionIds: [$scopeId]
+        },
+        {
+          appId: $webAppId,
           delegatedPermissionIds: [$scopeId]
         }
       ]
@@ -241,6 +307,15 @@ cat <<EOF
 }
 EOF
 echo ""
-echo "3. Bicep deployment parameters:"
+echo "3. Web SPA local config (save to gitignored web/.env.local):"
+cat <<EOF
+VITE_API_BASE_URL=https://api.getyuzuy.com
+VITE_ENTRA_TENANT_SUBDOMAIN=$SUBDOMAIN
+VITE_ENTRA_TENANT_ID=$TENANT_ID
+VITE_ENTRA_CLIENT_ID=$WEB_APP_ID
+VITE_ENTRA_API_SCOPE=api://$API_APP_ID/$API_SCOPE_NAME
+EOF
+echo ""
+echo "4. Bicep deployment parameters:"
 echo "   entraTenantId    = '$TENANT_ID'"
 echo "   entraApiClientId = '$API_APP_ID'"
