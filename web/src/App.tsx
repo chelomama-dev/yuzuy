@@ -10,7 +10,8 @@ import { MonitorDetailPage } from './features/monitors/MonitorDetailPage';
 import { MonitorFormPage } from './features/monitors/MonitorFormPage';
 import { IncidentsPage } from './features/incidents/IncidentsPage';
 import { IncidentDetailPage } from './features/incidents/IncidentDetailPage';
-import { SectionPlaceholder } from './features/placeholders/SectionPlaceholder';
+import { TeamsPage } from './features/teams/TeamsPage';
+import { SettingsPage } from './features/settings/SettingsPage';
 
 const queryClient = new QueryClient();
 
@@ -30,7 +31,7 @@ function AuthenticatedApp() {
   const teams = meQuery.data?.teams ?? [];
 
   useEffect(() => {
-    if (!selectedTeamId && teams.length > 0) {
+    if ((!selectedTeamId || !teams.some((t) => t.teamId === selectedTeamId)) && teams.length > 0) {
       setSelectedTeamId(teams[0].teamId);
     }
   }, [selectedTeamId, teams]);
@@ -172,23 +173,15 @@ function AuthenticatedApp() {
         <Route
           path="teams"
           element={
-            <SectionPlaceholder
-              title="Equipos e invitaciones"
-              description="Gestión de equipos, roles Admin/Member e invitaciones verificadas por correo electrónico."
-              phase="Fase 4"
+            <TeamsPage
+              me={meQuery.data}
+              activeTeamId={activeTeamId}
+              projects={projectsQuery.data ?? []}
+              onSelectTeam={setSelectedTeamId}
             />
           }
         />
-        <Route
-          path="settings"
-          element={
-            <SectionPlaceholder
-              title="Ajustes"
-              description="Preferencias de cuenta, zona horaria, horas silenciosas y borrado de cuenta."
-              phase="Fase 4"
-            />
-          }
-        />
+        <Route path="settings" element={<SettingsPage me={meQuery.data} />} />
       </Route>
       <Route path="/auth/callback" element={<Navigate to="/" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />

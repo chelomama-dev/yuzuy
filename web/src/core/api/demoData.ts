@@ -5,6 +5,8 @@ import type {
   MeResponse,
   MonitorDetail,
   ProjectSummary,
+  TeamDetail,
+  TeamInvitation,
 } from './types';
 
 const now = Date.now();
@@ -33,7 +35,75 @@ export const demoMeResponse: MeResponse = {
       memberCount: 2,
     },
   ],
-  invitations: [],
+  invitations: [
+    {
+      invitationId: 'inv-me-1',
+      team: {
+        teamId: '33333333-3333-3333-3333-333333333333',
+        name: 'Observabilidad SRE',
+      },
+      invitedBy: 'Ada Lovelace',
+      expiresAt: new Date(now + 6 * day).toISOString(),
+    },
+  ],
+};
+
+export const demoTeamDetails: Record<string, TeamDetail> = {
+  '11111111-1111-1111-1111-111111111111': {
+    teamId: '11111111-1111-1111-1111-111111111111',
+    name: 'Core Platform',
+    createdAt: new Date(now - 60 * day).toISOString(),
+    members: [
+      {
+        userId: '00000000-0000-0000-0000-000000000001',
+        displayName: 'Equipo Demo',
+        email: 'demo@getyuzuy.com',
+        role: 'admin',
+        joinedAt: new Date(now - 60 * day).toISOString(),
+      },
+      {
+        userId: '00000000-0000-0000-0000-000000000002',
+        displayName: 'Lucía Fernández',
+        email: 'lucia@getyuzuy.com',
+        role: 'member',
+        joinedAt: new Date(now - 22 * day).toISOString(),
+      },
+    ],
+  },
+  '22222222-2222-2222-2222-222222222222': {
+    teamId: '22222222-2222-2222-2222-222222222222',
+    name: 'Pagos & Checkout',
+    createdAt: new Date(now - 40 * day).toISOString(),
+    members: [
+      {
+        userId: '00000000-0000-0000-0000-000000000003',
+        displayName: 'Carlos Ruiz',
+        email: 'carlos@getyuzuy.com',
+        role: 'admin',
+        joinedAt: new Date(now - 40 * day).toISOString(),
+      },
+      {
+        userId: '00000000-0000-0000-0000-000000000001',
+        displayName: 'Equipo Demo',
+        email: 'demo@getyuzuy.com',
+        role: 'member',
+        joinedAt: new Date(now - 10 * day).toISOString(),
+      },
+    ],
+  },
+};
+
+export const demoTeamInvitations: Record<string, TeamInvitation[]> = {
+  '11111111-1111-1111-1111-111111111111': [
+    {
+      invitationId: 'tinv-1',
+      email: 'backend@getyuzuy.com',
+      invitedBy: 'Equipo Demo',
+      createdAt: new Date(now - 2 * day).toISOString(),
+      expiresAt: new Date(now + 5 * day).toISOString(),
+    },
+  ],
+  '22222222-2222-2222-2222-222222222222': [],
 };
 
 export const demoProjectsByTeam: Record<string, ProjectSummary[]> = {

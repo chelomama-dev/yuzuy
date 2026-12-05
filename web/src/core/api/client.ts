@@ -6,6 +6,8 @@ import {
   demoMeResponse,
   demoMonitorDetailsByTeam,
   demoProjectsByTeam,
+  demoTeamDetails,
+  demoTeamInvitations,
 } from './demoData';
 import type {
   CheckResult,
@@ -18,6 +20,10 @@ import type {
   MonitorSummary,
   ProblemDetails,
   ProjectSummary,
+  TeamDetail,
+  TeamInvitation,
+  TeamRole,
+  UpdateMeRequest,
   UpdateMonitorRequest,
 } from './types';
 
@@ -35,7 +41,21 @@ export class ApiError extends Error {
 
 export interface ApiClient {
   getMe(): Promise<MeResponse>;
+  updateMe(payload: UpdateMeRequest): Promise<MeResponse>;
+  deleteMe(): Promise<void>;
+  getTeamDetail(teamId: string): Promise<TeamDetail>;
+  createTeam(name: string): Promise<TeamDetail>;
+  renameTeam(teamId: string, name: string): Promise<TeamDetail>;
+  updateMemberRole(teamId: string, userId: string, role: TeamRole): Promise<void>;
+  removeMember(teamId: string, userId: string): Promise<void>;
+  getTeamInvitations(teamId: string): Promise<TeamInvitation[]>;
+  createTeamInvitation(teamId: string, email: string): Promise<TeamInvitation>;
+  deleteTeamInvitation(teamId: string, invitationId: string): Promise<void>;
+  acceptInvitation(invitationId: string): Promise<TeamDetail>;
+  declineInvitation(invitationId: string): Promise<void>;
   getProjects(teamId: string): Promise<ProjectSummary[]>;
+  createProject(teamId: string, name: string): Promise<ProjectSummary>;
+  deleteProject(teamId: string, projectId: string): Promise<void>;
   getMonitors(teamId: string): Promise<MonitorSummary[]>;
   getMonitor(teamId: string, monitorId: string): Promise<MonitorDetail>;
   createMonitor(teamId: string, payload: CreateMonitorRequest): Promise<MonitorDetail>;
@@ -54,18 +74,183 @@ export interface ApiClient {
 }
 
 export function createDemoApiClient(): ApiClient {
+  const me = structuredClone(demoMeResponse);
+  const teamDetails = structuredClone(demoTeamDetails);
+  const teamInvitations = structuredClone(demoTeamInvitations);
+  const projectsByTeam = structuredClone(demoProjectsByTeam);
   const monitorsByTeam = structuredClone(demoMonitorDetailsByTeam);
   const checksByMonitor = structuredClone(demoChecksByMonitor);
   const incidentsByTeam = structuredClone(demoIncidentsByTeam);
   let nextCheckId = 900;
-  let nextMonitorSeq = 10;
+  let nextSeq = 100;
 
   return {
     async getMe() {
-      return structuredClone(demoMeResponse);
+      return structuredClone(me);
+    },
+    async updateMe(payload: UpdateMeRequest) {
+      me.timeZone = payload.timeZone;
+      me.quietHoursStart = payload.quietHoursStart;
+      me.quietHoursEnd = payload.quietHoursEnd;
+      return structuredClone(me);
+    },
+    async deleteMe() {
+      me.teams = [];
+      me.invitations = [];
+    },
+    async getTeamDetail(teamId: string) {
+      const team = teamDetails[teamId];
+      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      return structuredClone(team);
+    },
+    async createTeam(name: string) {
+      const trimmed = name.trim();
+      const teamId = `team-demo-${++nextSeq}`;
+      const created: TeamDetail = {
+        teamId,
+        name: trimmed,
+        createdAt: new Date().toISOString(),
+        members: [
+          {
+            userId: me.userId,
+            displayName: me.displayName,
+            email: me.email,
+            role: 'admin',
+            joinedAt: new Date().toISOString(),
+          },
+        ],
+      };
+      teamDetails[teamId] = created;
+      teamInvitations[teamId] = [];
+      projectsByTeam[teamId] = [];
+      monitorsByTeam[teamId] = [];
+      incidentsByTeam[teamId] = [];
+      me.teams.push({ teamId, name: trimmed, role: 'admin', memberCount: 1 });
+      me.teams.sort((a, b) => a.name.localeCompare(b.name));
+      return structuredClone(created);
+    },
+    async renameTeam(teamId: string, name: string) {
+      const team = teamDetails[teamId];
+      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      team.name = name.trim();
+      const membership = me.teams.find((t) => t.teamId === teamId);
+      if (membership) membership.name = team.name;
+      return structuredClone(team);
+    },
+    async updateMemberRole(teamId: string, userId: string, role: TeamRole) {
+      const team = teamDetails[teamId];
+      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      const target = team.members.find((m) => m.userId === userId);
+      if (!target) throw new ApiError(404, 'Miembro no encontrado.');
+      const admins = team.members.filter((m) => m.role === 'admin');
+      if (target.role === 'admin' && role === 'member' && admins.length <= 1) {
+        throw new ApiError(409, 'El equipo debe tener al menos un administrador.');
+      }
+      target.role = role;
+    },
+    async removeMember(teamId: string, userId: string) {
+      const team = teamDetails[teamId];
+      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      const target = team.members.find((m) => m.userId === userId);
+      if (!target) throw new ApiError(404, 'Miembro no encontrado.');
+      const admins = team.members.filter((m) => m.role === 'admin');
+      if (target.role === 'admin' && admins.length <= 1 && team.members.length > 1) {
+        throw new ApiError(409, 'Asigna otro administrador antes de salir del equipo.');
+      }
+      team.members = team.members.filter((m) => m.userId !== userId);
+      if (userId === me.userId) {
+        me.teams = me.teams.filter((t) => t.teamId !== teamId);
+      } else {
+        const membership = me.teams.find((t) => t.teamId === teamId);
+        if (membership) membership.memberCount = team.members.length;
+      }
+    },
+    async getTeamInvitations(teamId: string) {
+      return structuredClone(teamInvitations[teamId] ?? []);
+    },
+    async createTeamInvitation(teamId: string, email: string) {
+      const normalized = email.trim().toLowerCase();
+      const team = teamDetails[teamId];
+      if (team?.members.some((m) => m.email?.toLowerCase() === normalized)) {
+        throw new ApiError(409, 'Esa persona ya forma parte del equipo.');
+      }
+      const existing = teamInvitations[teamId] ?? [];
+      if (existing.some((i) => i.email.toLowerCase() === normalized)) {
+        throw new ApiError(409, 'Ya existe una invitación pendiente para ese correo.');
+      }
+      const created: TeamInvitation = {
+        invitationId: `tinv-${++nextSeq}`,
+        email: normalized,
+        invitedBy: me.displayName,
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+      };
+      teamInvitations[teamId] = [created, ...existing];
+      return structuredClone(created);
+    },
+    async deleteTeamInvitation(teamId: string, invitationId: string) {
+      teamInvitations[teamId] = (teamInvitations[teamId] ?? []).filter(
+        (i) => i.invitationId !== invitationId,
+      );
+    },
+    async acceptInvitation(invitationId: string) {
+      const inv = me.invitations.find((i) => i.invitationId === invitationId);
+      if (!inv) throw new ApiError(404, 'Invitación no encontrada.');
+      me.invitations = me.invitations.filter((i) => i.invitationId !== invitationId);
+      const joined: TeamDetail = {
+        teamId: inv.team.teamId,
+        name: inv.team.name,
+        createdAt: new Date().toISOString(),
+        members: [
+          {
+            userId: me.userId,
+            displayName: me.displayName,
+            email: me.email,
+            role: 'member',
+            joinedAt: new Date().toISOString(),
+          },
+        ],
+      };
+      teamDetails[joined.teamId] = joined;
+      projectsByTeam[joined.teamId] = [];
+      monitorsByTeam[joined.teamId] = [];
+      incidentsByTeam[joined.teamId] = [];
+      me.teams.push({
+        teamId: joined.teamId,
+        name: joined.name,
+        role: 'member',
+        memberCount: 1,
+      });
+      return structuredClone(joined);
+    },
+    async declineInvitation(invitationId: string) {
+      me.invitations = me.invitations.filter((i) => i.invitationId !== invitationId);
     },
     async getProjects(teamId: string) {
-      return structuredClone(demoProjectsByTeam[teamId] ?? []);
+      return structuredClone(projectsByTeam[teamId] ?? []);
+    },
+    async createProject(teamId: string, name: string) {
+      const trimmed = name.trim();
+      const existing = projectsByTeam[teamId] ?? [];
+      if (existing.some((p) => p.name.toLowerCase() === trimmed.toLowerCase())) {
+        throw new ApiError(409, 'Ya existe un proyecto con ese nombre en el equipo.');
+      }
+      const created: ProjectSummary = {
+        projectId: `p-demo-${++nextSeq}`,
+        name: trimmed,
+        monitorCount: 0,
+        createdAt: new Date().toISOString(),
+      };
+      projectsByTeam[teamId] = [...existing, created].sort((a, b) => a.name.localeCompare(b.name));
+      return structuredClone(created);
+    },
+    async deleteProject(teamId: string, projectId: string) {
+      projectsByTeam[teamId] = (projectsByTeam[teamId] ?? []).filter(
+        (p) => p.projectId !== projectId,
+      );
+      for (const m of monitorsByTeam[teamId] ?? []) {
+        if (m.projectId === projectId) m.projectId = null;
+      }
     },
     async getMonitors(teamId: string) {
       return structuredClone(monitorsByTeam[teamId] ?? []);
@@ -82,7 +267,7 @@ export function createDemoApiClient(): ApiClient {
       if (list.length >= 20) {
         throw new ApiError(409, 'El equipo ha alcanzado el límite de 20 monitores.');
       }
-      const monitorId = `m-demo-${++nextMonitorSeq}`;
+      const monitorId = `m-demo-${++nextSeq}`;
       const created: MonitorDetail = {
         monitorId,
         projectId: payload.projectId,
@@ -215,8 +400,8 @@ export function createDemoApiClient(): ApiClient {
       if (!found.acknowledgedAt) {
         found.acknowledgedAt = new Date().toISOString();
         found.acknowledgedBy = {
-          userId: demoMeResponse.userId,
-          displayName: demoMeResponse.displayName,
+          userId: me.userId,
+          displayName: me.displayName,
         };
       }
       return structuredClone(found);
@@ -264,8 +449,48 @@ export function createHttpApiClient(getAccessToken: () => Promise<string | null>
 
   return {
     getMe: () => request<MeResponse>('/api/me'),
+    updateMe: (payload: UpdateMeRequest) =>
+      request<MeResponse>('/api/me', { method: 'PATCH', body: JSON.stringify(payload) }),
+    deleteMe: () => request<void>('/api/me', { method: 'DELETE' }),
+    getTeamDetail: (teamId: string) => request<TeamDetail>(`/api/teams/${teamId}`),
+    createTeam: (name: string) =>
+      request<TeamDetail>('/api/teams', { method: 'POST', body: JSON.stringify({ name }) }),
+    renameTeam: (teamId: string, name: string) =>
+      request<TeamDetail>(`/api/teams/${teamId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name }),
+      }),
+    updateMemberRole: (teamId: string, userId: string, role: TeamRole) =>
+      request<void>(`/api/teams/${teamId}/members/${userId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      }),
+    removeMember: (teamId: string, userId: string) =>
+      request<void>(`/api/teams/${teamId}/members/${userId}`, { method: 'DELETE' }),
+    getTeamInvitations: async (teamId: string) =>
+      (
+        await request<{ invitations: TeamInvitation[] }>(`/api/teams/${teamId}/invitations`)
+      ).invitations,
+    createTeamInvitation: (teamId: string, email: string) =>
+      request<TeamInvitation>(`/api/teams/${teamId}/invitations`, {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }),
+    deleteTeamInvitation: (teamId: string, invitationId: string) =>
+      request<void>(`/api/teams/${teamId}/invitations/${invitationId}`, { method: 'DELETE' }),
+    acceptInvitation: (invitationId: string) =>
+      request<TeamDetail>(`/api/invitations/${invitationId}/accept`, { method: 'POST' }),
+    declineInvitation: (invitationId: string) =>
+      request<void>(`/api/invitations/${invitationId}/decline`, { method: 'POST' }),
     getProjects: async (teamId: string) =>
       (await request<{ projects: ProjectSummary[] }>(`/api/teams/${teamId}/projects`)).projects,
+    createProject: (teamId: string, name: string) =>
+      request<ProjectSummary>(`/api/teams/${teamId}/projects`, {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      }),
+    deleteProject: (teamId: string, projectId: string) =>
+      request<void>(`/api/teams/${teamId}/projects/${projectId}`, { method: 'DELETE' }),
     getMonitors: async (teamId: string) =>
       (await request<{ monitors: MonitorSummary[] }>(`/api/teams/${teamId}/monitors`)).monitors,
     getMonitor: (teamId: string, monitorId: string) =>
@@ -281,9 +506,7 @@ export function createHttpApiClient(getAccessToken: () => Promise<string | null>
         body: JSON.stringify(payload),
       }),
     deleteMonitor: (teamId: string, monitorId: string) =>
-      request<void>(`/api/teams/${teamId}/monitors/${monitorId}`, {
-        method: 'DELETE',
-      }),
+      request<void>(`/api/teams/${teamId}/monitors/${monitorId}`, { method: 'DELETE' }),
     getMonitorChecks: async (teamId: string, monitorId: string, limit = 50) =>
       (
         await request<{ checks: CheckResult[] }>(
