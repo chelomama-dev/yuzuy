@@ -32,19 +32,18 @@ Copy [`main.bicepparam.example`](main.bicepparam.example) to a gitignored local 
 
 ```bash
 az login
-az group create --name rg-yuzuy-prod-fr --location francecentral
+az group create --name rg-yuzuy --location francecentral
 az deployment group create \
-  --resource-group rg-yuzuy-prod-fr \
+  --resource-group rg-yuzuy \
   --template-file infra/main.bicep \
   --parameters infra/main.prod.bicepparam
 ```
 
-### Current state and next deployment
+### Current state
 
-**Nothing is deployed** (since 2026-12-03) until the app goes to Play Store testing. Only `rg-yuzuy-identity` (the Entra External ID tenant) is kept. When redeploying:
+Deployed to **`rg-yuzuy`** (`francecentral`) on 2026-12-05 for Play Store closed testing. The deleted vaults of `rg-yuzuy-prod` and `rg-yuzuy-prod-fr` stay soft-deleted with purge protection until 2027-03-03, so those resource group names can't be reused before then. `rg-yuzuy-identity` holds the Entra External ID tenant.
 
-- **Use a new resource group name** (for example `rg-yuzuy`). Key Vault names derive from the resource group ID, and the deleted vaults of `rg-yuzuy-prod` and `rg-yuzuy-prod-fr` stay soft-deleted with purge protection for 90 days, so their names can't be reused until then.
-- **Serve the API at `api.getyuzuy.com`** (Cloudflare DNS, DNS-only CNAME plus the `asuid` TXT record, Container Apps managed certificate), so the app's `API_BASE_URL` never changes again when the infrastructure moves. The landing page keeps the apex domain.
+`keyVaultOwnerObjectId` (your `az ad signed-in-user show --query id`) gives that user *Key Vault Secrets Officer* on the vault, so the owner can upload the secrets below.
 
 ### Cost
 
@@ -71,7 +70,39 @@ ALTER ROLE db_datareader ADD MEMBER [yuzuy-prod-worker-id];
 ALTER ROLE db_datawriter ADD MEMBER [yuzuy-prod-worker-id];
 ```
 
-## 4. Optional: Enable FCM push notifications via Key Vault
+## 4. Serve the API at `api.getyuzuy.com`
+
+The app's `API_BASE_URL` is `https://api.getyuzuy.com`, so it never changes when the infrastructure moves. The landing page keeps the apex domain.
+
+1. In Cloudflare DNS for `getyuzuy.com`, add (both **DNS only**, grey cloud: the managed certificate is validated through the CNAME):
+   - `CNAME` `api` → the `apiFqdn` deployment output.
+   - `TXT` `asuid.api` → the `customDomainVerificationId` deployment output.
+2. Add the hostname and let Container Apps issue a free managed certificate:
+
+   ```bash
+   az containerapp hostname add -g rg-yuzuy -n yuzuy-prod-api --hostname api.getyuzuy.com
+   az containerapp hostname bind -g rg-yuzuy -n yuzuy-prod-api --hostname api.getyuzuy.com \
+     --environment <CONTAINER_APPS_ENV_NAME> --validation-method CNAME
+   az containerapp env certificate list -g rg-yuzuy -n <CONTAINER_APPS_ENV_NAME> --managed-certificates-only -o table
+   ```
+
+3. Set `apiCustomDomainName = 'api.getyuzuy.com'` and `apiCustomDomainCertificateName = '<certificate name>'` in the parameter file, so later deployments keep the binding instead of removing it.
+
+## 5. Store reviewer access (ADR 0005)
+
+Upload the two secrets, then redeploy with `reviewerAccessEnabled = true`. The secrets must exist first: a Container App revision fails when a Key Vault reference points to a missing secret.
+
+```bash
+KV=<KEY_VAULT_NAME>
+read -rp 'Reviewer email: ' REVIEWER_EMAIL
+az keyvault secret set --vault-name "$KV" --name reviewer-email --value "$REVIEWER_EMAIL" --query id -o tsv
+az keyvault secret set --vault-name "$KV" --name reviewer-signing-key --value "$(openssl rand -base64 32)" --query id -o tsv
+unset REVIEWER_EMAIL
+```
+
+To turn it off after the review: redeploy with `reviewerAccessEnabled = false` and set a new `reviewer-signing-key`, which invalidates every token already issued.
+
+## 6. Optional: Enable FCM push notifications via Key Vault
 
 Upload the Firebase service account JSON as a Key Vault secret and re-deploy with `fcmServiceAccountSecretName = 'firebase-service-account'`:
 

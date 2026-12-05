@@ -15,7 +15,7 @@
 - [x] Projects, monitors, and assertions CRUD with encrypted sensitive headers/bodies at rest
 - [x] `Yuzuy.Worker`: `READPAST` SQL Server scheduler, instrumented `SocketsHttpHandler` (DNS/TCP/TLS/TTFB + SSL cert + SSRF guard), assertion evaluator, confirmation retries
 - [x] Incidents with diff snapshots, acknowledgement, nightly rollup/retention (`MonitorHourlyStats`), and FCM alert dispatcher
-- [ ] Azure infrastructure (`infra/main.bicep`, `infra/scripts/bootstrap-entra-apps.sh`)
+- [x] Azure infrastructure (`infra/main.bicep`, `infra/scripts/bootstrap-entra-apps.sh`)
 - [x] Flutter MVP screens: Teams & Invitations, Team Dashboard, Create/Edit Monitor (with cURL importer), Monitor Detail (timings + SSL + local check), Incident Detail (diff + acknowledge), Settings
 
 ## Phase 2 — Developer Differentiators

@@ -62,12 +62,25 @@ param deployWorker bool = true
 @description('Enable Key Vault purge protection (recommended true in production).')
 param enableKeyVaultPurgeProtection bool = true
 
+@description('Object ID of a user allowed to write Key Vault secrets (Key Vault Secrets Officer), e.g. the owner who uploads the reviewer and Firebase secrets. Empty grants nobody.')
+param keyVaultOwnerObjectId string = ''
+
+@description('Store reviewer access (ADR 0005). True requires the Key Vault secrets reviewer-email and reviewer-signing-key to exist before deploying.')
+param reviewerAccessEnabled bool = false
+
+@description('Custom domain for yuzuy-api (e.g. api.getyuzuy.com). Leave empty until the DNS records exist and the managed certificate is bound (see infra/README.md).')
+param apiCustomDomainName string = ''
+
+@description('Name of the Container Apps managed certificate bound to apiCustomDomainName (az containerapp env certificate list).')
+param apiCustomDomainCertificateName string = ''
+
 var uniqueSuffix = take(uniqueString(resourceGroup().id), 6)
 var namePrefix = '${baseName}-${environmentName}'
 
 // Built-in Azure RBAC role definition IDs
 var keyVaultCryptoUserRoleId = '12338af0-0e69-4776-bea7-57ae8d297424'
 var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
+var keyVaultSecretsOfficerRoleId = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
 var storageQueueDataContributorRoleId = '974c5e8b-45b9-4653-ba55-5f855dd0fb88'
 
 // ---------------------------------------------------------------------------
@@ -160,6 +173,26 @@ resource workerKvCryptoRole 'Microsoft.Authorization/roleAssignments@2022-04-01'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultCryptoUserRoleId)
     principalId: workerIdentity.properties.principalId
     principalType: 'ServicePrincipal'
+  }
+}
+
+resource apiKvSecretsRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(keyVault.id, apiIdentity.id, keyVaultSecretsUserRoleId)
+  scope: keyVault
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRoleId)
+    principalId: apiIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+resource ownerKvSecretsOfficerRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(keyVaultOwnerObjectId)) {
+  name: guid(keyVault.id, keyVaultOwnerObjectId, keyVaultSecretsOfficerRoleId)
+  scope: keyVault
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsOfficerRoleId)
+    principalId: keyVaultOwnerObjectId
+    principalType: 'User'
   }
 }
 
@@ -314,7 +347,30 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
         targetPort: 8080
         transport: 'auto'
         allowInsecure: false
+        customDomains: !empty(apiCustomDomainName)
+          ? [
+              {
+                name: apiCustomDomainName
+                bindingType: 'SniEnabled'
+                certificateId: '${containerAppsEnv.id}/managedCertificates/${apiCustomDomainCertificateName}'
+              }
+            ]
+          : []
       }
+      secrets: reviewerAccessEnabled
+        ? [
+            {
+              name: 'reviewer-email'
+              keyVaultUrl: '${keyVault.properties.vaultUri}secrets/reviewer-email'
+              identity: apiIdentity.id
+            }
+            {
+              name: 'reviewer-signing-key'
+              keyVaultUrl: '${keyVault.properties.vaultUri}secrets/reviewer-signing-key'
+              identity: apiIdentity.id
+            }
+          ]
+        : []
     }
     template: {
       containers: [
@@ -325,7 +381,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: [
+          env: concat([
             {
               name: 'ASPNETCORE_ENVIRONMENT'
               value: environmentName == 'prod' ? 'Production' : 'Staging'
@@ -354,7 +410,22 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
               name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
               value: appInsights.properties.ConnectionString
             }
-          ]
+          ], reviewerAccessEnabled
+            ? [
+                {
+                  name: 'ReviewerAccess__Enabled'
+                  value: 'true'
+                }
+                {
+                  name: 'ReviewerAccess__Email'
+                  secretRef: 'reviewer-email'
+                }
+                {
+                  name: 'ReviewerAccess__SigningKey'
+                  secretRef: 'reviewer-signing-key'
+                }
+              ]
+            : [])
           probes: [
             {
               type: 'Liveness'
@@ -395,6 +466,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   }
   dependsOn: [
     apiKvCryptoRole
+    apiKvSecretsRole
     apiQueueRole
   ]
 }
@@ -491,6 +563,8 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
 // ---------------------------------------------------------------------------
 
 output apiUrl string = 'https://${apiApp.properties.configuration.ingress.fqdn}'
+output apiFqdn string = apiApp.properties.configuration.ingress.fqdn
+output customDomainVerificationId string = containerAppsEnv.properties.customDomainConfiguration.customDomainVerificationId
 output sqlServerFqdn string = sqlServer.properties.fullyQualifiedDomainName
 output sqlDatabaseName string = sqlDatabase.name
 output keyVaultName string = keyVault.name
