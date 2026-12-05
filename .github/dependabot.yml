@@ -1,10 +1,8 @@
-# Low-noise Dependabot: at most one version-update PR per ecosystem per month, plus security fixes.
+# Security-only Dependabot: scheduled version updates are disabled (open-pull-requests-limit: 0).
 #
-# - Version updates: monthly, every update in one grouped PR per ecosystem, and never more than one open at a time.
-#   A 7-day cooldown skips releases younger than a week (yanked or compromised versions usually go in days).
-# - Security updates: one grouped PR per ecosystem. Which alerts get a PR is not set here: repo-level
-#   "Dependabot security updates" stays off and an auto-triage rule opens PRs for high and critical alerts only
-#   (Settings → Code security → Dependabot rules). The cooldown does not delay security updates.
+# - Version updates: disabled so Dependabot never opens noisy major/minor version bump PRs.
+# - Security updates: grouped per ecosystem. Which alerts get a PR is controlled by the repo-level
+#   Dependabot auto-triage rule (Settings -> Code security -> Dependabot rules: high and critical only).
 # - No `ignore` entries on purpose: Dependabot applies them to security updates too, so they could hide a fix.
 version: 2
 
@@ -15,13 +13,8 @@ updates:
       - /tests/*
     schedule:
       interval: monthly
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0
     groups:
-      dotnet:
-        applies-to: version-updates
-        patterns: ["*"]
       dotnet-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -30,13 +23,8 @@ updates:
     directory: /mobile
     schedule:
       interval: monthly
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0
     groups:
-      flutter:
-        applies-to: version-updates
-        patterns: ["*"]
       flutter-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -45,13 +33,8 @@ updates:
     directory: /landing
     schedule:
       interval: monthly
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0
     groups:
-      landing:
-        applies-to: version-updates
-        patterns: ["*"]
       landing-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -60,13 +43,8 @@ updates:
     directory: /web
     schedule:
       interval: monthly
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 1
+    open-pull-requests-limit: 0
     groups:
-      web:
-        applies-to: version-updates
-        patterns: ["*"]
       web-security:
         applies-to: security-updates
         patterns: ["*"]
@@ -77,9 +55,4 @@ updates:
       - /.github/actions/*
     schedule:
       interval: monthly
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 1
-    groups:
-      actions:
-        patterns: ["*"]
+    open-pull-requests-limit: 0

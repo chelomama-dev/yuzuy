@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, Play, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Lock, Pause, Pencil, Play, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '../../core/auth/AuthContext';
 import type { CheckResult, HourlyStatBucket, MonitorAssertion } from '../../core/api/types';
 import {
@@ -25,6 +25,7 @@ const phaseColors = [
 
 export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
   const { monitorId = '' } = useParams();
+  const navigate = useNavigate();
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();
   const [hours, setHours] = useState<number>(24);
@@ -56,6 +57,24 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
         queryClient.invalidateQueries({ queryKey: ['monitor-stats', teamId, monitorId] }),
         queryClient.invalidateQueries({ queryKey: ['monitors', teamId] }),
       ]);
+    },
+  });
+
+  const togglePauseMutation = useMutation({
+    mutationFn: (isPaused: boolean) => apiClient.updateMonitor(teamId, monitorId, { isPaused }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['monitor', teamId, monitorId] }),
+        queryClient.invalidateQueries({ queryKey: ['monitors', teamId] }),
+      ]);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => apiClient.deleteMonitor(teamId, monitorId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['monitors', teamId] });
+      navigate('/monitors');
     },
   });
 
@@ -122,15 +141,45 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={checkNowMutation.isPending}
-          onClick={() => checkNowMutation.mutate()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2.5 text-sm transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-        >
-          <Play className="h-4 w-4" />
-          {checkNowMutation.isPending ? 'Comprobando...' : 'Comprobar ahora'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={checkNowMutation.isPending}
+            onClick={() => checkNowMutation.mutate()}
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2 text-sm transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            <Play className="h-4 w-4" />
+            {checkNowMutation.isPending ? 'Comprobando...' : 'Comprobar ahora'}
+          </button>
+
+          <Link
+            to={`/monitors/${monitor.monitorId}/edit`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--yuzu)] px-3 py-2 text-sm"
+          >
+            <Pencil className="h-4 w-4" />
+            Editar
+          </Link>
+
+          <button
+            type="button"
+            disabled={togglePauseMutation.isPending}
+            onClick={() => togglePauseMutation.mutate(!monitor.isPaused)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--yuzu)] px-3 py-2 text-sm cursor-pointer disabled:opacity-50"
+          >
+            <Pause className="h-4 w-4" />
+            {monitor.isPaused ? 'Reanudar' : 'Pausar'}
+          </button>
+
+          <button
+            type="button"
+            disabled={deleteMutation.isPending}
+            onClick={() => deleteMutation.mutate()}
+            aria-label="Eliminar monitor"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--down)] hover:text-[var(--down-ink)] px-3 py-2 text-sm cursor-pointer disabled:opacity-50"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {checkNowMutation.isError && (
