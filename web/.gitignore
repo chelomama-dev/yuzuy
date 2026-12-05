@@ -1,7 +1,5 @@
-node_modules/
-dist/
-.astro/
-.wrangler/
-.env
-.env.*
-!.env.example
+node_modules
+dist
+.wrangler
+.env.local
+.env.*.local

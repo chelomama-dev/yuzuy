@@ -1,15 +1,14 @@
-// Cloudflare Workers with static assets: serves dist/ directly with no server code.
+// Cloudflare Workers with static assets: serves the SPA dist/ with client-side routing fallback.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "yuzuy-web",
-  "compatibility_date": "2026-11-01",
+  "name": "yuzuy-app",
+  "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "not_found_handling": "single-page-application"
   },
   "routes": [
-    { "pattern": "getyuzuy.com", "custom_domain": true },
-    { "pattern": "www.getyuzuy.com", "custom_domain": true }
+    { "pattern": "app.getyuzuy.com", "custom_domain": true }
   ],
   "workers_dev": false,
   "preview_urls": false

@@ -1,0 +1,114 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  color-scheme: dark light;
+
+  --bg: #11130e;
+  --surface: #171a13;
+  --surface-raised: #1e2219;
+  --border: #2a3023;
+  --border-strong: #3c4432;
+
+  --ink: #f4f6ee;
+  --ink-muted: #aeb5a2;
+  --ink-subtle: #878f7b;
+
+  --yuzu: #d9e021;
+  --yuzu-hover: #e4ea45;
+  --on-yuzu: #1a1d00;
+  --yuzu-tint: #2a2e0d;
+  --yuzu-ink: #e4ea45;
+
+  --up: #24b45e;
+  --up-bg: #122a1b;
+  --up-ink: #9be8b8;
+
+  --degraded: #e09a10;
+  --degraded-bg: #2c2108;
+  --degraded-ink: #ffd782;
+
+  --down: #e54842;
+  --down-bg: #311414;
+  --down-ink: #ffb4ae;
+
+  --font-sans: "Archivo Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #fbfcf8;
+    --surface: #f2f4ec;
+    --surface-raised: #ffffff;
+    --border: #d9dfd0;
+    --border-strong: #b9c2ad;
+
+    --ink: #171a13;
+    --ink-muted: #495040;
+    --ink-subtle: #646c59;
+
+    --yuzu: #d9e021;
+    --yuzu-hover: #cbd21b;
+    --on-yuzu: #1a1d00;
+    --yuzu-tint: #edf2a6;
+    --yuzu-ink: #474c00;
+
+    --up: #1f8f4e;
+    --up-bg: #d6f2de;
+    --up-ink: #0d4f27;
+
+    --degraded: #bf7f00;
+    --degraded-bg: #ffe5b0;
+    --degraded-ink: #583700;
+
+    --down: #cc2f2a;
+    --down-bg: #ffdad6;
+    --down-ink: #7d1012;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #fbfcf8;
+  --surface: #f2f4ec;
+  --surface-raised: #ffffff;
+  --border: #d9dfd0;
+  --border-strong: #b9c2ad;
+
+  --ink: #171a13;
+  --ink-muted: #495040;
+  --ink-subtle: #646c59;
+
+  --yuzu: #d9e021;
+  --yuzu-hover: #cbd21b;
+  --on-yuzu: #1a1d00;
+  --yuzu-tint: #edf2a6;
+  --yuzu-ink: #474c00;
+
+  --up: #1f8f4e;
+  --up-bg: #d6f2de;
+  --up-ink: #0d4f27;
+
+  --degraded: #bf7f00;
+  --degraded-bg: #ffe5b0;
+  --degraded-ink: #583700;
+
+  --down: #cc2f2a;
+  --down-bg: #ffdad6;
+  --down-ink: #7d1012;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+}

@@ -1,0 +1,130 @@
+import { Activity, AlertTriangle, LogOut, Moon, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../core/auth/AuthContext';
+import type { TeamMembership } from '../core/api/types';
+
+interface AppLayoutProps {
+  teams: TeamMembership[];
+  selectedTeamId: string;
+  onSelectTeam: (teamId: string) => void;
+  openIncidentsCount: number;
+}
+
+const navItems = [
+  { to: '/', label: 'Panel', icon: Activity, end: true },
+  { to: '/monitors', label: 'Monitores', icon: ShieldCheck, end: false },
+  { to: '/incidents', label: 'Incidentes', icon: AlertTriangle, end: false },
+  { to: '/teams', label: 'Equipos', icon: Users, end: false },
+  { to: '/settings', label: 'Ajustes', icon: Settings, end: false },
+];
+
+export function AppLayout({
+  teams,
+  selectedTeamId,
+  onSelectTeam,
+  openIncidentsCount,
+}: AppLayoutProps) {
+  const { userEmail, isDemoMode, signOut } = useAuth();
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  return (
+    <div className="min-h-screen flex bg-[var(--bg)] text-[var(--ink)]">
+      <aside className="w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] flex flex-col">
+        <div className="px-5 py-5 border-b border-[var(--border)] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="h-3 w-3 rounded-full bg-[var(--yuzu)] inline-block" />
+            <span className="font-bold tracking-tight text-lg">Yuzuy</span>
+          </div>
+          {isDemoMode && (
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--yuzu-tint)] text-[var(--yuzu-ink)]">
+              DEMO
+            </span>
+          )}
+        </div>
+
+        <div className="p-4 border-b border-[var(--border)]">
+          <label
+            htmlFor="team-select"
+            className="block text-xs uppercase tracking-wider text-[var(--ink-subtle)] mb-1.5"
+          >
+            Equipo activo
+          </label>
+          <select
+            id="team-select"
+            value={selectedTeamId}
+            onChange={(e) => onSelectTeam(e.target.value)}
+            className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
+          >
+            {teams.map((team) => (
+              <option key={team.teamId} value={team.teamId}>
+                {team.teamName}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1" aria-label="Navegación principal">
+          {navItems.map(({ to, label, icon: Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-[var(--yuzu-tint)] text-[var(--yuzu-ink)]'
+                    : 'text-[var(--ink-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--ink)]'
+                }`
+              }
+            >
+              <span className="flex items-center gap-2.5">
+                <Icon className="h-4 w-4" />
+                {label}
+              </span>
+              {to === '/incidents' && openIncidentsCount > 0 && (
+                <span className="text-xs font-mono px-1.5 py-0.5 rounded-full bg-[var(--down-bg)] text-[var(--down-ink)]">
+                  {openIncidentsCount}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t border-[var(--border)] space-y-3">
+          <div className="text-xs text-[var(--ink-subtle)] truncate" title={userEmail ?? ''}>
+            {userEmail}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              {theme === 'dark' ? 'Claro' : 'Oscuro'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
+              aria-label="Cerrar sesión"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <main className="flex-1 min-w-0 p-6 md:p-8 overflow-y-auto">
+        <div className="max-w-6xl mx-auto">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}
