@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './core/auth/AuthContext';
 import { AppLayout } from './app/AppLayout';
 import { LoginPage } from './features/auth/LoginPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
+import { MonitorsPage } from './features/monitors/MonitorsPage';
+import { MonitorDetailPage } from './features/monitors/MonitorDetailPage';
 import { SectionPlaceholder } from './features/placeholders/SectionPlaceholder';
 
 const queryClient = new QueryClient();
 
 function AuthenticatedApp() {
   const { isAuthenticated, isLoading, apiClient } = useAuth();
+  const qc = useQueryClient();
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
+  const [checkingMonitorId, setCheckingMonitorId] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
 
   const meQuery = useQuery({
     queryKey: ['me'],
@@ -30,6 +35,12 @@ function AuthenticatedApp() {
   const activeTeamId = selectedTeamId || teams[0]?.teamId || '';
   const activeTeam = teams.find((t) => t.teamId === activeTeamId);
 
+  const projectsQuery = useQuery({
+    queryKey: ['projects', activeTeamId],
+    queryFn: () => apiClient.getProjects(activeTeamId),
+    enabled: isAuthenticated && Boolean(activeTeamId),
+  });
+
   const monitorsQuery = useQuery({
     queryKey: ['monitors', activeTeamId],
     queryFn: () => apiClient.getMonitors(activeTeamId),
@@ -40,6 +51,29 @@ function AuthenticatedApp() {
     queryKey: ['incidents', activeTeamId],
     queryFn: () => apiClient.getIncidents(activeTeamId),
     enabled: isAuthenticated && Boolean(activeTeamId),
+  });
+
+  const checkNowMutation = useMutation({
+    mutationFn: (monitorId: string) => apiClient.runCheckNow(activeTeamId, monitorId),
+    onMutate: (monitorId) => {
+      setCheckError(null);
+      setCheckingMonitorId(monitorId);
+    },
+    onSuccess: async (_result, monitorId) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['monitors', activeTeamId] }),
+        qc.invalidateQueries({ queryKey: ['monitor', activeTeamId, monitorId] }),
+        qc.invalidateQueries({ queryKey: ['monitor-checks', activeTeamId, monitorId] }),
+      ]);
+    },
+    onError: (err) => {
+      setCheckError(
+        err instanceof Error ? err.message : 'Error al ejecutar la comprobación manual.',
+      );
+    },
+    onSettled: () => {
+      setCheckingMonitorId(null);
+    },
   });
 
   if (isLoading) {
@@ -55,7 +89,7 @@ function AuthenticatedApp() {
   }
 
   const openIncidentsCount = (incidentsQuery.data ?? []).filter(
-    (i) => i.status !== 'Resolved',
+    (i) => i.status === 'open',
   ).length;
 
   return (
@@ -65,7 +99,10 @@ function AuthenticatedApp() {
           <AppLayout
             teams={teams}
             selectedTeamId={activeTeamId}
-            onSelectTeam={setSelectedTeamId}
+            onSelectTeam={(teamId) => {
+              setSelectedTeamId(teamId);
+              setCheckError(null);
+            }}
             openIncidentsCount={openIncidentsCount}
           />
         }
@@ -74,22 +111,34 @@ function AuthenticatedApp() {
           index
           element={
             <DashboardPage
-              teamName={activeTeam?.teamName ?? 'Tu equipo'}
+              teamName={activeTeam?.name ?? 'Tu equipo'}
               monitors={monitorsQuery.data ?? []}
+              projects={projectsQuery.data ?? []}
               incidents={incidentsQuery.data ?? []}
               isLoading={meQuery.isLoading || monitorsQuery.isLoading}
+              checkingMonitorId={checkingMonitorId}
+              checkError={checkError}
+              onCheckNow={(id) => checkNowMutation.mutate(id)}
             />
           }
         />
         <Route
           path="monitors"
           element={
-            <SectionPlaceholder
-              title="Monitores"
-              description="Listado avanzado, detalle con desglose DNS/TCP/TLS/TTFB, creación/edición y parser de cURL."
-              phase="Fase 2–3"
+            <MonitorsPage
+              teamName={activeTeam?.name ?? 'Tu equipo'}
+              monitors={monitorsQuery.data ?? []}
+              projects={projectsQuery.data ?? []}
+              isLoading={meQuery.isLoading || monitorsQuery.isLoading}
+              checkingMonitorId={checkingMonitorId}
+              checkError={checkError}
+              onCheckNow={(id) => checkNowMutation.mutate(id)}
             />
           }
+        />
+        <Route
+          path="monitors/:monitorId"
+          element={<MonitorDetailPage teamId={activeTeamId} />}
         />
         <Route
           path="incidents"

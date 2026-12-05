@@ -62,7 +62,7 @@ export function AppLayout({
           >
             {teams.map((team) => (
               <option key={team.teamId} value={team.teamId}>
-                {team.teamName}
+                {team.name}
               </option>
             ))}
           </select>

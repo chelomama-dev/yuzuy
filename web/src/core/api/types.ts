@@ -1,58 +1,138 @@
-export type MonitorStatus = 'Unknown' | 'Up' | 'Degraded' | 'Down';
-export type TeamRole = 'Admin' | 'Member';
-
-export interface UserProfile {
-  id: string;
-  email: string;
-  displayName: string;
-  quietHoursStart?: string | null;
-  quietHoursEnd?: string | null;
-  timeZoneId?: string | null;
-}
+export type MonitorStatus = 'up' | 'degraded' | 'down' | 'paused';
+export type CheckStatus = 'up' | 'degraded' | 'down';
+export type TeamRole = 'admin' | 'member';
+export type AssertionType =
+  | 'statusCode'
+  | 'jsonPath'
+  | 'regex'
+  | 'header'
+  | 'maxLatencyMs'
+  | 'minSslDays';
+export type AssertionOperator =
+  | 'equals'
+  | 'notEquals'
+  | 'contains'
+  | 'matches'
+  | 'lessThanOrEqual'
+  | 'greaterThanOrEqual'
+  | 'exists';
 
 export interface TeamMembership {
   teamId: string;
-  teamName: string;
+  name: string;
   role: TeamRole;
+  memberCount: number;
 }
 
 export interface PendingInvitation {
-  id: string;
-  teamId: string;
-  teamName: string;
-  role: TeamRole;
-  expiresAtUtc: string;
+  invitationId: string;
+  team: {
+    teamId: string;
+    name: string;
+  };
+  invitedBy: string | null;
+  expiresAt: string;
 }
 
 export interface MeResponse {
-  user: UserProfile;
+  userId: string;
+  displayName: string | null;
+  email: string | null;
+  timeZone: string;
+  quietHoursStart: string | null;
+  quietHoursEnd: string | null;
   teams: TeamMembership[];
-  pendingInvitations: PendingInvitation[];
+  invitations: PendingInvitation[];
+}
+
+export interface ProjectSummary {
+  projectId: string;
+  name: string;
+  monitorCount: number;
+  createdAt: string;
 }
 
 export interface MonitorSummary {
-  id: string;
-  projectId: string;
-  projectName?: string;
+  monitorId: string;
+  projectId: string | null;
   name: string;
-  method: string;
   url: string;
+  httpMethod: string;
   intervalSeconds: number;
-  isPaused: boolean;
+  timeoutMs: number;
   status: MonitorStatus;
-  lastCheckedAtUtc?: string | null;
-  lastLatencyMs?: number | null;
-  sslDaysRemaining?: number | null;
+  isPaused: boolean;
+  lastCheckedAt: string | null;
+  lastTotalMs: number | null;
+  uptime24hPercent: number | null;
+  sslDaysRemaining: number | null;
+  createdAt: string;
+}
+
+export interface MonitorAssertion {
+  assertionId: string;
+  type: AssertionType;
+  target: string | null;
+  operator: AssertionOperator;
+  expectedValue: string | null;
+  severity: 'degraded' | 'down';
+}
+
+export interface MonitorDetail extends MonitorSummary {
+  headerNames: string[];
+  hasBody: boolean;
+  sslIssuer: string | null;
+  sslExpiresAt: string | null;
+  assertions: MonitorAssertion[];
+}
+
+export interface CheckResult {
+  checkResultId: number;
+  monitorId: string;
+  executedAt: string;
+  status: CheckStatus;
+  httpStatusCode: number | null;
+  dnsMs: number | null;
+  tcpMs: number | null;
+  tlsMs: number | null;
+  ttfbMs: number | null;
+  totalMs: number | null;
+  sslDaysRemaining: number | null;
+  errorSummary: string | null;
+}
+
+export interface HourlyStatBucket {
+  bucketStart: string;
+  totalChecks: number;
+  upChecks: number;
+  degradedChecks: number;
+  downChecks: number;
+  uptimePercent: number;
+  avgTotalMs: number;
+  p95TotalMs: number;
+  maxTotalMs: number;
+}
+
+export interface MonitorStatsResponse {
+  monitorId: string;
+  hours: number;
+  buckets: HourlyStatBucket[];
 }
 
 export interface IncidentSummary {
-  id: string;
+  incidentId: string;
   monitorId: string;
   monitorName: string;
-  status: 'Open' | 'Acknowledged' | 'Resolved';
-  startedAtUtc: string;
-  resolvedAtUtc?: string | null;
-  summary: string;
+  status: 'open' | 'resolved';
+  severity: 'down' | 'degraded';
+  errorSummary: string | null;
+  startedAt: string;
+  resolvedAt: string | null;
+  acknowledgedAt: string | null;
+  acknowledgedBy: {
+    userId: string;
+    displayName: string | null;
+  } | null;
 }
 
 export interface ProblemDetails {
