@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import type { IncidentSummary, MonitorSummary, ProjectSummary } from '../../core/api/types';
 import { MonitorsTable } from '../monitors/MonitorsTable';
 
@@ -29,9 +31,18 @@ export function DashboardPage({
 
   return (
     <div className="space-y-6">
-      <header>
-        <p className="text-xs uppercase tracking-wider text-[var(--ink-subtle)]">Panel del equipo</p>
-        <h1 className="text-2xl font-bold tracking-tight mt-1">{teamName}</h1>
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-[var(--ink-subtle)]">Panel del equipo</p>
+          <h1 className="text-2xl font-bold tracking-tight mt-1">{teamName}</h1>
+        </div>
+        <Link
+          to="/monitors/new"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2 text-sm transition-colors self-start sm:self-auto"
+        >
+          <Plus className="h-4 w-4" />
+          Nuevo monitor
+        </Link>
       </header>
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Resumen de estado">

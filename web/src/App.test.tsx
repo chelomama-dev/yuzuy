@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 
 describe('Yuzuy Web App (demo mode)', () => {
-  it('signs in, filters monitors, opens detail with latency/SSL, and runs check-now', async () => {
+  it('signs in, filters monitors, opens detail with latency/SSL, creates monitor via cURL, and acknowledges an incident diff', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -34,5 +34,28 @@ describe('Yuzuy Web App (demo mode)', () => {
     // Run manual check-now and verify check count increments
     await user.click(screen.getByRole('button', { name: /Comprobar ahora/i }));
     expect(await screen.findByText(/Historial de comprobaciones \(4\)/i)).toBeInTheDocument();
+
+    // Create a new monitor using cURL importer
+    await user.click(screen.getByRole('link', { name: 'Monitores' }));
+    await user.click(screen.getByRole('link', { name: /Nuevo monitor/i }));
+    await user.type(
+      screen.getByLabelText('Comando cURL'),
+      'curl -X POST https://api.example.dev/v2/ping -H "X-Test: 1"',
+    );
+    await user.click(screen.getByRole('button', { name: 'Importar cURL' }));
+    await user.click(screen.getByRole('button', { name: 'Crear monitor' }));
+    expect(
+      await screen.findByRole('heading', { name: 'POST api.example.dev/v2/ping' }),
+    ).toBeInTheDocument();
+
+    // Open Incidents, view side-by-side diff, and acknowledge
+    await user.click(screen.getByRole('link', { name: /Incidentes/i }));
+    await user.click(await screen.findByRole('link', { name: /Stripe Webhook Receiver/i }));
+    expect(await screen.findByText('Última respuesta OK')).toBeInTheDocument();
+    expect(screen.getByText('Respuesta fallida')).toBeInTheDocument();
+    expect(screen.getByText(/UPSTREAM_TIMEOUT/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Reconocer incidente/i }));
+    expect(await screen.findByText(/Reconocido por/i)).toBeInTheDocument();
   });
 });

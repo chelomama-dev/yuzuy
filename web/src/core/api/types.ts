@@ -78,6 +78,39 @@ export interface MonitorAssertion {
   severity: 'degraded' | 'down';
 }
 
+export interface AssertionInput {
+  type: AssertionType;
+  target: string | null;
+  operator: AssertionOperator;
+  expectedValue: string | null;
+  severity: 'degraded' | 'down';
+}
+
+export interface CreateMonitorRequest {
+  projectId: string | null;
+  name: string;
+  url: string;
+  httpMethod: string;
+  headers: Record<string, string> | null;
+  body: string | null;
+  intervalSeconds: number;
+  timeoutMs: number;
+  assertions: AssertionInput[];
+}
+
+export interface UpdateMonitorRequest {
+  projectId?: string | null;
+  name?: string;
+  url?: string;
+  httpMethod?: string;
+  headers?: Record<string, string>;
+  body?: string | null;
+  intervalSeconds?: number;
+  timeoutMs?: number;
+  isPaused?: boolean;
+  assertions?: AssertionInput[];
+}
+
 export interface MonitorDetail extends MonitorSummary {
   headerNames: string[];
   hasBody: boolean;
@@ -133,6 +166,20 @@ export interface IncidentSummary {
     userId: string;
     displayName: string | null;
   } | null;
+}
+
+export interface IncidentSnapshot {
+  capturedAt: string;
+  httpStatusCode: number | null;
+  headers: Record<string, string>;
+  body: string;
+  bodyTruncated: boolean;
+}
+
+export interface IncidentDetail extends IncidentSummary {
+  monitorUrl: string;
+  lastOkSnapshot: IncidentSnapshot | null;
+  failureSnapshot: IncidentSnapshot | null;
 }
 
 export interface ProblemDetails {

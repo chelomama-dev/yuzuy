@@ -1,7 +1,7 @@
 import type {
   CheckResult,
   HourlyStatBucket,
-  IncidentSummary,
+  IncidentDetail,
   MeResponse,
   MonitorDetail,
   ProjectSummary,
@@ -369,12 +369,13 @@ export function buildDemoStatsBuckets(monitorId: string, hours: number): HourlyS
   return buckets;
 }
 
-export const demoIncidentsByTeam: Record<string, IncidentSummary[]> = {
+export const demoIncidentsByTeam: Record<string, IncidentDetail[]> = {
   '11111111-1111-1111-1111-111111111111': [
     {
       incidentId: 'inc-1',
       monitorId: 'm-3',
       monitorName: 'Stripe Webhook Receiver',
+      monitorUrl: 'https://hooks.example.dev/stripe',
       status: 'open',
       severity: 'down',
       errorSummary: 'HTTP status fue 502, se esperaba 200.',
@@ -382,6 +383,60 @@ export const demoIncidentsByTeam: Record<string, IncidentSummary[]> = {
       resolvedAt: null,
       acknowledgedAt: null,
       acknowledgedBy: null,
+      lastOkSnapshot: {
+        capturedAt: new Date(now - 19 * min).toISOString(),
+        httpStatusCode: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'x-region': 'francecentral',
+        },
+        body: JSON.stringify({ status: 'ok', processed: true, version: '2.4.1' }, null, 2),
+        bodyTruncated: false,
+      },
+      failureSnapshot: {
+        capturedAt: new Date(now - 14 * min).toISOString(),
+        httpStatusCode: 502,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'retry-after': '30',
+        },
+        body: JSON.stringify(
+          { status: 'error', code: 'UPSTREAM_TIMEOUT', message: 'Worker pool exhausted' },
+          null,
+          2,
+        ),
+        bodyTruncated: false,
+      },
+    },
+    {
+      incidentId: 'inc-2',
+      monitorId: 'm-2',
+      monitorName: 'Catálogo GraphQL',
+      monitorUrl: 'https://api.example.dev/graphql',
+      status: 'resolved',
+      severity: 'degraded',
+      errorSummary: 'Latencia total 842 ms superó el umbral de 600 ms.',
+      startedAt: new Date(now - 3 * hour).toISOString(),
+      resolvedAt: new Date(now - 2 * hour).toISOString(),
+      acknowledgedAt: new Date(now - 2.5 * hour).toISOString(),
+      acknowledgedBy: {
+        userId: '00000000-0000-0000-0000-000000000001',
+        displayName: 'Equipo Demo',
+      },
+      lastOkSnapshot: {
+        capturedAt: new Date(now - 3.1 * hour).toISOString(),
+        httpStatusCode: 200,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ data: { catalog: { total: 420 } } }, null, 2),
+        bodyTruncated: false,
+      },
+      failureSnapshot: {
+        capturedAt: new Date(now - 3 * hour).toISOString(),
+        httpStatusCode: 200,
+        headers: { 'content-type': 'application/json', 'x-cache': 'MISS' },
+        body: JSON.stringify({ data: { catalog: { total: 420 } }, extensions: { slowQuery: true } }, null, 2),
+        bodyTruncated: false,
+      },
     },
   ],
   '22222222-2222-2222-2222-222222222222': [],

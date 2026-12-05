@@ -7,6 +7,9 @@ import { LoginPage } from './features/auth/LoginPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { MonitorsPage } from './features/monitors/MonitorsPage';
 import { MonitorDetailPage } from './features/monitors/MonitorDetailPage';
+import { MonitorFormPage } from './features/monitors/MonitorFormPage';
+import { IncidentsPage } from './features/incidents/IncidentsPage';
+import { IncidentDetailPage } from './features/incidents/IncidentDetailPage';
 import { SectionPlaceholder } from './features/placeholders/SectionPlaceholder';
 
 const queryClient = new QueryClient();
@@ -137,18 +140,34 @@ function AuthenticatedApp() {
           }
         />
         <Route
+          path="monitors/new"
+          element={
+            <MonitorFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />
+          }
+        />
+        <Route
           path="monitors/:monitorId"
           element={<MonitorDetailPage teamId={activeTeamId} />}
         />
         <Route
+          path="monitors/:monitorId/edit"
+          element={
+            <MonitorFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />
+          }
+        />
+        <Route
           path="incidents"
           element={
-            <SectionPlaceholder
-              title="Incidentes"
-              description="Historial de incidentes con diff lado a lado entre la última respuesta OK y el fallo, más reconocimiento."
-              phase="Fase 3"
+            <IncidentsPage
+              teamName={activeTeam?.name ?? 'Tu equipo'}
+              incidents={incidentsQuery.data ?? []}
+              isLoading={meQuery.isLoading || incidentsQuery.isLoading}
             />
           }
+        />
+        <Route
+          path="incidents/:incidentId"
+          element={<IncidentDetailPage teamId={activeTeamId} />}
         />
         <Route
           path="teams"
