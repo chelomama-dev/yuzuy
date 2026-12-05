@@ -1,4 +1,15 @@
-import { Activity, AlertTriangle, LogOut, Moon, Settings, ShieldCheck, Sun, Users } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  LogOut,
+  Menu,
+  Moon,
+  Settings,
+  ShieldCheck,
+  Sun,
+  Users,
+  X,
+} from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../core/auth/AuthContext';
@@ -27,15 +38,40 @@ export function AppLayout({
 }: AppLayoutProps) {
   const { userEmail, isDemoMode, signOut } = useAuth();
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg)] text-[var(--ink)]">
-      <aside className="w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] flex flex-col">
-        <div className="px-5 py-5 border-b border-[var(--border)] flex items-center justify-between">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg)] text-[var(--ink)]">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--yuzu)] inline-block" />
+          <span className="font-bold tracking-tight">Yuzuy</span>
+          {isDemoMode && (
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--yuzu-tint)] text-[var(--yuzu-ink)]">
+              DEMO
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-label="Abrir menú"
+          className="p-2 rounded-lg border border-[var(--border)] text-[var(--ink)] cursor-pointer"
+        >
+          {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </button>
+      </div>
+
+      <aside
+        className={`${
+          mobileMenuOpen ? 'flex' : 'hidden'
+        } md:flex w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-[var(--border)] bg-[var(--surface)] flex-col`}
+      >
+        <div className="hidden md:flex px-5 py-5 border-b border-[var(--border)] items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="h-3 w-3 rounded-full bg-[var(--yuzu)] inline-block" />
             <span className="font-bold tracking-tight text-lg">Yuzuy</span>
@@ -74,6 +110,7 @@ export function AppLayout({
               key={to}
               to={to}
               end={end}
+              onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
                 `flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
@@ -120,7 +157,7 @@ export function AppLayout({
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 p-6 md:p-8 overflow-y-auto">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 overflow-y-auto">
         <div className="max-w-6xl mx-auto">
           <Outlet />
         </div>

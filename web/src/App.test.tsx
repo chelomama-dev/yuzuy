@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from './App';
 
 describe('Yuzuy Web App (demo mode)', () => {
-  it('signs in, filters monitors, opens detail with latency/SSL, creates monitor via cURL, and acknowledges an incident diff', async () => {
+  it('completes full workflow across Dashboard, Monitors, Incidents, Teams, and Settings', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -57,5 +57,22 @@ describe('Yuzuy Web App (demo mode)', () => {
 
     await user.click(screen.getByRole('button', { name: /Reconocer incidente/i }));
     expect(await screen.findByText(/Reconocido por/i)).toBeInTheDocument();
+
+    // Teams: invite member, create project, accept pending invitation
+    await user.click(screen.getByRole('link', { name: 'Equipos' }));
+    expect(await screen.findByText(/Invitaciones pendientes para ti/i)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nombre del nuevo proyecto'), 'Staging');
+    await user.click(screen.getByRole('button', { name: 'Añadir proyecto' }));
+    expect(await screen.findByText('Staging')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Email para invitar'), 'nuevo@getyuzuy.com');
+    await user.click(screen.getByRole('button', { name: 'Enviar invitación' }));
+    expect(await screen.findByText('nuevo@getyuzuy.com')).toBeInTheDocument();
+
+    // Settings: update timezone and save
+    await user.click(screen.getByRole('link', { name: 'Ajustes' }));
+    await user.selectOptions(screen.getByLabelText('Zona horaria'), 'UTC');
+    await user.click(screen.getByRole('button', { name: 'Guardar preferencias' }));
+    expect(await screen.findByText('Preferencias guardadas.')).toBeInTheDocument();
   });
 });

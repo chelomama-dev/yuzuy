@@ -17,6 +17,8 @@
 - [x] Incidents with diff snapshots, acknowledgement, nightly rollup/retention (`MonitorHourlyStats`), and FCM alert dispatcher
 - [x] Azure infrastructure (`infra/main.bicep`, `infra/scripts/bootstrap-entra-apps.sh`)
 - [x] Flutter MVP screens: Teams & Invitations, Team Dashboard, Create/Edit Monitor (with cURL importer), Monitor Detail (timings + SSL + local check), Incident Detail (diff + acknowledge), Settings
+- [x] Web App SPA (`web/`, `app.getyuzuy.com`, ADR 0007): Entra External ID auth + demo mode, Team Dashboard, Monitors CRUD + cURL importer, Monitor Detail (timings + hourly stats + SSL), Incidents side-by-side diff + acknowledge, Teams/Projects/Invitations, and Account Settings
+- [x] Static landing & Google Play legal pages (`landing/`, `getyuzuy.com`) and Azure observability panel + Resource-Group-scoped budget (`infra/observability.bicep`)
 
 ## Phase 2 — Developer Differentiators
 - [ ] Chained multi-step checks (authenticate + extract token via JSONPath/header + call protected endpoint)

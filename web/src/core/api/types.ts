@@ -45,6 +45,35 @@ export interface MeResponse {
   invitations: PendingInvitation[];
 }
 
+export interface UpdateMeRequest {
+  timeZone: string;
+  quietHoursStart: string | null;
+  quietHoursEnd: string | null;
+}
+
+export interface TeamMember {
+  userId: string;
+  displayName: string | null;
+  email: string | null;
+  role: TeamRole;
+  joinedAt: string;
+}
+
+export interface TeamDetail {
+  teamId: string;
+  name: string;
+  createdAt: string;
+  members: TeamMember[];
+}
+
+export interface TeamInvitation {
+  invitationId: string;
+  email: string;
+  invitedBy: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface ProjectSummary {
   projectId: string;
   name: string;

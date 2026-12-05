@@ -95,7 +95,9 @@ It goes beyond basic `GET /health` pings:
 │   ├── Yuzuy.UnitTests/            # Domain, assertions, SSRF filter, cURL parser
 │   └── Yuzuy.Api.Tests/            # Integration tests with Testcontainers SQL Server
 ├── infra/                          # Bicep templates and Entra bootstrap script
-├── .github/workflows/              # CI/CD (backend + frontend)
+├── .github/workflows/              # CI/CD (backend, mobile, landing, web)
+├── landing/                        # Astro static landing & legal pages (getyuzuy.com)
+├── web/                            # React + TS + Vite SPA (app.getyuzuy.com)
 └── mobile/                         # Flutter app (dev.chelomama.yuzuy)
     ├── config/azure.example.json
     ├── lib/
@@ -157,6 +159,8 @@ It goes beyond basic `GET /health` pings:
 | Backend & Worker | `src/`, `tests/`, `Yuzuy.slnx`, `Directory.Build.props` |
 | Infra & CI/CD | `infra/`, `.github/` |
 | Flutter app | `mobile/` |
+| Web SPA | `web/` |
+| Landing & legal site | `landing/` |
 | Contract & Docs | `docs/`, `AGENTS.md`, `README.md`, `PRODUCT.md`, `DESIGN.md` |
 
 - Stay in your lane; cross-lane changes go through `docs/api.md` first.
