@@ -26,3 +26,8 @@ param apiMinReplicas = 0
 param workerMinReplicas = 1
 param deployWorker = true
 param enableKeyVaultPurgeProtection = true
+
+// Observability panel & Resource-Group-scoped cost guardrails
+param logAnalyticsDailyQuotaGb = '0.2'
+param alertEmail = ''
+param monthlyBudgetAmount = 20
