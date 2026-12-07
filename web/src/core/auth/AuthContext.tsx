@@ -1,5 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { PublicClientApplication, type AccountInfo } from '@azure/msal-browser';
+import {
+  InteractionRequiredAuthError,
+  PublicClientApplication,
+  type AccountInfo,
+} from '@azure/msal-browser';
 import { appConfig } from '../config';
 import { createDemoApiClient, createHttpApiClient, type ApiClient } from '../api/client';
 
@@ -33,7 +37,9 @@ function buildMsalInstance(): PublicClientApplication | null {
       postLogoutRedirectUri: window.location.origin,
     },
     cache: {
-      cacheLocation: 'sessionStorage',
+      // localStorage shares the session across tabs and reloads. MSAL v4 encrypts it with a
+      // browser-session cookie, so tokens are still dropped when the browser is fully closed.
+      cacheLocation: 'localStorage',
     },
   });
 }
@@ -82,11 +88,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const scopes = [appConfig.entra.apiScope];
+    let redirecting = false;
     return createHttpApiClient(async () => {
+      // The page is navigating to Entra: hold pending requests instead of failing them.
+      if (redirecting) return new Promise<never>(() => {});
       const active = msal.getActiveAccount() ?? msal.getAllAccounts()[0];
       if (!active) return null;
-      const result = await msal.acquireTokenSilent({ account: active, scopes });
-      return result.accessToken;
+      try {
+        const result = await msal.acquireTokenSilent({ account: active, scopes });
+        return result.accessToken;
+      } catch (err) {
+        // SPA refresh tokens expire after 24 h (fixed by Entra). A top-level redirect reuses the
+        // Entra session cookie, so the user usually comes back signed in without a new OTP.
+        if (err instanceof InteractionRequiredAuthError) {
+          redirecting = true;
+          await msal.acquireTokenRedirect({ account: active, scopes, loginHint: active.username });
+          return new Promise<never>(() => {});
+        }
+        throw err;
+      }
     });
   }, [msal]);
 

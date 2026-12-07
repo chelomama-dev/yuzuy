@@ -1,4 +1,3 @@
-import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../core/auth/AuthContext';
 
 export function LoginPage() {
@@ -8,9 +7,7 @@ export function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink)] p-6">
       <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 space-y-6">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[var(--yuzu)] text-[var(--on-yuzu)] flex items-center justify-center">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <img src="/icon-512.png" alt="" width={40} height={40} className="h-10 w-10 rounded-xl" />
           <div>
             <h1 className="text-xl font-bold tracking-tight">Yuzuy Web</h1>
             <p className="text-xs text-[var(--ink-muted)]">

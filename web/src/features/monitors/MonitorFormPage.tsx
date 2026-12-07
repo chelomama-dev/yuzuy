@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Terminal, Trash2 } from 'lucide-react';
 import { useAuth } from '../../core/auth/AuthContext';
 import { parseCurlCommand } from '../../core/curlParser';
+import { formatInterval } from '../../core/formatters';
 import type {
   AssertionInput,
   AssertionOperator,
@@ -19,6 +20,19 @@ interface MonitorFormPageProps {
 interface HeaderDraft {
   key: string;
   value: string;
+}
+
+/** Same options as the mobile form. Five minutes is the free-plan minimum (docs/adr/0006-basic-sql-and-free-plan-limits.md). */
+const INTERVAL_OPTIONS = [300, 900, 1800, 3600, 21600, 86400];
+const TIMEOUT_OPTIONS = [1000, 3000, 5000, 10000, 15000, 20000, 30000];
+
+/** Keeps a stored value that is not in the preset list selectable when editing. */
+function withCurrent(options: number[], current: number): number[] {
+  return [...new Set([...options, current])].sort((a, b) => a - b);
+}
+
+function formatTimeout(ms: number): string {
+  return ms % 1000 === 0 ? `${ms / 1000} s` : `${ms} ms`;
 }
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
@@ -294,29 +308,34 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--ink-muted)]">Intervalo (segundos, 300–86400)</span>
-              <input
-                type="number"
-                min={300}
-                max={86400}
-                required
+              <span className="text-xs text-[var(--ink-muted)]">Intervalo</span>
+              <select
                 value={intervalSeconds}
                 onChange={(e) => setIntervalSeconds(Number(e.target.value))}
-                className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
-              />
+                className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
+              >
+                {withCurrent(INTERVAL_OPTIONS, intervalSeconds).map((value) => (
+                  <option key={value} value={value}>
+                    {formatInterval(value)}
+                  </option>
+                ))}
+              </select>
+              <span className="block text-xs text-[var(--ink-subtle)]">Mínimo 5 min en el plan gratuito</span>
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--ink-muted)]">Timeout (ms, 1000–30000)</span>
-              <input
-                type="number"
-                min={1000}
-                max={30000}
-                required
+              <span className="text-xs text-[var(--ink-muted)]">Tiempo de espera</span>
+              <select
                 value={timeoutMs}
                 onChange={(e) => setTimeoutMs(Number(e.target.value))}
-                className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
-              />
+                className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
+              >
+                {withCurrent(TIMEOUT_OPTIONS, timeoutMs).map((value) => (
+                  <option key={value} value={value}>
+                    {formatTimeout(value)}
+                  </option>
+                ))}
+              </select>
             </label>
           </div>
         </section>

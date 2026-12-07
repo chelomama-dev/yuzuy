@@ -203,6 +203,19 @@ a:hover {
   color: var(--ink);
 }
 
+.nav a.nav-cta {
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--yuzu);
+  color: var(--on-yuzu);
+  font-weight: 600;
+}
+
+.nav a.nav-cta:hover {
+  background: var(--yuzu-hover);
+  color: var(--on-yuzu);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
