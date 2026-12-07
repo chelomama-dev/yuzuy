@@ -101,17 +101,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         : const Icon(Icons.login),
                     label: Text(_busy ? 'Iniciando sesión…' : 'Iniciar sesión'),
                   ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    key: const Key('reviewer-sign-in-button'),
-                    onPressed: _busy
-                        ? null
-                        : () => showDialog<void>(
-                            context: context,
-                            builder: (_) => const ReviewerSignInDialog(),
-                          ),
-                    child: const Text('Acceso para revisores'),
-                  ),
                   const SizedBox(height: 16),
                   Text(
                     'Versión ${AppConfig.appVersion}',
@@ -144,111 +133,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Email-only sign-in for store reviewers and testers, who cannot receive the
-/// email code (ADR 0005).
-class ReviewerSignInDialog extends ConsumerStatefulWidget {
-  const ReviewerSignInDialog({super.key});
-
-  @override
-  ConsumerState<ReviewerSignInDialog> createState() =>
-      _ReviewerSignInDialogState();
-}
-
-class _ReviewerSignInDialogState extends ConsumerState<ReviewerSignInDialog> {
-  final _email = TextEditingController();
-  var _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _email.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_email.text.trim().isEmpty) {
-      setState(() => _error = 'Escribe el correo de revisor.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref.read(authStateProvider.notifier).signInAsReviewer(_email.text);
-      if (mounted) Navigator.of(context).pop();
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on Object {
-      if (mounted) {
-        setState(
-          () => _error = 'No se pudo iniciar sesión. Inténtalo de nuevo.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return AlertDialog(
-      title: const Text('Acceso para revisores'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Solo para la revisión de la tienda y las pruebas cerradas. '
-              'Escribe el correo de revisor que te hemos facilitado.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('reviewer-email-field'),
-              controller: _email,
-              enabled: !_busy,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _busy ? null : _submit(),
-              decoration: const InputDecoration(labelText: 'Contraseña'),
-            ),
-            if (_error case final message?) ...[
-              const SizedBox(height: 12),
-              Text(
-                message,
-                key: const Key('reviewer-error'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.error,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          key: const Key('reviewer-submit-button'),
-          onPressed: _busy ? null : _submit,
-          child: Text(_busy ? 'Entrando…' : 'Entrar'),
-        ),
-      ],
     );
   }
 }
