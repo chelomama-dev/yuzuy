@@ -278,129 +278,133 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
           )}
         </section>
 
-        <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
-            <FolderPlus className="h-4 w-4 text-[var(--yuzu-ink)]" />
-            Proyectos de {activeMembership?.name ?? 'tu equipo'} ({projects.length})
-          </h2>
+        {activeTeamId && (
+          <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <FolderPlus className="h-4 w-4 text-[var(--yuzu-ink)]" />
+              Proyectos de {activeMembership?.name ?? 'tu equipo'} ({projects.length})
+            </h2>
 
-          <form onSubmit={handleCreateProject} className="flex gap-2">
-            <input
-              type="text"
-              required
-              maxLength={80}
-              value={newProjectName}
-              onChange={(e) => setNewProjectName(e.target.value)}
-              placeholder="Ej. Staging"
-              aria-label="Nombre del nuevo proyecto"
-              className="flex-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
-            />
-            <button
-              type="submit"
-              disabled={createProjectMutation.isPending}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--yuzu)] px-3 py-2 text-xs font-medium cursor-pointer disabled:opacity-50"
-            >
-              Añadir proyecto
-            </button>
-          </form>
+            <form onSubmit={handleCreateProject} className="flex gap-2">
+              <input
+                type="text"
+                required
+                maxLength={80}
+                value={newProjectName}
+                onChange={(e) => setNewProjectName(e.target.value)}
+                placeholder="Ej. Staging"
+                aria-label="Nombre del nuevo proyecto"
+                className="flex-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
+              />
+              <button
+                type="submit"
+                disabled={createProjectMutation.isPending}
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--yuzu)] px-3 py-2 text-xs font-medium cursor-pointer disabled:opacity-50"
+              >
+                Añadir proyecto
+              </button>
+            </form>
 
-          {projects.length === 0 ? (
-            <p className="text-xs text-[var(--ink-muted)]">Sin proyectos todavía.</p>
-          ) : (
-            <ul className="divide-y divide-[var(--border)] text-sm">
-              {projects.map((p) => (
-                <li key={p.projectId} className="py-2 flex items-center justify-between gap-2">
-                  <div>
-                    <span className="font-medium">{p.name}</span>
-                    <span className="text-xs text-[var(--ink-subtle)] ml-2">
-                      ({p.monitorCount} monitores)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Eliminar proyecto ${p.name}`}
-                    onClick={() => deleteProjectMutation.mutate(p.projectId)}
-                    className="p-1 text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+            {projects.length === 0 ? (
+              <p className="text-xs text-[var(--ink-muted)]">Sin proyectos todavía.</p>
+            ) : (
+              <ul className="divide-y divide-[var(--border)] text-sm">
+                {projects.map((p) => (
+                  <li key={p.projectId} className="py-2 flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-medium">{p.name}</span>
+                      <span className="text-xs text-[var(--ink-subtle)] ml-2">
+                        ({p.monitorCount} monitores)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Eliminar proyecto ${p.name}`}
+                      onClick={() => deleteProjectMutation.mutate(p.projectId)}
+                      className="p-1 text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
-          <h2 className="font-semibold text-sm flex items-center gap-2">
-            <Shield className="h-4 w-4 text-[var(--yuzu-ink)]" />
-            Miembros de {team?.name ?? activeMembership?.name ?? 'equipo'} ({team?.members.length ?? 0})
-          </h2>
-        </div>
-
-        {teamDetailQuery.isLoading ? (
-          <div className="p-5 text-sm text-[var(--ink-muted)]">Cargando miembros...</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--ink-subtle)]">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Miembro</th>
-                  <th className="px-5 py-3 font-medium">Email</th>
-                  <th className="px-5 py-3 font-medium">Rol</th>
-                  <th className="px-5 py-3 font-medium text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {(team?.members ?? []).map((member) => {
-                  const isSelf = member.userId === me?.userId;
-                  return (
-                    <tr key={member.userId}>
-                      <td className="px-5 py-3 font-medium">
-                        {member.displayName ?? 'Usuario'} {isSelf && '(tú)'}
-                      </td>
-                      <td className="px-5 py-3 font-mono text-xs text-[var(--ink-muted)]">
-                        {member.email ?? '—'}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)]">
-                          {member.role}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-right space-x-2">
-                        {isAdmin && !isSelf && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              roleMutation.mutate({
-                                userId: member.userId,
-                                role: member.role === 'admin' ? 'member' : 'admin',
-                              })
-                            }
-                            className="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] underline cursor-pointer"
-                          >
-                            {member.role === 'admin' ? 'Hacer member' : 'Hacer admin'}
-                          </button>
-                        )}
-                        {(isAdmin || isSelf) && (
-                          <button
-                            type="button"
-                            onClick={() => removeMemberMutation.mutate(member.userId)}
-                            className="text-xs text-[var(--down-ink)] hover:underline cursor-pointer"
-                          >
-                            {isSelf ? 'Salir' : 'Expulsar'}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      {activeTeamId && (
+        <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+            <h2 className="font-semibold text-sm flex items-center gap-2">
+              <Shield className="h-4 w-4 text-[var(--yuzu-ink)]" />
+              Miembros de {team?.name ?? activeMembership?.name ?? 'equipo'} ({team?.members.length ?? 0})
+            </h2>
           </div>
-        )}
-      </section>
+
+          {teamDetailQuery.isLoading ? (
+            <div className="p-5 text-sm text-[var(--ink-muted)]">Cargando miembros...</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--ink-subtle)]">
+                  <tr>
+                    <th className="px-5 py-3 font-medium">Miembro</th>
+                    <th className="px-5 py-3 font-medium">Email</th>
+                    <th className="px-5 py-3 font-medium">Rol</th>
+                    <th className="px-5 py-3 font-medium text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {(team?.members ?? []).map((member) => {
+                    const isSelf = member.userId === me?.userId;
+                    return (
+                      <tr key={member.userId}>
+                        <td className="px-5 py-3 font-medium">
+                          {member.displayName ?? 'Usuario'} {isSelf && '(tú)'}
+                        </td>
+                        <td className="px-5 py-3 font-mono text-xs text-[var(--ink-muted)]">
+                          {member.email ?? '—'}
+                        </td>
+                        <td className="px-5 py-3">
+                          <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--surface-raised)] border border-[var(--border)]">
+                            {member.role}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 text-right space-x-2">
+                          {isAdmin && !isSelf && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                roleMutation.mutate({
+                                  userId: member.userId,
+                                  role: member.role === 'admin' ? 'member' : 'admin',
+                                })
+                              }
+                              className="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] underline cursor-pointer"
+                            >
+                              {member.role === 'admin' ? 'Hacer member' : 'Hacer admin'}
+                            </button>
+                          )}
+                          {(isAdmin || isSelf) && (
+                            <button
+                              type="button"
+                              onClick={() => removeMemberMutation.mutate(member.userId)}
+                              className="text-xs text-[var(--down-ink)] hover:underline cursor-pointer"
+                            >
+                              {isSelf ? 'Salir' : 'Expulsar'}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       {isAdmin && (
         <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">

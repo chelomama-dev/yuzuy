@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './core/auth/AuthContext';
@@ -11,6 +11,7 @@ import { MonitorFormPage } from './features/monitors/MonitorFormPage';
 import { IncidentsPage } from './features/incidents/IncidentsPage';
 import { IncidentDetailPage } from './features/incidents/IncidentDetailPage';
 import { TeamsPage } from './features/teams/TeamsPage';
+import { NoTeamPage } from './features/teams/NoTeamPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 
 const queryClient = new QueryClient();
@@ -92,6 +93,15 @@ function AuthenticatedApp() {
     return <LoginPage />;
   }
 
+  // Like the mobile app: everything team-scoped waits until the user creates or joins a team.
+  const hasNoTeam = meQuery.isSuccess && teams.length === 0;
+  const teamScoped = (element: ReactElement) =>
+    hasNoTeam ? (
+      <NoTeamPage invitations={meQuery.data.invitations} onTeamCreated={setSelectedTeamId} />
+    ) : (
+      element
+    );
+
   const openIncidentsCount = (incidentsQuery.data ?? []).filter(
     (i) => i.status === 'open',
   ).length;
@@ -113,7 +123,7 @@ function AuthenticatedApp() {
       >
         <Route
           index
-          element={
+          element={teamScoped(
             <DashboardPage
               teamName={activeTeam?.name ?? 'Tu equipo'}
               monitors={monitorsQuery.data ?? []}
@@ -123,12 +133,12 @@ function AuthenticatedApp() {
               checkingMonitorId={checkingMonitorId}
               checkError={checkError}
               onCheckNow={(id) => checkNowMutation.mutate(id)}
-            />
-          }
+            />,
+          )}
         />
         <Route
           path="monitors"
-          element={
+          element={teamScoped(
             <MonitorsPage
               teamName={activeTeam?.name ?? 'Tu equipo'}
               monitors={monitorsQuery.data ?? []}
@@ -137,38 +147,38 @@ function AuthenticatedApp() {
               checkingMonitorId={checkingMonitorId}
               checkError={checkError}
               onCheckNow={(id) => checkNowMutation.mutate(id)}
-            />
-          }
+            />,
+          )}
         />
         <Route
           path="monitors/new"
-          element={
-            <MonitorFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />
-          }
+          element={teamScoped(
+            <MonitorFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />,
+          )}
         />
         <Route
           path="monitors/:monitorId"
-          element={<MonitorDetailPage teamId={activeTeamId} />}
+          element={teamScoped(<MonitorDetailPage teamId={activeTeamId} />)}
         />
         <Route
           path="monitors/:monitorId/edit"
-          element={
-            <MonitorFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />
-          }
+          element={teamScoped(
+            <MonitorFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />,
+          )}
         />
         <Route
           path="incidents"
-          element={
+          element={teamScoped(
             <IncidentsPage
               teamName={activeTeam?.name ?? 'Tu equipo'}
               incidents={incidentsQuery.data ?? []}
               isLoading={meQuery.isLoading || incidentsQuery.isLoading}
-            />
-          }
+            />,
+          )}
         />
         <Route
           path="incidents/:incidentId"
-          element={<IncidentDetailPage teamId={activeTeamId} />}
+          element={teamScoped(<IncidentDetailPage teamId={activeTeamId} />)}
         />
         <Route
           path="teams"
