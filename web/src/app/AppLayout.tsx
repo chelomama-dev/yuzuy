@@ -85,23 +85,27 @@ export function AppLayout({
 
         <div className="p-4 border-b border-[var(--border)]">
           <label
-            htmlFor="team-select"
+            htmlFor={teams.length === 0 ? undefined : 'team-select'}
             className="block text-xs uppercase tracking-wider text-[var(--ink-subtle)] mb-1.5"
           >
             Equipo activo
           </label>
-          <select
-            id="team-select"
-            value={selectedTeamId}
-            onChange={(e) => onSelectTeam(e.target.value)}
-            className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
-          >
-            {teams.map((team) => (
-              <option key={team.teamId} value={team.teamId}>
-                {team.name}
-              </option>
-            ))}
-          </select>
+          {teams.length === 0 ? (
+            <p className="text-sm text-[var(--ink-muted)]">Aún no tienes equipo</p>
+          ) : (
+            <select
+              id="team-select"
+              value={selectedTeamId}
+              onChange={(e) => onSelectTeam(e.target.value)}
+              className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
+            >
+              {teams.map((team) => (
+                <option key={team.teamId} value={team.teamId}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <nav className="flex-1 p-3 space-y-1" aria-label="Navegación principal">
