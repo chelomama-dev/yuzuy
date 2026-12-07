@@ -88,21 +88,7 @@ The app's `API_BASE_URL` is `https://api.getyuzuy.com`, so it never changes when
 
 3. Set `apiCustomDomainName = 'api.getyuzuy.com'` and `apiCustomDomainCertificateName = '<certificate name>'` in the parameter file, so later deployments keep the binding instead of removing it.
 
-## 5. Store reviewer access (ADR 0005)
-
-Upload the two secrets, then redeploy with `reviewerAccessEnabled = true`. The secrets must exist first: a Container App revision fails when a Key Vault reference points to a missing secret.
-
-```bash
-KV=<KEY_VAULT_NAME>
-read -rp 'Reviewer email: ' REVIEWER_EMAIL
-az keyvault secret set --vault-name "$KV" --name reviewer-email --value "$REVIEWER_EMAIL" --query id -o tsv
-az keyvault secret set --vault-name "$KV" --name reviewer-signing-key --value "$(openssl rand -base64 32)" --query id -o tsv
-unset REVIEWER_EMAIL
-```
-
-To turn it off after the review: redeploy with `reviewerAccessEnabled = false` and set a new `reviewer-signing-key`, which invalidates every token already issued.
-
-## 6. Optional: Enable FCM push notifications via Key Vault
+## 5. Optional: Enable FCM push notifications via Key Vault
 
 Upload the Firebase service account JSON as a Key Vault secret and re-deploy with `fcmServiceAccountSecretName = 'firebase-service-account'`:
 

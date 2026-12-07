@@ -62,11 +62,8 @@ param deployWorker bool = true
 @description('Enable Key Vault purge protection (recommended true in production).')
 param enableKeyVaultPurgeProtection bool = true
 
-@description('Object ID of a user allowed to write Key Vault secrets (Key Vault Secrets Officer), e.g. the owner who uploads the reviewer and Firebase secrets. Empty grants nobody.')
+@description('Object ID of a user allowed to write Key Vault secrets (Key Vault Secrets Officer), e.g. the owner who uploads the Firebase secret. Empty grants nobody.')
 param keyVaultOwnerObjectId string = ''
-
-@description('Store reviewer access (ADR 0005). True requires the Key Vault secrets reviewer-email and reviewer-signing-key to exist before deploying.')
-param reviewerAccessEnabled bool = false
 
 @description('Custom domain for yuzuy-api (e.g. api.getyuzuy.com). Leave empty until the DNS records exist and the managed certificate is bound (see infra/README.md).')
 param apiCustomDomainName string = ''
@@ -376,20 +373,6 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             ]
           : []
       }
-      secrets: reviewerAccessEnabled
-        ? [
-            {
-              name: 'reviewer-email'
-              keyVaultUrl: '${keyVault.properties.vaultUri}secrets/reviewer-email'
-              identity: apiIdentity.id
-            }
-            {
-              name: 'reviewer-signing-key'
-              keyVaultUrl: '${keyVault.properties.vaultUri}secrets/reviewer-signing-key'
-              identity: apiIdentity.id
-            }
-          ]
-        : []
     }
     template: {
       containers: [
@@ -400,7 +383,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: concat([
+          env: [
             {
               name: 'ASPNETCORE_ENVIRONMENT'
               value: environmentName == 'prod' ? 'Production' : 'Staging'
@@ -433,22 +416,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
               name: 'Cors__AllowedOrigins'
               value: corsAllowedOrigins
             }
-          ], reviewerAccessEnabled
-            ? [
-                {
-                  name: 'ReviewerAccess__Enabled'
-                  value: 'true'
-                }
-                {
-                  name: 'ReviewerAccess__Email'
-                  secretRef: 'reviewer-email'
-                }
-                {
-                  name: 'ReviewerAccess__SigningKey'
-                  secretRef: 'reviewer-signing-key'
-                }
-              ]
-            : [])
+          ]
           probes: [
             {
               type: 'Liveness'
