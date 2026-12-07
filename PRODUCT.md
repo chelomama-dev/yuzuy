@@ -11,7 +11,7 @@
 
 ## Core user journeys (MVP)
 
-1. **Sign in & team setup:** sign in with email + OTP (Microsoft Entra External ID), create a team or accept pending email-verified team invitations from `GET /api/me`.
+1. **Sign in & team setup:** sign in with email + password (Microsoft Entra External ID), create a team or accept pending email-verified team invitations from `GET /api/me`.
 2. **Team dashboard:** glance at global team health, filter/group monitors by project, see 24h uptime and current latency, and pull to refresh.
 3. **Create / edit a monitor:** configure HTTP method, URL, encrypted headers/body, interval, timeout, and combinable assertions (`StatusCode`, `JsonPath`, `Regex`, `Header`, `MaxLatencyMs`, `MinSslDays`)—or paste a `cURL` command to prefill.
 4. **Inspect a monitor:** review recent check history, DNS/TCP/TLS/TTFB latency chart, SSL certificate expiry card, and run an on-demand check (from Azure or locally from the device).
