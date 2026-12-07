@@ -1,6 +1,6 @@
 # ADR 0008: Email + password sign-in for longer sessions
 
-- **Status:** Accepted
+- **Status:** Accepted (supersedes [ADR 0005](0005-store-reviewer-access.md) since 2026-12-07)
 - **Date:** 2026-12-07
 - **Amends:** [ADR 0001](0001-authentication-with-entra-external-id.md) (sign-in method only)
 
@@ -32,7 +32,7 @@ Checked on 2026-12-07 against Microsoft Learn: [Refresh tokens in the Microsoft 
   1. Try "Forgot password?" with the existing account. If it sets a password, nothing else changes.
   2. Otherwise, delete the user in Entra and sign up again. The new account has a new `oid`, so the API creates a new `Users` row. Either start fresh, or update `Users.EntraOid` of the old row to the new `oid` with a one-off SQL statement before signing in again.
 - The privacy policy now says sign-in uses email and password managed by Microsoft Entra External ID.
-- ADR 0005 (reviewer access) is unaffected: the reviewer still signs in through `POST /api/auth/reviewer`.
+- ADR 0005 (reviewer access) is superseded: store reviewers sign in with an ordinary email + password account, and `POST /api/auth/reviewer` is removed (2026-12-07).
 - Rejected alternative: issuing long-lived session tokens from `Yuzuy.Api` after an OTP sign-in. That means building and securing our own session and refresh-token system, which ADR 0001 explicitly avoided.
 
 ## Owner steps in the Entra admin center
