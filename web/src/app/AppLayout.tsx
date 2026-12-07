@@ -48,7 +48,7 @@ export function AppLayout({
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg)] text-[var(--ink)]">
       <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--yuzu)] inline-block" />
+          <img src="/icon-512.png" alt="" width={24} height={24} className="h-6 w-6 rounded-md" />
           <span className="font-bold tracking-tight">Yuzuy</span>
           {isDemoMode && (
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--yuzu-tint)] text-[var(--yuzu-ink)]">
@@ -73,7 +73,7 @@ export function AppLayout({
       >
         <div className="hidden md:flex px-5 py-5 border-b border-[var(--border)] items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="h-3 w-3 rounded-full bg-[var(--yuzu)] inline-block" />
+            <img src="/icon-512.png" alt="" width={28} height={28} className="h-7 w-7 rounded-[7px]" />
             <span className="font-bold tracking-tight text-lg">Yuzuy</span>
           </div>
           {isDemoMode && (
