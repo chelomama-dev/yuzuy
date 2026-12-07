@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/auth/authenticator.dart';
-import 'package:yuzuy/core/auth/reviewer_authenticator.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
 
@@ -29,17 +28,6 @@ class AuthController extends AsyncNotifier<AuthStatus> {
       await ref.read(authenticatorProvider).signIn();
     } on AuthCancelledException {
       return false;
-    }
-    return _onSignedIn();
-  }
-
-  /// Signs in the store-review account with its email only (ADR 0005).
-  /// Throws [AuthException] with a Spanish message on failure.
-  Future<bool> signInAsReviewer(String email) async {
-    if (ref.read(authenticatorProvider) case final ReviewerSignIn reviewer) {
-      await reviewer.signInAsReviewer(email);
-    } else {
-      throw const AuthException('El acceso para revisores no está disponible.');
     }
     return _onSignedIn();
   }
