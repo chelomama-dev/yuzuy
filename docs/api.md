@@ -7,7 +7,6 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 | Endpoint | Purpose | Implemented |
 |---|---|---|
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
-| `POST /api/auth/reviewer` | Store-review sign-in with the reviewer email only (off by default) | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
 | `PATCH /api/me` | Update caller's time zone and quiet hours | Yes |
 | `DELETE /api/me` | Permanently delete the caller's account and personal data | Yes |
@@ -52,7 +51,6 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 - **PATCH:** sends only the fields that change. To clear a nullable field, send `null` explicitly.
 - **Auth** ([ADR 0001](adr/0001-authentication-with-entra-external-id.md)):
   - Every request except `/health` and `/alive` requires `Authorization: Bearer <token>` issued by Microsoft Entra External ID (`yuzuy` tenant) with scope `access_as_user`. Missing or invalid tokens return `401 Unauthorized`.
-  - When **reviewer access** is enabled ([ADR 0005](adr/0005-store-reviewer-access.md)), the API also accepts bearer tokens it issued itself from `POST /api/auth/reviewer`. They work exactly like Entra tokens for every other endpoint.
   - In `Development` when `Entra` configuration is absent, the API accepts `X-Dev-User-Id` (UUID or opaque ID), `X-Dev-User-Email`, and `X-Dev-User-Name` to simulate multiple users locally.
 - **Teams** ([ADR 0002](adr/0002-teams-are-the-tenants.md)):
   - Any `/api/teams/{teamId}/...` endpoint returns `404 Not Found` if the team does not exist **or the caller is not a member** (never `403`, to prevent ID probing).
@@ -77,35 +75,6 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 Unauthenticated liveness/readiness probe.
 
 - `200 OK`: `Healthy`
-
----
-
-## Reviewer access
-
-### `POST /api/auth/reviewer`
-Unauthenticated. Signs in the single store-review account (Google Play / App Store reviewers and closed-test testers) without the Entra email code, because reviewers cannot receive it. **Disabled by default**: while `ReviewerAccess:Enabled` is `false` the route answers `404 Not Found`, as if it did not exist ([ADR 0005](adr/0005-store-reviewer-access.md)).
-
-Request:
-```json
-{
-  "email": "reviewer@example.com"
-}
-```
-- Only the email is checked, with no password and no code ([ADR 0005](adr/0005-store-reviewer-access.md)). The configured address lives in secrets, never in git. Any other field (such as the old `password`) is ignored.
-
-`200 OK`
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIs...",
-  "tokenType": "Bearer",
-  "expiresAt": "2026-12-04T10:00:00Z"
-}
-```
-- Send `accessToken` as `Authorization: Bearer <accessToken>`. There is no refresh token: after `expiresAt` the app signs in again.
-- On first sign-in (and whenever the account has no team) the API creates a demo team, `Equipo demo`, with a project and sample monitors against public endpoints, so reviewers see real data.
-- `401 Unauthorized`: the email is not the reviewer email.
-- `429 Too Many Requests`: more than 10 attempts per minute in total (there is one reviewer account).
-- `404 Not Found`: reviewer access is disabled.
 
 ---
 
@@ -708,6 +677,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
+- **2026-12-07:** Removed `POST /api/auth/reviewer` and the API-issued reviewer tokens ([ADR 0005](adr/0005-store-reviewer-access.md), superseded by [ADR 0008](adr/0008-email-password-sign-in.md)). Store reviewers now sign in with an ordinary Entra email + password account.
 - **2026-12-04:** `POST .../check-now` is limited to 10 calls per user per UTC day and returns `429 Too Many Requests` with a Spanish `detail` beyond that ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)).
 - **2026-12-04:** Free-plan limits ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)): `intervalSeconds` is now `300`–`86400` (default `300`, was `30`–`86400`, default `60`), and a team can have at most 20 monitors (`409` on create). Existing monitors under five minutes are moved to five minutes by a migration; teams already over 20 keep their monitors but cannot create more.
 - **2026-12-04:** `POST /api/auth/reviewer` now takes only `email`; the password is gone. Reviewer access stays off by default and is switched off once the store review ends.

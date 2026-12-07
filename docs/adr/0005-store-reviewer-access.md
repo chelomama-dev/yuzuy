@@ -1,6 +1,6 @@
 # ADR 0005: Store reviewer access without the email code
 
-- **Status:** Accepted (amended 2026-12-04: email only, no password)
+- **Status:** Superseded by [ADR 0008](0008-email-password-sign-in.md) on 2026-12-07 (endpoint removed)
 - **Date:** 2026-12-03
 
 ## Context
@@ -37,3 +37,9 @@ The password is removed: typing the reviewer email in the reviewer dialog is eno
 - The reviewer email is configured only in secrets, never in git, and the account sees nothing but its own demo team.
 
 The risk accepted: the email is the only secret, and an email is easier to guess than a password. While reviewer access is on, anyone who guesses it and calls the public API gets into the shared demo team. The 10-per-minute global rate limit stays, and the window during which the access is on should be kept short.
+
+## Superseded (2026-12-07)
+
+[ADR 0008](0008-email-password-sign-in.md) switched every user to email + password, which already gives store reviewers reusable credentials without a one-time code. The reason for this ADR is gone, so `POST /api/auth/reviewer`, the API-issued reviewer tokens, the demo-data seeder, the `ReviewerAccess` settings, and the app's reviewer dialog are removed.
+
+Store review now uses an ordinary Entra account with email + password, created by the owner and filled with demo data by hand. Its credentials go only in Play Console's *App access* section (and App Store Connect), never in git.
