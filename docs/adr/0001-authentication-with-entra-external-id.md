@@ -1,6 +1,6 @@
 # ADR 0001: Authentication with Microsoft Entra External ID & Managed Identity
 
-- **Status:** Accepted
+- **Status:** Accepted (sign-in method amended by [ADR 0008](0008-email-password-sign-in.md): email + password)
 - **Date:** 2026-11-30
 
 ## Context

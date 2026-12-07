@@ -17,7 +17,7 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 
 ## 1. Bootstrap Entra External ID apps
 
-After creating the `yuzuy` Entra External ID (CIAM) tenant and its `signup-signin` (email + OTP) user flow in the Entra portal:
+After creating the `yuzuy` Entra External ID (CIAM) tenant and its `signup-signin` user flow in the Entra portal (**Email with password** + self-service password reset; see [ADR 0008](../docs/adr/0008-email-password-sign-in.md) for the exact steps):
 
 ```bash
 az login --tenant <CIAM_TENANT_ID> --allow-no-subscriptions
