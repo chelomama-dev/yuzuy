@@ -5,7 +5,6 @@ using Yuzuy.Application.Incidents;
 using Yuzuy.Application.Me;
 using Yuzuy.Application.Monitors;
 using Yuzuy.Application.Projects;
-using Yuzuy.Application.Reviewer;
 using Yuzuy.Application.Stats;
 using Yuzuy.Application.Teams;
 
@@ -62,7 +61,6 @@ public static class DependencyInjection
 
         services.AddScoped<IAlertDispatcher, AlertDispatcher>();
 
-        services.AddScoped<ReviewerDemoSeeder>();
 
         return services;
     }

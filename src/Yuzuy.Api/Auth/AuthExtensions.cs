@@ -3,7 +3,6 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Yuzuy.Api.Auth;
 
@@ -11,7 +10,6 @@ public static class AuthExtensions
 {
     public const string DevScheme = "DevHeaders";
     public const string ApiScopePolicy = "AccessAsUser";
-    private const string SelectorScheme = "BearerSelector";
 
     public static IServiceCollection AddYuzuyAuthentication(
         this IServiceCollection services,
@@ -28,12 +26,8 @@ public static class AuthExtensions
                 "Entra:TenantId and Entra:ClientId must be configured outside Development.");
         }
 
-        var reviewer = ReviewerAccessOptions.Load(configuration);
-        services.AddSingleton(reviewer);
-        services.AddSingleton<ReviewerTokenService>();
-
         var primaryScheme = hasEntra ? JwtBearerDefaults.AuthenticationScheme : DevScheme;
-        var authentication = services.AddAuthentication(reviewer.Enabled ? SelectorScheme : primaryScheme);
+        var authentication = services.AddAuthentication(primaryScheme);
 
         if (hasEntra)
         {
@@ -47,29 +41,6 @@ public static class AuthExtensions
         else
         {
             authentication.AddScheme<AuthenticationSchemeOptions, DevHeaderAuthHandler>(DevScheme, _ => { });
-        }
-
-        if (reviewer.Enabled)
-        {
-            // Tokens issued by POST /api/auth/reviewer (ADR 0005); everything else keeps its usual scheme.
-            authentication
-                .AddJwtBearer(ReviewerTokenService.Scheme, options =>
-                {
-                    options.MapInboundClaims = false;
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidIssuer = ReviewerTokenService.Issuer,
-                        ValidAudience = ReviewerTokenService.Audience,
-                        IssuerSigningKey = reviewer.GetSigningKey(),
-                        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
-                        ClockSkew = TimeSpan.FromMinutes(1)
-                    };
-                })
-                .AddPolicyScheme(SelectorScheme, SelectorScheme, options =>
-                {
-                    options.ForwardDefaultSelector = context =>
-                        ReviewerTokenService.IsReviewerToken(context) ? ReviewerTokenService.Scheme : primaryScheme;
-                });
         }
 
         if (!hasEntra)
