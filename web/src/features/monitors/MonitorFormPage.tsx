@@ -449,7 +449,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
               return (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-3"
+                  className="grid grid-cols-1 sm:grid-cols-[repeat(10,minmax(0,1fr))_auto_auto] gap-2 items-center rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-3"
                 >
                   <select
                     aria-label="Tipo de aserción"
@@ -534,7 +534,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                       };
                       setAssertions(next);
                     }}
-                    className="sm:col-span-1 rounded bg-[var(--surface)] border border-[var(--border)] px-1.5 py-1.5 text-xs"
+                    className="sm:col-start-11 sm:w-28 rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs"
                   >
                     <option value="down">Caído</option>
                     <option value="degraded">Degradado</option>
@@ -544,7 +544,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                     type="button"
                     aria-label="Eliminar aserción"
                     onClick={() => setAssertions(assertions.filter((_, i) => i !== idx))}
-                    className="sm:col-span-1 justify-self-end p-1.5 text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
+                    className="sm:col-start-12 justify-self-end p-1.5 text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
