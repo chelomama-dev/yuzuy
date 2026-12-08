@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Lock, Pause, Pencil, Play, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { useAuth } from '../../core/auth/AuthContext';
+import { CheckHistoryTable } from './CheckHistoryTable';
 import type { CheckResult, HourlyStatBucket, MonitorAssertion } from '../../core/api/types';
 import {
   formatInterval,
@@ -59,7 +60,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
 
   const checksQuery = useQuery({
     queryKey: ['monitor-checks', teamId, monitorId],
-    queryFn: () => apiClient.getMonitorChecks(teamId, monitorId, 30),
+    queryFn: () => apiClient.getMonitorChecks(teamId, monitorId, 100),
     enabled: Boolean(teamId && monitorId),
   });
 
@@ -315,76 +316,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
         </div>
       </div>
 
-      <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[var(--border)]">
-          <h2 className="font-semibold text-sm">Historial de comprobaciones ({checks.length})</h2>
-        </div>
-
-        {checksQuery.isLoading ? (
-          <div className="p-6 text-sm text-[var(--ink-muted)]">Cargando historial...</div>
-        ) : checks.length === 0 ? (
-          <div className="p-6 text-sm text-[var(--ink-muted)]">
-            Aún no hay comprobaciones registradas.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[var(--border)] uppercase tracking-wider text-[var(--ink-subtle)]">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Fecha</th>
-                  <th className="px-4 py-3 font-medium">Estado</th>
-                  <th className="px-4 py-3 font-medium">HTTP</th>
-                  <th className="px-4 py-3 font-medium">DNS</th>
-                  <th className="px-4 py-3 font-medium">TCP</th>
-                  <th className="px-4 py-3 font-medium">TLS</th>
-                  <th className="px-4 py-3 font-medium">TTFB</th>
-                  <th className="px-4 py-3 font-medium">Total</th>
-                  <th className="px-4 py-3 font-medium">Detalle</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)] font-mono">
-                {checks.map((c) => {
-                  const meta = monitorStatusMeta[c.status];
-                  return (
-                    <tr key={c.checkResultId} className="hover:bg-[var(--surface-raised)]">
-                      <td className="px-4 py-2.5 text-[var(--ink-muted)] whitespace-nowrap">
-                        {formatLocalDateTime(c.executedAt)}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span
-                          className="inline-flex items-center px-2 py-0.5 rounded-full font-sans font-medium"
-                          style={{ backgroundColor: meta.bg, color: meta.ink }}
-                        >
-                          {meta.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5">{c.httpStatusCode ?? '—'}</td>
-                      <td className="px-4 py-2.5 text-[var(--ink-muted)]">
-                        {c.dnsMs != null ? `${c.dnsMs} ms` : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-[var(--ink-muted)]">
-                        {c.tcpMs != null ? `${c.tcpMs} ms` : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-[var(--ink-muted)]">
-                        {c.tlsMs != null ? `${c.tlsMs} ms` : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-[var(--ink-muted)]">
-                        {c.ttfbMs != null ? `${c.ttfbMs} ms` : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 font-semibold">
-                        {c.totalMs != null ? `${c.totalMs} ms` : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 font-sans text-[var(--down-ink)] max-w-xs truncate">
-                        {c.errorSummary ?? 'OK'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <CheckHistoryTable checks={checks} isLoading={checksQuery.isLoading} />
     </div>
   );
 }
@@ -477,7 +409,13 @@ function HourlyLatencyChart({
   return (
     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-sm">Latencia horaria (media y P95)</h2>
+        <div>
+          <h2 className="font-semibold text-sm">Tiempo de respuesta por hora</h2>
+          <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+            Barra de color: lo que tarda normalmente. Barra gris: lo más lento que tarda, dejando
+            fuera el 5&nbsp;% de casos más raros.
+          </p>
+        </div>
         <div className="flex items-center gap-1">
           {[
             { value: 24, label: '24h' },
@@ -513,7 +451,7 @@ function HourlyLatencyChart({
           <div
             className="h-40 flex items-end gap-1.5 pt-2"
             role="img"
-            aria-label="Gráfica de latencia horaria"
+            aria-label="Gráfica del tiempo de respuesta por hora"
           >
             {buckets.map((b) => {
               const p95Pct = Math.max(6, Math.round((b.p95TotalMs / maxMs) * 100));
@@ -529,7 +467,7 @@ function HourlyLatencyChart({
                 <div
                   key={b.bucketStart}
                   className="flex-1 h-full flex flex-col justify-end group relative"
-                  title={`${formatLocalHour(b.bucketStart)} — Media: ${b.avgTotalMs} ms · P95: ${b.p95TotalMs} ms · Uptime: ${b.uptimePercent.toFixed(1)}%`}
+                  title={`${formatLocalHour(b.bucketStart)} — Normalmente: ${b.avgTotalMs} ms · En los momentos más lentos: hasta ${b.p95TotalMs} ms · Disponible: ${b.uptimePercent.toFixed(1)}%`}
                 >
                   <div
                     className="w-full rounded-t bg-[var(--surface-raised)] border border-[var(--border)] flex flex-col justify-end overflow-hidden"
@@ -546,7 +484,7 @@ function HourlyLatencyChart({
           </div>
           <div className="flex justify-between text-[11px] font-mono text-[var(--ink-subtle)]">
             <span>{formatLocalHour(buckets[0].bucketStart)}</span>
-            <span>P95 máx: {maxMs} ms</span>
+            <span>Más lento: {maxMs} ms</span>
             <span>{formatLocalHour(buckets[buckets.length - 1].bucketStart)}</span>
           </div>
         </div>
