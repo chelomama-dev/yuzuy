@@ -278,7 +278,7 @@ export function createDemoApiClient(): ApiClient {
         hasBody: Boolean(payload.body),
         intervalSeconds: payload.intervalSeconds,
         timeoutMs: payload.timeoutMs,
-        status: 'up',
+        status: 'pending',
         isPaused: false,
         lastCheckedAt: null,
         lastTotalMs: null,
@@ -312,7 +312,7 @@ export function createDemoApiClient(): ApiClient {
       if (payload.timeoutMs !== undefined) monitor.timeoutMs = payload.timeoutMs;
       if (payload.isPaused !== undefined) {
         monitor.isPaused = payload.isPaused;
-        monitor.status = payload.isPaused ? 'paused' : 'up';
+        monitor.status = payload.isPaused ? 'paused' : monitor.lastCheckedAt ? 'up' : 'pending';
       }
       if (payload.assertions !== undefined) {
         monitor.assertions = payload.assertions.map((a, idx) => ({
@@ -358,7 +358,7 @@ export function createDemoApiClient(): ApiClient {
         checkResultId: ++nextCheckId,
         monitorId,
         executedAt: new Date().toISOString(),
-        status: monitor.status === 'paused' ? 'up' : monitor.status,
+        status: monitor.status === 'paused' || monitor.status === 'pending' ? 'up' : monitor.status,
         httpStatusCode: monitor.status === 'down' ? 502 : 200,
         dnsMs,
         tcpMs,
@@ -376,6 +376,7 @@ export function createDemoApiClient(): ApiClient {
 
       monitor.lastCheckedAt = result.executedAt;
       monitor.lastTotalMs = result.totalMs;
+      if (monitor.status === 'pending') monitor.status = result.status;
       checksByMonitor[monitorId] = [result, ...(checksByMonitor[monitorId] ?? [])];
       return structuredClone(result);
     },

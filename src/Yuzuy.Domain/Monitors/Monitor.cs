@@ -29,7 +29,7 @@ public sealed class Monitor
 
     public int TimeoutMs { get; set; }
 
-    public MonitorStatus Status { get; private set; } = MonitorStatus.Up;
+    public MonitorStatus Status { get; private set; } = MonitorStatus.Pending;
 
     public bool IsPaused { get; private set; }
 

@@ -189,7 +189,9 @@ class StatusColors extends ThemeExtension<StatusColors> {
     MonitorStatus.up => up,
     MonitorStatus.degraded => degraded,
     MonitorStatus.down => down,
-    MonitorStatus.paused || MonitorStatus.unknown => paused,
+    MonitorStatus.paused ||
+    MonitorStatus.pending ||
+    MonitorStatus.unknown => paused,
   };
 
   static StatusColors from(BuildContext context) =>

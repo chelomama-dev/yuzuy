@@ -49,7 +49,8 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Equal(["Authorization", "X-Env"], detail.GetProperty("headerNames").EnumerateArray().Select(h => h.GetString()));
         Assert.True(detail.GetProperty("hasBody").GetBoolean());
         Assert.Equal(600, detail.GetProperty("intervalSeconds").GetInt32());
-        Assert.Equal("up", detail.Id("status"));
+        // Not up until the first check says so.
+        Assert.Equal("pending", detail.Id("status"));
         Assert.Equal(JsonValueKind.Null, detail.GetProperty("uptime24hPercent").ValueKind);
 
         var assertions = detail.GetProperty("assertions").EnumerateArray().ToList();
@@ -202,6 +203,26 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
     }
 
     [Fact]
+    public async Task NewMonitor_IsPendingUntilItsFirstCheck()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var teamId = await client.CreateTeamAsync();
+        var created = await client.CreateMonitorAsync(teamId);
+        var url = $"/api/teams/{teamId}/monitors/{created.Id("monitorId")}";
+        Assert.Equal("pending", created.Id("status"));
+
+        // Pausing and resuming before any check keeps it pending.
+        await client.PatchAsync(url, new { isPaused = true }, HttpStatusCode.OK);
+        Assert.Equal("pending", (await client.PatchAsync(url, new { isPaused = false }, HttpStatusCode.OK)).Id("status"));
+
+        await client.PostAsync($"{url}/check-now", null, HttpStatusCode.OK);
+
+        var checkedMonitor = await client.GetAsync(url, HttpStatusCode.OK);
+        Assert.NotEqual("pending", checkedMonitor.Id("status"));
+        Assert.NotEqual(JsonValueKind.Null, checkedMonitor.GetProperty("lastCheckedAt").ValueKind);
+    }
+
+    [Fact]
     public async Task PauseAndResume_ChangeStatusAndSchedule()
     {
         using var client = fixture.CreateClientForNewUser();
@@ -289,7 +310,8 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
             all[0].EnumerateObject().Select(p => p.Name));
         Assert.Equal("B", Assert.Single(await ListAsync($"?projectId={projectId}")).Id("name"));
         Assert.Equal("A", Assert.Single(await ListAsync("?status=paused")).Id("name"));
-        Assert.Equal("B", Assert.Single(await ListAsync("?status=up")).Id("name"));
+        Assert.Equal("B", Assert.Single(await ListAsync("?status=pending")).Id("name"));
+        Assert.Empty(await ListAsync("?status=up"));
         Assert.Empty(await ListAsync($"?status=paused&projectId={projectId}"));
         await client.GetAsync($"/api/teams/{teamId}/monitors?status=nope", HttpStatusCode.BadRequest);
         await client.GetAsync($"/api/teams/{teamId}/monitors?projectId=nope", HttpStatusCode.BadRequest);

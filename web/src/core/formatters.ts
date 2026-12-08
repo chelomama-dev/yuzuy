@@ -4,6 +4,12 @@ export const monitorStatusMeta: Record<
   MonitorStatus | CheckStatus,
   { label: string; bg: string; ink: string; dot: string }
 > = {
+  pending: {
+    label: 'Pendiente',
+    bg: 'var(--surface-raised)',
+    ink: 'var(--ink-muted)',
+    dot: 'var(--yuzu)',
+  },
   up: { label: 'Activo', bg: 'var(--up-bg)', ink: 'var(--up-ink)', dot: 'var(--up)' },
   degraded: {
     label: 'Degradado',

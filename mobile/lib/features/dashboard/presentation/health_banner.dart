@@ -23,6 +23,7 @@ class HealthBanner extends StatelessWidget {
     ),
     MonitorStatus.up => 'Todo operativo',
     MonitorStatus.paused => 'Todo en pausa',
+    MonitorStatus.pending => 'Esperando la primera comprobación',
     MonitorStatus.unknown => 'Estado desconocido',
   };
 
@@ -41,6 +42,7 @@ class HealthBanner extends StatelessWidget {
       ?part(MonitorStatus.up, 'operativo', 'operativos'),
       ?part(MonitorStatus.degraded, 'degradado', 'degradados'),
       ?part(MonitorStatus.paused, 'en pausa', 'en pausa'),
+      ?part(MonitorStatus.pending, 'pendiente', 'pendientes'),
       ?part(MonitorStatus.unknown, 'sin datos', 'sin datos'),
     ].join(' · ');
   }
@@ -105,6 +107,7 @@ class HealthBanner extends StatelessWidget {
                         MonitorStatus.down,
                         MonitorStatus.degraded,
                         MonitorStatus.up,
+                        MonitorStatus.pending,
                         MonitorStatus.paused,
                         MonitorStatus.unknown,
                       ])

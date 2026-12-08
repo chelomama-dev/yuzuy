@@ -15,7 +15,7 @@ public sealed class DomainEnumTests
     public void MonitorStatus_DefinesExpectedStates()
     {
         Assert.Equal(
-            [MonitorStatus.Up, MonitorStatus.Degraded, MonitorStatus.Down, MonitorStatus.Paused],
+            [MonitorStatus.Up, MonitorStatus.Degraded, MonitorStatus.Down, MonitorStatus.Paused, MonitorStatus.Pending],
             Enum.GetValues<MonitorStatus>());
     }
 }

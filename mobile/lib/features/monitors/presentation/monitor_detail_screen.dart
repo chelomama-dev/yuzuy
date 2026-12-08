@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';
+import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
@@ -37,7 +40,53 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
   var _toggling = false;
   var _deleting = false;
 
+  /// A new monitor gets its first check within seconds: look again until it
+  /// lands, for a while.
+  static const _pendingPollInterval = Duration(seconds: 3);
+  static const _pendingPollLimit = Duration(minutes: 2);
+  late final DateTime _openedAt = ref.read(clockProvider)();
+  Timer? _pendingPoll;
+
   MonitorKey get _key => (teamId: widget.teamId, monitorId: widget.monitorId);
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(
+      monitorDetailProvider(_key),
+      _onMonitor,
+      fireImmediately: true,
+    );
+  }
+
+  @override
+  void dispose() {
+    _pendingPoll?.cancel();
+    super.dispose();
+  }
+
+  void _onMonitor(
+    AsyncValue<MonitorDetail>? previous,
+    AsyncValue<MonitorDetail> next,
+  ) {
+    final status = next.value?.status;
+    if (status == null) return;
+    if (previous?.value?.status == MonitorStatus.pending &&
+        status != MonitorStatus.pending) {
+      // The first result landed: bring in its check and the list's status.
+      ref
+        ..invalidate(checksProvider(_key))
+        ..invalidate(monitorsProvider(widget.teamId));
+    }
+
+    _pendingPoll?.cancel();
+    final waited = ref.read(clockProvider)().difference(_openedAt);
+    if (status == MonitorStatus.pending && waited < _pendingPollLimit) {
+      _pendingPoll = Timer(_pendingPollInterval, () {
+        if (mounted) ref.invalidate(monitorDetailProvider(_key));
+      });
+    }
+  }
 
   MonitorActions get _actions => ref.read(monitorActionsProvider);
 
@@ -277,7 +326,9 @@ class _Header extends ConsumerWidget {
         ),
         Text(
           lastCheck == null
-              ? 'Sin comprobar todavía'
+              ? monitor.status == MonitorStatus.pending
+                    ? 'Esperando la primera comprobación…'
+                    : 'Sin comprobar todavía'
               : 'Última comprobación '
                     '${formatRelative(lastCheck, ref.watch(clockProvider)())}',
           style: muted,

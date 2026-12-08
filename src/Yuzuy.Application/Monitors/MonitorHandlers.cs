@@ -91,7 +91,7 @@ public sealed class ListMonitorsHandler(IMonitorRepository monitors, MonitorPres
             if (!MonitorEnums.TryParse<MonitorStatus>(status, out var parsed))
             {
                 return Result<MonitorListResponse>.Failure(
-                    AppError.Validation("status", "Status must be 'up', 'degraded', 'down', or 'paused'."));
+                    AppError.Validation("status", "Status must be 'pending', 'up', 'degraded', 'down', or 'paused'."));
             }
 
             statusFilter = parsed;
@@ -256,7 +256,7 @@ public sealed class UpdateMonitorHandler(
         else if (request.IsPaused.Value is false && monitor.IsPaused)
         {
             var lastCheck = await monitors.ListChecksAsync(teamId, monitorId, 1, ct);
-            monitor.Resume(lastCheck.Count > 0 ? lastCheck[0].Status : MonitorStatus.Up, now);
+            monitor.Resume(lastCheck.Count > 0 ? lastCheck[0].Status : MonitorStatus.Pending, now);
         }
 
         await monitors.SaveChangesAsync(ct);

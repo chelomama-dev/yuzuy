@@ -161,6 +161,43 @@ void main() {
     expect(find.text('Sin aserciones.'), findsOneWidget);
   });
 
+  testWidgets('shows a new monitor as pending until its first check lands', (
+    tester,
+  ) async {
+    final monitors = SpyMonitorsRepository();
+    final created = await monitors.createMonitor(
+      team,
+      const MonitorDraft(
+        projectId: null,
+        name: 'Recién creado',
+        url: 'https://a.dev',
+        httpMethod: 'GET',
+        headers: null,
+        body: null,
+        intervalSeconds: 300,
+        timeoutMs: 10000,
+        assertions: [],
+      ),
+    );
+
+    await open(tester, 'Recién creado', repository: monitors);
+
+    expect(find.text('Pendiente'), findsOneWidget);
+    expect(find.text('Operativo'), findsNothing);
+    expect(find.text('Esperando la primera comprobación…'), findsOneWidget);
+
+    // The worker runs the first check; the screen picks it up on its own.
+    final firstCheck = monitors.checkNow(team, created.monitorId);
+    await tester.pump(const Duration(seconds: 1));
+    await firstCheck;
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pendiente'), findsNothing);
+    expect(find.text('Operativo'), findsOneWidget);
+    expect(find.text('Todavía no hay comprobaciones.'), findsNothing);
+  });
+
   testWidgets('deletes after confirmation', (tester) async {
     final (monitors, monitor) = await open(tester, 'API Usuarios');
 
