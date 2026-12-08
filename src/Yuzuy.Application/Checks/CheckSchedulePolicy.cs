@@ -1,9 +1,9 @@
 namespace Yuzuy.Application.Checks;
 
 /// <summary>
-/// How long the check scheduler sleeps between looks at the database. Azure SQL serverless only auto-pauses after
-/// 15 minutes without any query, so the scheduler sleeps until the next check is due instead of polling on a short
-/// fixed interval, and backs off to <see cref="IdlePollInterval"/> when no monitor is active.
+/// How long the check scheduler sleeps between looks at the database: until the next check is due, but never longer
+/// than <see cref="MaxPollInterval"/>, so a monitor created or resumed meanwhile (due immediately) gets its first
+/// check within seconds. The database is a fixed-price DTU tier (ADR 0006), so a short poll costs nothing extra.
 /// </summary>
 public sealed record CheckSchedulePolicy
 {
@@ -13,13 +13,10 @@ public sealed record CheckSchedulePolicy
     public TimeSpan MinPollInterval { get; init; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Ceiling while monitors are active, so new or edited monitors are picked up within it.</summary>
-    public TimeSpan MaxPollInterval { get; init; } = TimeSpan.FromMinutes(1);
+    public TimeSpan MaxPollInterval { get; init; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>
-    /// Sleep when no monitor is active. Longer than the database auto-pause delay lets it pause, at the price of a new
-    /// monitor waiting up to this long for its first scheduled check.
-    /// </summary>
-    public TimeSpan IdlePollInterval { get; init; } = TimeSpan.FromMinutes(1);
+    /// <summary>Sleep when no monitor is active: a new first monitor waits at most this long for its first check.</summary>
+    public TimeSpan IdlePollInterval { get; init; } = TimeSpan.FromSeconds(5);
 
     public TimeSpan NextDelay(DateTimeOffset nowUtc, DateTimeOffset? nextDueAtUtc)
     {
