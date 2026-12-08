@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
+import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
 import 'package:yuzuy/features/teams/data/team_models.dart';
 import 'package:yuzuy/features/teams/presentation/create_team_dialog.dart';
 import 'package:yuzuy/features/teams/presentation/team_labels.dart';
+import 'package:yuzuy/features/teams/presentation/team_projects.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
 
 /// Teams, the members of the current one, and pending invitations.
@@ -47,7 +49,9 @@ class _TeamsBody extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () async {
         if (active != null) {
-          ref.invalidate(teamDetailProvider(active.teamId));
+          ref
+            ..invalidate(teamDetailProvider(active.teamId))
+            ..invalidate(projectsProvider(active.teamId));
         }
         await ref.read(meProvider.notifier).reload();
       },
@@ -83,6 +87,8 @@ class _TeamsBody extends ConsumerWidget {
             if (active != null) ...[
               SectionTitle('Miembros de ${active.name}'),
               _Members(teamId: active.teamId, myUserId: me.userId),
+              SectionTitle('Proyectos de ${active.name}'),
+              TeamProjects(teamId: active.teamId),
             ],
           ],
         ),
