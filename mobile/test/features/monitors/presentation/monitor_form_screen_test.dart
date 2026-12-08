@@ -227,6 +227,30 @@ void main() {
     expect(find.text('Crear monitor'), findsOneWidget);
   });
 
+  testWidgets('shows API field errors in Spanish next to the assertion', (
+    tester,
+  ) async {
+    final monitors = await openNew(tester);
+    await type(tester, 'field-name', 'Salud');
+    await type(tester, 'field-url', 'https://a.dev');
+
+    monitors.failure = const ApiException(
+      statusCode: 400,
+      errors: {
+        'assertions[0].expectedValue': [
+          'Expected value must be a whole number.',
+        ],
+      },
+    );
+    await tapVisible(tester, find.text('Crear monitor'));
+
+    expect(find.text('El valor esperado no es válido.'), findsOneWidget);
+    expect(find.text('Datos no válidos. Revisa: aserciones.'), findsOneWidget);
+
+    await type(tester, 'assertion-value-0', '204');
+    expect(find.text('El valor esperado no es válido.'), findsNothing);
+  });
+
   testWidgets('editing keeps stored secrets and sends only changes', (
     tester,
   ) async {

@@ -81,7 +81,7 @@ void main() {
       expect(error.errors, {
         'url': ['Invalid URL.'],
       });
-      expect(error.userMessage, 'Datos no válidos: url.');
+      expect(error.userMessage, 'Datos no válidos. Revisa: URL.');
     });
 
     test('does not show English server details for other statuses', () async {

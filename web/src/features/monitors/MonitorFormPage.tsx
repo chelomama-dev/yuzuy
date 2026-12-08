@@ -5,12 +5,27 @@ import { ArrowLeft, Plus, Terminal, Trash2 } from 'lucide-react';
 import { useAuth } from '../../core/auth/AuthContext';
 import { parseCurlCommand } from '../../core/curlParser';
 import { formatInterval } from '../../core/formatters';
+import { ApiError } from '../../core/api/client';
 import type {
   AssertionInput,
   AssertionOperator,
   AssertionType,
   ProjectSummary,
 } from '../../core/api/types';
+import {
+  ASSERTION_TYPES,
+  OPERATOR_LABELS,
+  assertionDefaults,
+  emptyAssertion,
+  hasErrors,
+  needsTarget,
+  operatorsFor,
+  saveErrorMessage,
+  serverAssertionErrors,
+  validateAssertion,
+  type AssertionDraft,
+  type AssertionErrors,
+} from './assertionRules';
 
 interface MonitorFormPageProps {
   teamId: string;
@@ -36,25 +51,6 @@ function formatTimeout(ms: number): string {
 }
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
-
-const ASSERTION_TYPES: Array<{ value: AssertionType; label: string; needsTarget: boolean }> = [
-  { value: 'statusCode', label: 'Código HTTP', needsTarget: false },
-  { value: 'jsonPath', label: 'JSONPath', needsTarget: true },
-  { value: 'regex', label: 'Regex (body)', needsTarget: false },
-  { value: 'header', label: 'Cabecera respuesta', needsTarget: true },
-  { value: 'maxLatencyMs', label: 'Latencia máx. (ms)', needsTarget: false },
-  { value: 'minSslDays', label: 'Días SSL mín.', needsTarget: false },
-];
-
-const OPERATORS: Array<{ value: AssertionOperator; label: string }> = [
-  { value: 'equals', label: 'Igual a' },
-  { value: 'notEquals', label: 'Distinto de' },
-  { value: 'contains', label: 'Contiene' },
-  { value: 'matches', label: 'Coincide regex' },
-  { value: 'lessThanOrEqual', label: '<=' },
-  { value: 'greaterThanOrEqual', label: '>=' },
-  { value: 'exists', label: 'Existe' },
-];
 
 export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
   const { monitorId } = useParams();
@@ -83,15 +79,17 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
   const [replaceHeaders, setReplaceHeaders] = useState(false);
   const [body, setBody] = useState('');
   const [replaceBody, setReplaceBody] = useState(false);
-  const [assertions, setAssertions] = useState<AssertionInput[]>([
-    {
-      type: 'statusCode',
-      target: null,
-      operator: 'equals',
-      expectedValue: '200',
-      severity: 'down',
-    },
-  ]);
+  const [assertions, setAssertions] = useState<AssertionDraft[]>([assertionDefaults('statusCode')]);
+  const [assertionErrors, setAssertionErrors] = useState<Record<number, AssertionErrors>>({});
+
+  /** Replaces one row and forgets its errors, so a fixed field stops showing red. */
+  function updateAssertion(idx: number, next: AssertionDraft) {
+    setAssertions((prev) => prev.map((a, i) => (i === idx ? next : a)));
+    setAssertionErrors((prev) => {
+      const { [idx]: _fixed, ...rest } = prev;
+      return rest;
+    });
+  }
 
   useEffect(() => {
     if (!existingQuery.data) return;
@@ -102,6 +100,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
     setUrl(m.url);
     setIntervalSeconds(m.intervalSeconds);
     setTimeoutMs(m.timeoutMs);
+    setAssertionErrors({});
     setAssertions(
       m.assertions.map((a) => ({
         type: a.type,
@@ -129,7 +128,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
           httpMethod,
           intervalSeconds,
           timeoutMs,
-          assertions,
+          assertions: assertions as AssertionInput[],
           ...(replaceHeaders ? { headers: cleanHeaders } : {}),
           ...(replaceBody ? { body: body || null } : {}),
         });
@@ -144,7 +143,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
         body: body.trim() ? body : null,
         intervalSeconds,
         timeoutMs,
-        assertions,
+        assertions: assertions as AssertionInput[],
       });
     },
     onSuccess: async (saved) => {
@@ -153,6 +152,9 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
         queryClient.invalidateQueries({ queryKey: ['monitor', teamId, saved.monitorId] }),
       ]);
       navigate(`/monitors/${saved.monitorId}`);
+    },
+    onError: (error) => {
+      if (error instanceof ApiError) setAssertionErrors(serverAssertionErrors(error.problem?.errors));
     },
   });
 
@@ -187,6 +189,17 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const errors: Record<number, AssertionErrors> = {};
+    assertions.forEach((a, idx) => {
+      const rowErrors = validateAssertion(a);
+      if (hasErrors(rowErrors)) errors[idx] = rowErrors;
+    });
+    setAssertionErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      saveMutation.reset();
+      document.getElementById(`assertion-${Object.keys(errors)[0]}`)?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
     saveMutation.mutate();
   }
 
@@ -424,18 +437,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
             <h2 className="text-sm font-semibold">Aserciones ({assertions.length})</h2>
             <button
               type="button"
-              onClick={() =>
-                setAssertions((prev) => [
-                  ...prev,
-                  {
-                    type: 'jsonPath',
-                    target: '$.status',
-                    operator: 'equals',
-                    expectedValue: 'ok',
-                    severity: 'down',
-                  },
-                ])
-              }
+              onClick={() => setAssertions((prev) => [...prev, emptyAssertion()])}
               className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1 text-xs cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -445,109 +447,130 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
           <div className="space-y-3">
             {assertions.map((a, idx) => {
-              const typeMeta = ASSERTION_TYPES.find((t) => t.value === a.type);
+              const errors = assertionErrors[idx] ?? {};
+              const operators = operatorsFor(a.type);
+              const field = (name: keyof AssertionErrors) =>
+                `rounded bg-[var(--surface)] border px-2 py-1.5 text-xs ${
+                  errors[name] ? 'border-[var(--down)]' : 'border-[var(--border)]'
+                }`;
+              const describedBy = hasErrors(errors) ? `assertion-${idx}-errors` : undefined;
               return (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 sm:grid-cols-[repeat(10,minmax(0,1fr))_auto_auto] gap-2 items-center rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] p-3"
+                  id={`assertion-${idx}`}
+                  className={`space-y-2 rounded-lg border bg-[var(--surface-raised)] p-3 ${
+                    hasErrors(errors) ? 'border-[var(--down)]' : 'border-[var(--border)]'
+                  }`}
                 >
-                  <select
-                    aria-label="Tipo de aserción"
-                    value={a.type}
-                    onChange={(e) => {
-                      const nextType = e.target.value as AssertionType;
-                      const next = [...assertions];
-                      next[idx] = {
-                        ...next[idx],
-                        type: nextType,
-                        target: nextType === 'jsonPath' || nextType === 'header' ? next[idx].target ?? '' : null,
-                      };
-                      setAssertions(next);
-                    }}
-                    className="sm:col-span-3 rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs"
-                  >
-                    {ASSERTION_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
+                  <div className="grid grid-cols-1 sm:grid-cols-[repeat(10,minmax(0,1fr))_auto_auto] gap-2 items-center">
+                    <select
+                      aria-label="Tipo de aserción"
+                      aria-invalid={Boolean(errors.type)}
+                      aria-describedby={describedBy}
+                      value={a.type}
+                      onChange={(e) =>
+                        updateAssertion(idx, assertionDefaults(e.target.value as AssertionType))
+                      }
+                      className={`sm:col-span-3 ${field('type')}`}
+                    >
+                      <option value="" disabled>
+                        Elige un tipo…
                       </option>
-                    ))}
-                  </select>
+                      {ASSERTION_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
 
-                  {typeMeta?.needsTarget && (
-                    <input
-                      type="text"
-                      placeholder={a.type === 'jsonPath' ? '$.status' : 'X-Custom'}
-                      value={a.target ?? ''}
-                      onChange={(e) => {
-                        const next = [...assertions];
-                        next[idx] = { ...next[idx], target: e.target.value };
-                        setAssertions(next);
+                    {needsTarget(a.type) && (
+                      <input
+                        type="text"
+                        aria-label={a.type === 'jsonPath' ? 'Expresión JSONPath' : 'Nombre de la cabecera'}
+                        aria-invalid={Boolean(errors.target)}
+                        aria-describedby={describedBy}
+                        placeholder={a.type === 'jsonPath' ? '$.status' : 'Content-Type'}
+                        value={a.target ?? ''}
+                        onChange={(e) => updateAssertion(idx, { ...a, target: e.target.value })}
+                        className={`sm:col-span-3 font-mono ${field('target')}`}
+                      />
+                    )}
+
+                    {a.type !== '' && (
+                      <select
+                        aria-label="Operador"
+                        aria-invalid={Boolean(errors.operator)}
+                        aria-describedby={describedBy}
+                        value={a.operator}
+                        disabled={operators.length === 1}
+                        onChange={(e) => {
+                          const op = e.target.value as AssertionOperator;
+                          updateAssertion(idx, {
+                            ...a,
+                            operator: op,
+                            expectedValue: op === 'exists' ? null : a.expectedValue ?? '',
+                          });
+                        }}
+                        className={`${needsTarget(a.type) ? 'sm:col-span-2' : 'sm:col-span-3'} ${field('operator')}`}
+                      >
+                        {operators.map((op) => (
+                          <option key={op} value={op}>
+                            {OPERATOR_LABELS[op]}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {a.type !== '' && a.operator !== 'exists' && (
+                      <input
+                        type="text"
+                        aria-label="Valor esperado"
+                        aria-invalid={Boolean(errors.expectedValue)}
+                        aria-describedby={describedBy}
+                        inputMode={
+                          a.type === 'statusCode' || a.type === 'maxLatencyMs' || a.type === 'minSslDays'
+                            ? 'numeric'
+                            : undefined
+                        }
+                        placeholder="Valor esperado"
+                        value={a.expectedValue ?? ''}
+                        onChange={(e) => updateAssertion(idx, { ...a, expectedValue: e.target.value })}
+                        className={`${needsTarget(a.type) ? 'sm:col-span-2' : 'sm:col-span-3'} font-mono ${field('expectedValue')}`}
+                      />
+                    )}
+
+                    <select
+                      aria-label="Severidad"
+                      value={a.severity}
+                      onChange={(e) =>
+                        updateAssertion(idx, { ...a, severity: e.target.value as 'degraded' | 'down' })
+                      }
+                      className="sm:col-start-11 sm:w-28 rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs"
+                    >
+                      <option value="down">Caído</option>
+                      <option value="degraded">Degradado</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      aria-label="Eliminar aserción"
+                      onClick={() => {
+                        setAssertions(assertions.filter((_, i) => i !== idx));
+                        setAssertionErrors({});
                       }}
-                      className="sm:col-span-3 rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs font-mono"
-                    />
+                      className="sm:col-start-12 justify-self-end p-1.5 text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {hasErrors(errors) && (
+                    <ul id={`assertion-${idx}-errors`} className="space-y-0.5 text-xs text-[var(--down-ink)]">
+                      {(['type', 'target', 'operator', 'expectedValue'] as const).map(
+                        (name) => errors[name] && <li key={name}>{errors[name]}</li>,
+                      )}
+                    </ul>
                   )}
-
-                  <select
-                    aria-label="Operador"
-                    value={a.operator}
-                    onChange={(e) => {
-                      const op = e.target.value as AssertionOperator;
-                      const next = [...assertions];
-                      next[idx] = {
-                        ...next[idx],
-                        operator: op,
-                        expectedValue: op === 'exists' ? null : next[idx].expectedValue ?? '',
-                      };
-                      setAssertions(next);
-                    }}
-                    className={`${typeMeta?.needsTarget ? 'sm:col-span-2' : 'sm:col-span-3'} rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs`}
-                  >
-                    {OPERATORS.map((op) => (
-                      <option key={op.value} value={op.value}>
-                        {op.label}
-                      </option>
-                    ))}
-                  </select>
-
-                  {a.operator !== 'exists' && (
-                    <input
-                      type="text"
-                      placeholder="Valor esperado"
-                      value={a.expectedValue ?? ''}
-                      onChange={(e) => {
-                        const next = [...assertions];
-                        next[idx] = { ...next[idx], expectedValue: e.target.value };
-                        setAssertions(next);
-                      }}
-                      className={`${typeMeta?.needsTarget ? 'sm:col-span-2' : 'sm:col-span-3'} rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs font-mono`}
-                    />
-                  )}
-
-                  <select
-                    aria-label="Severidad"
-                    value={a.severity}
-                    onChange={(e) => {
-                      const next = [...assertions];
-                      next[idx] = {
-                        ...next[idx],
-                        severity: e.target.value as 'degraded' | 'down',
-                      };
-                      setAssertions(next);
-                    }}
-                    className="sm:col-start-11 sm:w-28 rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs"
-                  >
-                    <option value="down">Caído</option>
-                    <option value="degraded">Degradado</option>
-                  </select>
-
-                  <button
-                    type="button"
-                    aria-label="Eliminar aserción"
-                    onClick={() => setAssertions(assertions.filter((_, i) => i !== idx))}
-                    className="sm:col-start-12 justify-self-end p-1.5 text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
                 </div>
               );
             })}
@@ -559,9 +582,13 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
             role="alert"
             className="rounded-lg border border-[var(--down)] bg-[var(--down-bg)] text-[var(--down-ink)] px-4 py-3 text-sm"
           >
-            {saveMutation.error instanceof Error
-              ? saveMutation.error.message
-              : 'Error al guardar el monitor.'}
+            {saveMutation.error instanceof ApiError
+              ? saveErrorMessage(
+                  saveMutation.error.status,
+                  saveMutation.error.problem?.errors,
+                  saveMutation.error.problem?.detail,
+                )
+              : saveErrorMessage(undefined)}
           </div>
         )}
 
