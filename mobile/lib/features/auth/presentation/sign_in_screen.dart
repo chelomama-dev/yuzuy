@@ -41,6 +41,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final notice =
+        _error ??
+        (ref.watch(sessionExpiredNoticeProvider)
+            ? 'Tu sesión ha caducado. Vuelve a iniciar sesión.'
+            : null);
 
     return Scaffold(
       body: SafeArea(
@@ -75,7 +80,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  if (_error case final message?) ...[
+                  if (notice case final message?) ...[
                     Card(
                       color: scheme.errorContainer,
                       child: Padding(

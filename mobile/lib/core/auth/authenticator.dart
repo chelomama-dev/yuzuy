@@ -3,7 +3,14 @@ class AuthCancelledException implements Exception {
   const AuthCancelledException();
 }
 
-/// Thrown when interactive sign-in or token refresh fails.
+/// Thrown when the stored session can no longer be renewed (refresh token
+/// expired or revoked): the user has to sign in again.
+class SessionExpiredException implements Exception {
+  const SessionExpiredException();
+}
+
+/// Thrown when interactive sign-in fails, or when renewing the session failed
+/// for a transient reason (no network): the session is kept, so retrying works.
 class AuthException implements Exception {
   const AuthException(this.message);
 
@@ -18,7 +25,18 @@ abstract interface class Authenticator {
   Future<bool> isSignedIn();
   Future<void> signIn();
   Future<void> signOut();
+
+  /// Forgets the stored session without the browser round trip of [signOut].
+  Future<void> clearSession();
+
+  /// Headers for the next request, renewing the access token when it is about
+  /// to expire. Throws [SessionExpiredException] or [AuthException].
   Future<Map<String, String>> authHeaders();
+
+  /// Renews the access token even if it still looks valid, after the API
+  /// rejected it with `401`. Throws [SessionExpiredException] or
+  /// [AuthException].
+  Future<void> forceRefresh();
 }
 
 /// Headers accepted by the API in `Development` when Entra is not configured.
@@ -43,6 +61,12 @@ class DevHeaderAuthenticator implements Authenticator {
   Future<void> signOut() async {}
 
   @override
+  Future<void> clearSession() async {}
+
+  @override
+  Future<void> forceRefresh() async {}
+
+  @override
   Future<Map<String, String>> authHeaders() async => {
     'X-Dev-User-Id': userId,
     'X-Dev-User-Email': email,
@@ -64,6 +88,12 @@ class AnonymousAuthenticator implements Authenticator {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<void> clearSession() async {}
+
+  @override
+  Future<void> forceRefresh() async {}
 
   @override
   Future<Map<String, String>> authHeaders() async => const {};

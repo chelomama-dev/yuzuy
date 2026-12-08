@@ -89,13 +89,20 @@ class EntraAuthenticator implements Authenticator {
   }
 
   @override
+  Future<void> clearSession() => _clearTokens();
+
+  @override
   Future<Map<String, String>> authHeaders() async {
     final token = await _validAccessToken();
-    if (token == null || token.isEmpty) return const {};
     return {'Authorization': 'Bearer $token'};
   }
 
-  Future<String?> _validAccessToken() async {
+  @override
+  Future<void> forceRefresh() async {
+    await _refresh();
+  }
+
+  Future<String> _validAccessToken() async {
     final accessToken = await _storage.read(key: _accessTokenKey);
     final expiresRaw = await _storage.read(key: _expiresAtKey);
     final expiresAt = expiresRaw == null ? null : DateTime.tryParse(expiresRaw);
@@ -106,12 +113,25 @@ class EntraAuthenticator implements Authenticator {
         (expiresAt == null ||
             _clock().toUtc().isBefore(expiresAt.subtract(_refreshMargin)));
     if (isFresh) return accessToken;
+    return _refresh();
+  }
 
+  /// Requests that need a new token at the same time share one refresh.
+  Future<String> _refresh() =>
+      _refreshing ??= _refreshOnce().whenComplete(() => _refreshing = null);
+
+  Future<String>? _refreshing;
+
+  Future<String> _refreshOnce() async {
     final refreshToken = await _storage.read(key: _refreshTokenKey);
-    if (refreshToken == null || refreshToken.isEmpty) return accessToken;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      await _clearTokens();
+      throw const SessionExpiredException();
+    }
 
+    final TokenResponse result;
     try {
-      final result = await _appAuth.token(
+      result = await _appAuth.token(
         TokenRequest(
           config.entraClientId.trim(),
           config.entraRedirectUri.trim(),
@@ -120,18 +140,41 @@ class EntraAuthenticator implements Authenticator {
           scopes: _scopes,
         ),
       );
-      await _persistTokens(
-        accessToken: result.accessToken,
-        refreshToken: result.refreshToken ?? refreshToken,
-        idToken: result.idToken,
-        expiration: result.accessTokenExpirationDateTime,
-      );
-      return result.accessToken;
+    } on FlutterAppAuthPlatformException catch (e) {
+      if (_sessionRejected.contains(e.platformErrorDetails.error)) {
+        await _clearTokens();
+        throw const SessionExpiredException();
+      }
+      throw const AuthException(_transientRefreshMessage);
     } on Object {
-      await _clearTokens();
-      return null;
+      // Typically no network yet (the app just came back to the foreground):
+      // keep the tokens so the next attempt can renew them.
+      throw const AuthException(_transientRefreshMessage);
     }
+
+    final accessToken = result.accessToken;
+    if (accessToken == null || accessToken.isEmpty) {
+      throw const AuthException(_transientRefreshMessage);
+    }
+    await _persistTokens(
+      accessToken: accessToken,
+      refreshToken: result.refreshToken ?? refreshToken,
+      idToken: result.idToken,
+      expiration: result.accessTokenExpirationDateTime,
+    );
+    return accessToken;
   }
+
+  /// OAuth errors meaning the refresh token will never work again.
+  static const _sessionRejected = {
+    FlutterAppAuthOAuthError.invalidGrant,
+    'interaction_required',
+    'login_required',
+    'consent_required',
+  };
+
+  static const _transientRefreshMessage =
+      'No se pudo renovar la sesión. Revisa tu conexión e inténtalo de nuevo.';
 
   Future<void> _persistTokens({
     required String? accessToken,

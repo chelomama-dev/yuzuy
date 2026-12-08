@@ -23,6 +23,12 @@ class StaticAuthenticator implements Authenticator {
   Future<void> signOut() async {}
 
   @override
+  Future<void> clearSession() async {}
+
+  @override
+  Future<void> forceRefresh() async {}
+
+  @override
   Future<Map<String, String>> authHeaders() async => headers;
 }
 

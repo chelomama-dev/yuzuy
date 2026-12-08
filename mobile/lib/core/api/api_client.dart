@@ -4,7 +4,14 @@ import 'package:yuzuy/core/auth/authenticator.dart';
 import 'package:yuzuy/core/config/app_config.dart';
 
 /// Builds the `dio` instance used for every call to the Yuzuy API.
-Dio createDio(AppConfig config, Authenticator authenticator) {
+///
+/// [onSessionExpired] runs when the session can't be renewed any more, so the
+/// app can send the user back to sign-in instead of showing a dead end.
+Dio createDio(
+  AppConfig config,
+  Authenticator authenticator, {
+  void Function()? onSessionExpired,
+}) {
   final dio = Dio(
     BaseOptions(
       baseUrl: config.apiBaseUrl,
@@ -14,14 +21,22 @@ Dio createDio(AppConfig config, Authenticator authenticator) {
       receiveTimeout: const Duration(seconds: 45),
     ),
   );
-  dio.interceptors.add(AuthInterceptor(authenticator));
+  dio.interceptors.add(
+    AuthInterceptor(dio, authenticator, onSessionExpired: onSessionExpired),
+  );
   return dio;
 }
 
+/// Adds the credentials to every request. On a `401` it renews the token and
+/// retries once; if the API still refuses it, the session is over.
 class AuthInterceptor extends Interceptor {
-  AuthInterceptor(this._authenticator);
+  AuthInterceptor(this._dio, this._authenticator, {this.onSessionExpired});
 
+  static const _retriedKey = 'yuzuy.auth.retried';
+
+  final Dio _dio;
   final Authenticator _authenticator;
+  final void Function()? onSessionExpired;
 
   @override
   Future<void> onRequest(
@@ -32,8 +47,42 @@ class AuthInterceptor extends Interceptor {
       options.headers.addAll(await _authenticator.authHeaders());
       handler.next(options);
     } on Object catch (error) {
+      if (error is SessionExpiredException) onSessionExpired?.call();
       handler.reject(DioException(requestOptions: options, error: error));
     }
+  }
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final options = err.requestOptions;
+    if (err.response?.statusCode != 401) return handler.next(err);
+
+    if (options.extra[_retriedKey] == true) {
+      await _expire();
+      return handler.next(err);
+    }
+
+    try {
+      await _authenticator.forceRefresh();
+      options.extra[_retriedKey] = true;
+      handler.resolve(await _dio.fetch<Object?>(options));
+    } on SessionExpiredException catch (error) {
+      onSessionExpired?.call();
+      handler.next(err.copyWith(error: error));
+    } on DioException catch (retryError) {
+      handler.next(retryError);
+    } on Object catch (error) {
+      // Transient (no network): keep the session so "Reintentar" works.
+      handler.next(err.copyWith(error: error));
+    }
+  }
+
+  Future<void> _expire() async {
+    await _authenticator.clearSession();
+    onSessionExpired?.call();
   }
 }
 
@@ -83,6 +132,9 @@ class ApiClient {
   }
 
   static ApiException _toApiException(DioException e) {
+    if (e.error is SessionExpiredException) {
+      return const ApiException(statusCode: 401);
+    }
     final response = e.response;
     if (response == null) return const ApiException();
 
