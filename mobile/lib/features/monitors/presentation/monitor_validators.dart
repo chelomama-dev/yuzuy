@@ -84,6 +84,29 @@ String? validateExpected(
   return null;
 }
 
+const _serverAssertionMessages = {
+  'type': 'Tipo de aserción no válido.',
+  'operator': 'Esta condición no se aplica a este tipo.',
+  'target': 'La expresión o el nombre de la cabecera no es válido.',
+  'expectedValue': 'El valor esperado no es válido.',
+};
+
+/// Maps the API's field errors (`assertions[2].target`) to Spanish messages
+/// per assertion index. The API writes English, so only the field is used.
+Map<int, Map<String, String>> assertionServerErrors(
+  Map<String, List<String>> errors,
+) {
+  final pattern = RegExp(r'^assertions\[(\d+)\]\.(\w+)$');
+  final result = <int, Map<String, String>>{};
+  for (final key in errors.keys) {
+    final match = pattern.firstMatch(key);
+    final message = _serverAssertionMessages[match?.group(2)];
+    if (match == null || message == null) continue;
+    (result[int.parse(match.group(1)!)] ??= {})[match.group(2)!] = message;
+  }
+  return result;
+}
+
 /// Headers whose value should not be readable over someone's shoulder.
 bool isSensitiveHeader(String name) {
   final lower = name.toLowerCase();

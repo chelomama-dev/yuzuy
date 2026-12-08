@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:yuzuy/app/theme.dart';
+import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/utils/curl_parser.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
@@ -222,7 +223,17 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
       }
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _saving = false);
+      setState(() {
+        _saving = false;
+        if (error case ApiException(statusCode: 400, :final errors)) {
+          final byIndex = assertionServerErrors(errors);
+          for (final (index, assertion) in _assertions.indexed) {
+            assertion.serverErrors
+              ..clear()
+              ..addAll(byIndex[index] ?? const {});
+          }
+        }
+      });
       showMessage(context, errorMessage(error));
     }
   }

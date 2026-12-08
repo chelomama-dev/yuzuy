@@ -216,4 +216,6 @@ export interface ProblemDetails {
   title?: string;
   status?: number;
   detail?: string;
+  /** Field errors of a `400`, keyed like `assertions[0].target`. */
+  errors?: Record<string, string[]>;
 }

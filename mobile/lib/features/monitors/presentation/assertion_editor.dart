@@ -37,7 +37,7 @@ class AssertionForm {
     type,
     expectedValue: switch (type) {
       AssertionType.statusCode => '200',
-      AssertionType.maxLatencyMs => '500',
+      AssertionType.maxLatencyMs => '1000',
       AssertionType.minSslDays => '14',
       _ => null,
     },
@@ -49,6 +49,10 @@ class AssertionForm {
   final TextEditingController expected;
   AssertionOperator op;
   AssertionSeverity severity;
+
+  /// Spanish messages for the fields the API rejected, keyed like
+  /// `target`; each one clears as soon as the user edits that field.
+  final serverErrors = <String, String>{};
 
   Assertion toAssertion() => Assertion(
     assertionId: assertionId,
@@ -80,6 +84,10 @@ class AssertionEditor extends StatelessWidget {
   /// Called after the editor mutates [assertion].
   final VoidCallback onChanged;
   final VoidCallback onRemove;
+
+  void _clearServerError(String field) {
+    if (assertion.serverErrors.remove(field) != null) onChanged();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -128,19 +136,25 @@ class AssertionEditor extends StatelessWidget {
                       ? r'$.status'
                       : 'Content-Type',
                 ),
+                forceErrorText: assertion.serverErrors['target'],
+                onChanged: (_) => _clearServerError('target'),
                 validator: (value) => validateTarget(assertion.type, value),
               ),
             if (operators.length > 1)
               DropdownButtonFormField<AssertionOperator>(
                 initialValue: assertion.op,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Condición'),
+                decoration: InputDecoration(
+                  labelText: 'Condición',
+                  errorText: assertion.serverErrors['operator'],
+                ),
                 items: [
                   for (final op in operators)
                     DropdownMenuItem(value: op, child: Text(operatorLabel(op))),
                 ],
                 onChanged: (op) {
                   assertion.op = op!;
+                  assertion.serverErrors.remove('operator');
                   onChanged();
                 },
               ),
@@ -159,6 +173,8 @@ class AssertionEditor extends StatelessWidget {
                     _ => 'Valor esperado',
                   },
                 ),
+                forceErrorText: assertion.serverErrors['expectedValue'],
+                onChanged: (_) => _clearServerError('expectedValue'),
                 validator: (value) =>
                     validateExpected(assertion.type, assertion.op, value),
               ),

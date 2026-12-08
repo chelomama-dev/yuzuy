@@ -10,9 +10,9 @@ class ApiException implements Exception {
   /// Spanish text ready to show in the UI.
   String get userMessage => switch (statusCode) {
     null => 'No se puede conectar con el servidor.',
-    400 when errors.isNotEmpty =>
-      'Datos no válidos: ${errors.keys.join(', ')}.',
-    400 => 'Datos no válidos.',
+    400 when _fieldNames.isNotEmpty =>
+      'Datos no válidos. Revisa: ${_fieldNames.join(', ')}.',
+    400 => 'Datos no válidos. Revisa los campos marcados.',
     401 => 'Tu sesión no es válida. Vuelve a iniciar sesión.',
     403 => 'No tienes permiso para hacer esto.',
     404 => 'No se ha encontrado. Puede que se haya eliminado.',
@@ -21,6 +21,26 @@ class ApiException implements Exception {
     409 => detail ?? 'La operación entra en conflicto con otra.',
     429 => detail ?? 'Has alcanzado el límite diario. Inténtalo mañana.',
     _ => 'El servidor ha fallado. Inténtalo de nuevo.',
+  };
+
+  /// Spanish names of the rejected fields; the API's own messages are English.
+  List<String> get _fieldNames => {
+    for (final key in errors.keys)
+      ?_spanishFieldNames[key.split(RegExp(r'[.\[]')).first],
+  }.toList();
+
+  static const _spanishFieldNames = {
+    'name': 'nombre',
+    'url': 'URL',
+    'httpMethod': 'método',
+    'intervalSeconds': 'intervalo',
+    'timeoutMs': 'timeout',
+    'headers': 'cabeceras',
+    'body': 'cuerpo',
+    'projectId': 'proyecto',
+    'assertions': 'aserciones',
+    'email': 'email',
+    'timeZone': 'zona horaria',
   };
 
   @override
