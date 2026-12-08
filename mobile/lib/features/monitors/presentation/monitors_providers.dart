@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yuzuy/features/dashboard/presentation/dashboard_providers.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/features/monitors/data/fake_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/http_monitors_repository.dart';
@@ -51,6 +52,34 @@ final checksProvider = FutureProvider.autoDispose
           .watch(monitorsRepositoryProvider)
           .listChecks(key.teamId, key.monitorId, limit: historyLength),
     );
+
+final projectActionsProvider = Provider<ProjectActions>(ProjectActions.new);
+
+/// Project writes, followed by the refresh of whatever they made stale.
+class ProjectActions {
+  ProjectActions(this._ref);
+
+  final Ref _ref;
+
+  ProjectsRepository get _repository => _ref.read(projectsRepositoryProvider);
+
+  Future<Project> create(String teamId, String name) async {
+    final project = await _repository.createProject(teamId, name.trim());
+    _ref.invalidate(projectsProvider(teamId));
+    return project;
+  }
+
+  /// The monitors of the project stay, without a project.
+  Future<void> delete(String teamId, String projectId) async {
+    await _repository.deleteProject(teamId, projectId);
+    if (_ref.read(projectFilterProvider) == projectId) {
+      _ref.read(projectFilterProvider.notifier).select(null);
+    }
+    _ref
+      ..invalidate(projectsProvider(teamId))
+      ..invalidate(monitorsProvider(teamId));
+  }
+}
 
 final monitorActionsProvider = Provider<MonitorActions>(MonitorActions.new);
 

@@ -101,6 +101,22 @@ void main() {
     expect(find.text('Probar ahora'), findsOneWidget);
   });
 
+  testWidgets('creates a project from the form and assigns it', (tester) async {
+    final monitors = await openNew(tester);
+    await type(tester, 'field-name', 'Salud');
+    await type(tester, 'field-url', 'https://api.example.com/health');
+
+    await tapVisible(tester, find.text('Nuevo proyecto'));
+    await tester.enterText(find.byKey(const Key('project-name')), 'Interno');
+    await tester.tap(find.text('Crear'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Interno'), findsOneWidget);
+    await tapVisible(tester, find.text('Crear monitor'));
+
+    expect(monitors.drafts.single.projectId, startsWith('demo-project-'));
+  });
+
   testWidgets('"Pegar cURL" fills the form', (tester) async {
     final monitors = await openNew(tester);
 

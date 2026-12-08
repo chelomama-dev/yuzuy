@@ -41,6 +41,13 @@ class FakeMonitorsRepository implements MonitorsRepository {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
   }
 
+  /// What the API does to the monitors of a deleted project.
+  void unassignProject(String teamId, String projectId) {
+    for (final record in _byTeam[teamId] ?? const <_Record>[]) {
+      if (record.projectId == projectId) record.projectId = null;
+    }
+  }
+
   @override
   Future<List<MonitorSummary>> listMonitors(
     String teamId, {

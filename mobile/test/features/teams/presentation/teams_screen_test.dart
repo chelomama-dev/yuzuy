@@ -29,13 +29,87 @@ void main() {
   Future<void> open(WidgetTester tester, {FakeTeamsRepository? teams}) =>
       pumpApp(tester, location: '/teams', teams: teams);
 
+  Future<void> reveal(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(finder, 200);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('creates a project for the active team', (tester) async {
+    await open(tester);
+
+    await reveal(tester, find.text('Proyectos de Core API'));
+    expect(find.byKey(const Key('project-tile-Pagos')), findsOneWidget);
+
+    await reveal(tester, find.text('Nuevo proyecto'));
+    await tester.tap(find.text('Nuevo proyecto'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('project-name')), ' Interno ');
+    await tester.tap(find.text('Crear'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('project-tile-Interno')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('project-tile-Interno')),
+        matching: find.text('0 monitores'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('explains a duplicate project name inside the dialog', (
+    tester,
+  ) async {
+    await open(tester);
+
+    await reveal(tester, find.text('Nuevo proyecto'));
+    await tester.tap(find.text('Nuevo proyecto'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('project-name')), 'pagos');
+    await tester.tap(find.text('Crear'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Ya existe un proyecto con ese nombre en el equipo.'),
+      findsOneWidget,
+    );
+    expect(find.text('Nuevo proyecto'), findsWidgets);
+  });
+
+  testWidgets('deletes a project after confirmation', (tester) async {
+    await open(tester);
+
+    final tile = find.byKey(const Key('project-tile-Staging'));
+    await reveal(tester, tile);
+    await tester.tap(
+      find.descendant(of: tile, matching: find.byTooltip('Eliminar proyecto')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar «Staging»?'), findsOneWidget);
+
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+
+    expect(tile, findsNothing);
+  });
+
   testWidgets('lists teams, members with roles and invitations', (
     tester,
   ) async {
     await open(tester);
 
     expect(find.text('Invitaciones pendientes'), findsOneWidget);
-    expect(find.text('Staging'), findsOneWidget);
+    // The invited team; a project of the active team has the same name.
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Invitación de Grace · caduca el 6 dic 2026'),
+          matching: find.byType(Card),
+        ),
+        matching: find.text('Staging'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.text('Invitación de Grace · caduca el 6 dic 2026'),
       findsOneWidget,

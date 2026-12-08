@@ -10,6 +10,7 @@ import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_editor.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_labels.dart';
+import 'package:yuzuy/features/monitors/presentation/create_project_dialog.dart';
 import 'package:yuzuy/features/monitors/presentation/curl_import_dialog.dart';
 import 'package:yuzuy/features/monitors/presentation/header_field.dart';
 import 'package:yuzuy/features/monitors/presentation/monitor_validators.dart';
@@ -381,8 +382,8 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
     final projects =
         ref.watch(projectsProvider(widget.teamId)).value ?? const <Project>[];
     final known = projects.any((p) => p.projectId == _projectId);
-    return DropdownButtonFormField<String?>(
-      key: ValueKey('project-${projects.length}'),
+    final dropdown = DropdownButtonFormField<String?>(
+      key: ValueKey('project-${projects.length}-$_projectId'),
       initialValue: _projectId,
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'Proyecto'),
@@ -399,6 +400,24 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
       ],
       onChanged: (projectId) => _change(() => _projectId = projectId),
     );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        dropdown,
+        TextButton.icon(
+          onPressed: _createProject,
+          icon: const Icon(Icons.create_new_folder_outlined),
+          label: const Text('Nuevo proyecto'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _createProject() async {
+    final project = await showCreateProjectDialog(context, widget.teamId);
+    if (project != null && mounted) {
+      _change(() => _projectId = project.projectId);
+    }
   }
 
   List<Widget> _headerSection() {
