@@ -353,7 +353,7 @@ All monitors belong to a `teamId`. Non-members receive `404 Not Found`.
 ### `GET /api/teams/{teamId}/monitors`
 Optional query parameters:
 - `projectId` (UUID)
-- `status`: `"up"` | `"degraded"` | `"down"` | `"paused"`
+- `status`: `"pending"` | `"up"` | `"degraded"` | `"down"` | `"paused"`
 
 `200 OK`
 ```json
@@ -379,7 +379,7 @@ Optional query parameters:
 }
 ```
 - `projectId`, `lastCheckedAt`, `lastTotalMs`, `uptime24hPercent`, `sslDaysRemaining`: *nullable*.
-- `status`: `"pending"` | `"up"` | `"degraded"` | `"down"` | `"paused"`. `"pending"` means the monitor is not paused and has no check yet (`lastCheckedAt` is `null`); a new monitor gets its first scheduled check within seconds. Clients should show it as pending, not as up, and may poll the monitor every few seconds until the first result lands. The `status` query filter does not accept `"pending"`.
+- `status`: `"pending"` | `"up"` | `"degraded"` | `"down"` | `"paused"`. `"pending"` means the monitor is not paused and has no check yet (`lastCheckedAt` is `null`); a new monitor gets its first scheduled check within seconds. Clients should show it as pending, not as up, and may poll the monitor every few seconds until the first result lands.
 
 ### `POST /api/teams/{teamId}/monitors`
 Request:
@@ -678,7 +678,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
-- **2026-12-08:** Monitor `status` (list and detail) can be `"pending"` until the first check of a monitor that is not paused. Clients that don't know it should treat it as unknown, not as up.
+- **2026-12-08:** Monitor `status` (list and detail) can be `"pending"` until the first check of a monitor that is not paused, and the list accepts `?status=pending`. Monitors created before this change that were never checked become pending. Clients that don't know it should treat it as unknown, not as up.
 - **2026-12-07:** Removed `POST /api/auth/reviewer` and the API-issued reviewer tokens ([ADR 0005](adr/0005-store-reviewer-access.md), superseded by [ADR 0008](adr/0008-email-password-sign-in.md)). Store reviewers now sign in with an ordinary Entra email + password account.
 - **2026-12-04:** `POST .../check-now` is limited to 10 calls per user per UTC day and returns `429 Too Many Requests` with a Spanish `detail` beyond that ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)).
 - **2026-12-04:** Free-plan limits ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)): `intervalSeconds` is now `300`–`86400` (default `300`, was `30`–`86400`, default `60`), and a team can have at most 20 monitors (`409` on create). Existing monitors under five minutes are moved to five minutes by a migration; teams already over 20 keep their monitors but cannot create more.
