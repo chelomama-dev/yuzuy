@@ -7,6 +7,7 @@ String statusLabel(MonitorStatus status) => switch (status) {
   MonitorStatus.degraded => 'Degradado',
   MonitorStatus.down => 'Caído',
   MonitorStatus.paused => 'En pausa',
+  MonitorStatus.pending => 'Pendiente',
   MonitorStatus.unknown => 'Sin datos',
 };
 
@@ -16,6 +17,7 @@ IconData statusIcon(MonitorStatus status) => switch (status) {
   MonitorStatus.degraded => Icons.warning_rounded,
   MonitorStatus.down => Icons.cancel,
   MonitorStatus.paused => Icons.pause_circle,
+  MonitorStatus.pending => Icons.schedule,
   MonitorStatus.unknown => Icons.help,
 };
 

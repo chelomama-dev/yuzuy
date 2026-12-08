@@ -84,6 +84,7 @@ export function MonitorsTable({
             className="rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
           >
             <option value="all">Todos los estados</option>
+            <option value="pending">Pendientes</option>
             <option value="up">Activos</option>
             <option value="degraded">Degradados</option>
             <option value="down">Caídos</option>

@@ -440,7 +440,7 @@ class _Record {
 
   MonitorStatus get status {
     if (isPaused) return MonitorStatus.paused;
-    return checks.isEmpty ? MonitorStatus.up : checks.first.status;
+    return checks.isEmpty ? MonitorStatus.pending : checks.first.status;
   }
 
   MonitorDetail toDetail() {

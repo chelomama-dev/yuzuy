@@ -21,6 +21,7 @@ class TeamHealth {
       MonitorStatus.down,
       MonitorStatus.degraded,
       MonitorStatus.up,
+      MonitorStatus.pending,
       MonitorStatus.unknown,
     ]) {
       if (count(status) > 0) return status;
@@ -33,8 +34,9 @@ const _urgency = {
   MonitorStatus.down: 0,
   MonitorStatus.degraded: 1,
   MonitorStatus.unknown: 2,
-  MonitorStatus.up: 3,
-  MonitorStatus.paused: 4,
+  MonitorStatus.pending: 3,
+  MonitorStatus.up: 4,
+  MonitorStatus.paused: 5,
 };
 
 /// What needs attention first, then alphabetically.

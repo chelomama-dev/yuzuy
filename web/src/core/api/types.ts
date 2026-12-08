@@ -1,4 +1,5 @@
-export type MonitorStatus = 'up' | 'degraded' | 'down' | 'paused';
+/** `pending`: not paused and no check yet (docs/api.md). */
+export type MonitorStatus = 'pending' | 'up' | 'degraded' | 'down' | 'paused';
 export type CheckStatus = 'up' | 'degraded' | 'down';
 export type TeamRole = 'admin' | 'member';
 export type AssertionType =

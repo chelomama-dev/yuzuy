@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Lock, Pause, Pencil, Play, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
@@ -23,18 +23,39 @@ const phaseColors = [
   { key: 'ttfbMs' as const, label: 'TTFB', color: '#d9e021' },
 ];
 
+const PENDING_POLL_INTERVAL_MS = 3000;
+const PENDING_POLL_LIMIT_MS = 2 * 60 * 1000;
+
 export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
   const { monitorId = '' } = useParams();
   const navigate = useNavigate();
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();
   const [hours, setHours] = useState<number>(24);
+  const [openedAt] = useState(() => Date.now());
 
   const monitorQuery = useQuery({
     queryKey: ['monitor', teamId, monitorId],
     queryFn: () => apiClient.getMonitor(teamId, monitorId),
     enabled: Boolean(teamId && monitorId),
+    // A new monitor gets its first check within seconds: look again until it lands, for a while.
+    refetchInterval: (query) =>
+      query.state.data?.status === 'pending' && Date.now() - openedAt < PENDING_POLL_LIMIT_MS
+        ? PENDING_POLL_INTERVAL_MS
+        : false,
   });
+
+  const monitorStatus = monitorQuery.data?.status;
+  const previousStatus = useRef(monitorStatus);
+  useEffect(() => {
+    if (previousStatus.current === 'pending' && monitorStatus && monitorStatus !== 'pending') {
+      // The first result landed: bring in its check and stats, and the list's status.
+      void queryClient.invalidateQueries({ queryKey: ['monitor-checks', teamId, monitorId] });
+      void queryClient.invalidateQueries({ queryKey: ['monitor-stats', teamId, monitorId] });
+      void queryClient.invalidateQueries({ queryKey: ['monitors', teamId] });
+    }
+    previousStatus.current = monitorStatus;
+  }, [monitorStatus, queryClient, teamId, monitorId]);
 
   const checksQuery = useQuery({
     queryKey: ['monitor-checks', teamId, monitorId],
@@ -139,6 +160,11 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
             <span className="font-semibold text-[var(--ink)] mr-2">{monitor.httpMethod}</span>
             {monitor.url}
           </p>
+          {monitor.status === 'pending' && (
+            <p role="status" className="text-xs text-[var(--ink-muted)]">
+              Esperando la primera comprobación. Se actualiza sola en unos segundos.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
