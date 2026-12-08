@@ -54,7 +54,7 @@ param workerMinReplicas int = 1
 param sqlSkuName string = 'Basic'
 
 @description('How long yuzuy-worker sleeps when no monitor is active (TimeSpan). The database has a fixed price, so short is fine: a new first monitor waits at most this long for its first check.')
-param workerIdlePollInterval string = '00:01:00'
+param workerIdlePollInterval string = '00:00:05'
 
 @description('Deploy yuzuy-worker. False parks the check engine entirely (no scheduled checks).')
 param deployWorker bool = true

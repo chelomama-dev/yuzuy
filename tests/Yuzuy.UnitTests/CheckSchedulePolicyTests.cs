@@ -40,11 +40,12 @@ public sealed class CheckSchedulePolicyTests
     }
 
     [Fact]
-    public void Defaults_PollAtMostOncePerMinuteWhileMonitorsAreActive()
+    public void Defaults_PickUpANewMonitorWithinSeconds()
     {
+        // A monitor is due as soon as it's created, so its first check must not wait for a long sleep.
         var defaults = new CheckSchedulePolicy();
 
-        Assert.Equal(TimeSpan.FromMinutes(1), defaults.NextDelay(Now, Now.AddHours(1)));
-        Assert.Equal(TimeSpan.FromMinutes(1), defaults.NextDelay(Now, nextDueAtUtc: null));
+        Assert.Equal(TimeSpan.FromSeconds(5), defaults.NextDelay(Now, Now.AddHours(1)));
+        Assert.Equal(TimeSpan.FromSeconds(5), defaults.NextDelay(Now, nextDueAtUtc: null));
     }
 }

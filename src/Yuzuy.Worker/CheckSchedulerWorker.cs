@@ -7,7 +7,7 @@ namespace Yuzuy.Worker;
 /// <summary>
 /// Claims due monitors and runs their checks side by side, so a slow target only holds its own slot. Safe to run in
 /// several replicas: a monitor is leased to one of them at a time. Between claims it sleeps as
-/// <see cref="CheckSchedulePolicy"/> says, so an idle scheduler lets Azure SQL serverless auto-pause.
+/// <see cref="CheckSchedulePolicy"/> says, so a new monitor gets its first check within seconds.
 /// </summary>
 public sealed class CheckSchedulerWorker(
     IServiceScopeFactory scopes,
@@ -79,7 +79,7 @@ public sealed class CheckSchedulerWorker(
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            // The database may be briefly away (Azure SQL serverless resuming); try again within the max interval.
+            // The database may be briefly away; try again within the max interval.
             logger.LogError(ex, "Could not claim due monitors.");
             return ([], _policy.MaxPollInterval);
         }
