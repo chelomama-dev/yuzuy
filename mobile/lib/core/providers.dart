@@ -4,6 +4,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/api/api_client.dart';
+import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/auth/authenticator.dart';
 import 'package:yuzuy/core/auth/entra_authenticator.dart';
 import 'package:yuzuy/core/config/app_config.dart';
@@ -36,7 +37,12 @@ Authenticator _buildAuthenticator(AppConfig config, DateTime Function() clock) {
 
 final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(
-    createDio(ref.watch(appConfigProvider), ref.watch(authenticatorProvider)),
+    createDio(
+      ref.watch(appConfigProvider),
+      ref.watch(authenticatorProvider),
+      onSessionExpired: () =>
+          ref.read(authStateProvider.notifier).expireSession(),
+    ),
   ),
 );
 
