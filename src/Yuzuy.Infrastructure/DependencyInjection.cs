@@ -125,6 +125,8 @@ public static class DependencyInjection
         var clientOptions = new EmailClientOptions();
         // The outbox owns retries and honours Retry-After itself; SDK retries would block the worker on a 429.
         clientOptions.Retry.MaxRetries = 0;
+        // Keeps one slow send inside EmailOutboxProcessor.LeaseSafetyMargin.
+        clientOptions.Retry.NetworkTimeout = TimeSpan.FromSeconds(30);
         services.AddSingleton(new EmailClient(new Uri(options.AcsEndpoint), new DefaultAzureCredential(), clientOptions));
         services.AddSingleton<IEmailSender, AcsEmailSender>();
     }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Checks;
+using Yuzuy.Domain.Notifications;
 using Yuzuy.Infrastructure.Persistence;
 
 namespace Yuzuy.Api.Tests;
@@ -117,6 +118,63 @@ public sealed class EmailAlertsIntegrationTests(YuzuyApiFixture fixture)
 
         Assert.False(await db.EmailOutbox.AnyAsync(e => e.UserId == userId));
     }
+
+    [Fact]
+    public async Task Outbox_ClaimsAreExclusiveUntilTheLeaseEnds_AndOnlyTheHolderCanFinishARow()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var userId = Guid.Parse((await client.GetAsync("/api/me", HttpStatusCode.OK)).Id("userId"));
+
+        // Far in the past, so these claims never see (or lock) rows other tests queue in the shared database.
+        var t0 = new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var fresh = NewRow(userId, t0);
+        var stale = NewRow(userId, t0.AddHours(-25));
+
+        using var scope = fixture.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+        db.EmailOutbox.AddRange(fresh, stale);
+        await db.SaveChangesAsync();
+        var outbox = new EmailOutbox(db);
+        var ct = CancellationToken.None;
+
+        var lease = t0.AddMinutes(5);
+        var first = await outbox.ClaimDueAsync(10, t0, lease, ct);
+        Assert.Equal(new[] { fresh.Id, stale.Id }.Order(), first.Select(e => e.Id).Order());
+        Assert.All(first, e => Assert.True(e.ShouldSend is false, "The user is in no team, so nothing would be sent."));
+
+        // While the lease runs, nobody else gets them.
+        Assert.Empty(await outbox.ClaimDueAsync(10, t0.AddMinutes(4), t0.AddMinutes(9), ct));
+
+        // After it ends, another replica takes them over with its own lease...
+        var takeover = t0.AddMinutes(11);
+        Assert.Equal(2, (await outbox.ClaimDueAsync(10, t0.AddMinutes(6), takeover, ct)).Count);
+
+        // ...and the first replica can no longer remove or reschedule them.
+        await outbox.RemoveAsync(fresh.Id, lease, ct);
+        await outbox.RetryLaterAsync(fresh.Id, 3, t0.AddHours(1), lease, ct);
+        var untouched = await db.EmailOutbox.AsNoTracking().SingleAsync(e => e.Id == fresh.Id);
+        Assert.Equal(0, untouched.Attempts);
+        Assert.Equal(takeover, untouched.LockedUntilUtc);
+
+        await outbox.RemoveAsync(fresh.Id, takeover, ct);
+        Assert.False(await db.EmailOutbox.AnyAsync(e => e.Id == fresh.Id));
+
+        // The 24 h cut-off.
+        Assert.Equal(1, await outbox.RemoveCreatedBeforeAsync(t0.AddHours(-24), ct));
+        Assert.False(await db.EmailOutbox.AnyAsync(e => e.Id == stale.Id));
+    }
+
+    private static EmailOutboxMessage NewRow(Guid userId, DateTimeOffset createdAt) => new()
+    {
+        UserId = userId,
+        TeamId = Guid.NewGuid(),
+        MonitorId = Guid.NewGuid(),
+        AlertType = "incident_opened",
+        MonitorName = "Pagos",
+        OccurredAtUtc = createdAt,
+        CreatedAtUtc = createdAt,
+        NextAttemptAtUtc = createdAt
+    };
 
     /// <summary>Real time, but delays finish at once so draining the outbox isn't paced at 2.4 s per email.</summary>
     private sealed class NoWaitTimeProvider : TimeProvider

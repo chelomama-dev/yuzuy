@@ -59,12 +59,19 @@ public sealed class EmailOutbox(YuzuyDbContext db) : IEmailOutbox
         return rows;
     }
 
-    public Task RemoveAsync(Guid id, CancellationToken ct) =>
-        db.EmailOutbox.Where(e => e.Id == id).ExecuteDeleteAsync(ct);
-
-    public Task RetryLaterAsync(Guid id, int attempts, DateTimeOffset nextAttemptAtUtc, CancellationToken ct) =>
+    public Task RemoveAsync(Guid id, DateTimeOffset leaseUntilUtc, CancellationToken ct) =>
         db.EmailOutbox
-            .Where(e => e.Id == id)
+            .Where(e => e.Id == id && e.LockedUntilUtc == leaseUntilUtc)
+            .ExecuteDeleteAsync(ct);
+
+    public Task RetryLaterAsync(
+        Guid id,
+        int attempts,
+        DateTimeOffset nextAttemptAtUtc,
+        DateTimeOffset leaseUntilUtc,
+        CancellationToken ct) =>
+        db.EmailOutbox
+            .Where(e => e.Id == id && e.LockedUntilUtc == leaseUntilUtc)
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(e => e.Attempts, attempts)

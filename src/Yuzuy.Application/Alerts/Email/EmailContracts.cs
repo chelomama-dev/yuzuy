@@ -81,10 +81,19 @@ public interface IEmailOutbox
         DateTimeOffset leaseUntilUtc,
         CancellationToken ct);
 
-    /// <summary>Removes a row that was sent, rejected, or is no longer wanted.</summary>
-    Task RemoveAsync(Guid id, CancellationToken ct);
+    /// <summary>
+    /// Removes a row that was sent, rejected, or is no longer wanted, only while this caller still holds it
+    /// (<paramref name="leaseUntilUtc"/> from the claim): a row another replica re-claimed is left alone.
+    /// </summary>
+    Task RemoveAsync(Guid id, DateTimeOffset leaseUntilUtc, CancellationToken ct);
 
-    Task RetryLaterAsync(Guid id, int attempts, DateTimeOffset nextAttemptAtUtc, CancellationToken ct);
+    /// <summary>Releases a row to be tried again at <paramref name="nextAttemptAtUtc"/>, only while this caller holds it.</summary>
+    Task RetryLaterAsync(
+        Guid id,
+        int attempts,
+        DateTimeOffset nextAttemptAtUtc,
+        DateTimeOffset leaseUntilUtc,
+        CancellationToken ct);
 
     /// <summary>Drops rows created before <paramref name="createdBeforeUtc"/>: a day-old alert is noise.</summary>
     Task<int> RemoveCreatedBeforeAsync(DateTimeOffset createdBeforeUtc, CancellationToken ct);

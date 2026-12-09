@@ -99,7 +99,7 @@ public sealed class EmailAlertTests
         Assert.Equal(TimeSpan.FromMinutes(10), result.RateLimitedFor);
         Assert.Equal([first.Id], outbox.Removed);
         Assert.Equal(
-            [(second.Id, 0, Now.AddMinutes(10)), (third.Id, 0, Now.AddMinutes(10))],
+            [(second.Id, 0, Now.AddSeconds(5).AddMinutes(10)), (third.Id, 0, Now.AddSeconds(5).AddMinutes(10))],
             outbox.Retried);
     }
 
@@ -119,6 +119,39 @@ public sealed class EmailAlertTests
         Assert.Equal([lastChance.Id, rejected.Id], outbox.Removed);
     }
 
+    [Fact]
+    public async Task Processor_OnlyTouchesRowsUnderItsOwnLease()
+    {
+        var outbox = new FakeOutbox(Claimed(), Claimed() with { RecipientWantsEmail = false });
+
+        await Processor(outbox, new FakeSender(_ => EmailSendResult.Sent)).ProcessBatchAsync(CancellationToken.None);
+
+        Assert.All(outbox.Leases, lease => Assert.Equal(Now + EmailOutboxProcessor.Lease, lease));
+    }
+
+    [Fact]
+    public async Task Processor_HandsBackTheRestBeforeItsLeaseRunsOut()
+    {
+        var clock = new InstantTimeProvider(Now);
+        var items = Enumerable.Range(0, EmailOutboxProcessor.BatchSize).Select(_ => Claimed()).ToArray();
+        var outbox = new FakeOutbox(items);
+        // Every send takes 30 s (the client timeout), so the batch can't finish inside the lease.
+        var sender = new FakeSender(_ =>
+        {
+            clock.Advance(TimeSpan.FromSeconds(30));
+            return EmailSendResult.Sent;
+        });
+
+        var result = await Processor(outbox, sender, clock).ProcessBatchAsync(CancellationToken.None);
+
+        Assert.InRange(result.Sent, 1, items.Length - 1);
+        Assert.Equal(items.Length - result.Sent, outbox.Retried.Count);
+        Assert.All(outbox.Retried, r => Assert.Equal(0, r.Attempts));
+        Assert.True(
+            clock.GetUtcNow() < Now + EmailOutboxProcessor.Lease,
+            "It must stop sending before the lease ends.");
+    }
+
     [Theory]
     [InlineData(1, 1)]
     [InlineData(2, 2)]
@@ -130,8 +163,8 @@ public sealed class EmailAlertTests
         new EmailOptions { WebAppBaseUrl = "https://app.example.com/", ApiBaseUrl = "https://api.example.com" },
         _tokens);
 
-    private EmailOutboxProcessor Processor(FakeOutbox outbox, FakeSender sender) =>
-        new(outbox, sender, Composer(), new InstantTimeProvider(Now), NullLogger<EmailOutboxProcessor>.Instance);
+    private EmailOutboxProcessor Processor(FakeOutbox outbox, FakeSender sender, InstantTimeProvider? clock = null) =>
+        new(outbox, sender, Composer(), clock ?? new InstantTimeProvider(Now), NullLogger<EmailOutboxProcessor>.Instance);
 
     private static ClaimedEmail Claimed(
         string alertType = "incident_opened",
@@ -165,14 +198,23 @@ public sealed class EmailAlertTests
         public Task<IReadOnlyList<ClaimedEmail>> ClaimDueAsync(int max, DateTimeOffset nowUtc, DateTimeOffset leaseUntilUtc, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ClaimedEmail>>(Items.Take(max).ToList());
 
-        public Task RemoveAsync(Guid id, CancellationToken ct)
+        public List<DateTimeOffset> Leases { get; } = [];
+
+        public Task RemoveAsync(Guid id, DateTimeOffset leaseUntilUtc, CancellationToken ct)
         {
+            Leases.Add(leaseUntilUtc);
             Removed.Add(id);
             return Task.CompletedTask;
         }
 
-        public Task RetryLaterAsync(Guid id, int attempts, DateTimeOffset nextAttemptAtUtc, CancellationToken ct)
+        public Task RetryLaterAsync(
+            Guid id,
+            int attempts,
+            DateTimeOffset nextAttemptAtUtc,
+            DateTimeOffset leaseUntilUtc,
+            CancellationToken ct)
         {
+            Leases.Add(leaseUntilUtc);
             Retried.Add((id, attempts, nextAttemptAtUtc));
             return Task.CompletedTask;
         }
@@ -201,13 +243,25 @@ public sealed class EmailAlertTests
     }
 }
 
-/// <summary>A clock frozen at <paramref name="now"/> whose delays complete at once, so pacing doesn't slow tests.</summary>
+/// <summary>A manual clock starting at <paramref name="now"/>; pacing doesn't slow tests.</summary>
 internal sealed class InstantTimeProvider(DateTimeOffset now) : TimeProvider
 {
-    public override DateTimeOffset GetUtcNow() => now;
+    private DateTimeOffset _now = now;
 
-    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
-        new InstantTimer(callback, state, dueTime);
+    public override DateTimeOffset GetUtcNow() => _now;
+
+    public void Advance(TimeSpan by) => _now += by;
+
+    /// <summary>Delays finish at once but move the clock forward, as if the time had passed.</summary>
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        if (dueTime != Timeout.InfiniteTimeSpan)
+        {
+            Advance(dueTime);
+        }
+
+        return new InstantTimer(callback, state, dueTime);
+    }
 
     private sealed class InstantTimer : ITimer
     {
