@@ -1,6 +1,8 @@
 class AppConfig {
-  /// User-facing release version shown in the app UI (synced with `pubspec.yaml`).
-  static const appVersion = '0.1';
+  /// User-facing release version shown in the app UI. It must equal the
+  /// `version:` in `pubspec.yaml` (without the `+build` part), which is the
+  /// version of the AAB uploaded to Google Play; a test enforces it.
+  static const appVersion = '0.1.2';
 
   const AppConfig({
     required this.apiBaseUrl,

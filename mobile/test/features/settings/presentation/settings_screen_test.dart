@@ -58,7 +58,10 @@ void main() {
           200,
           scrollable: find.byType(Scrollable).first,
         );
-        expect(find.text('Yuzuy · Versión 0.1'), findsOneWidget);
+        expect(
+          find.text('Yuzuy · Versión ${AppConfig.appVersion}'),
+          findsOneWidget,
+        );
         await tester.scrollUntilVisible(
           find.byKey(const Key('timezone-dropdown')),
           -200,
