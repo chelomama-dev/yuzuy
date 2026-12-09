@@ -56,6 +56,7 @@ class DemoMeRepository implements MeRepository {
         timeZone: tz,
         quietHoursStart: start,
         quietHoursEnd: end,
+        emailAlertsEnabled: patch.emailAlertsEnabled,
       );
       return teams.getMe();
     }
@@ -69,6 +70,7 @@ class DemoMeRepository implements MeRepository {
       quietHoursEnd: end,
       teams: const [],
       invitations: const [],
+      emailAlertsEnabled: patch.emailAlertsEnabled ?? true,
     );
   }
 

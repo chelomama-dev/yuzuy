@@ -57,6 +57,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late bool _quietHoursEnabled;
   late TimeOfDay _quietStart;
   late TimeOfDay _quietEnd;
+  late bool _emailAlertsEnabled;
   var _saving = false;
   var _deleting = false;
 
@@ -84,6 +85,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     _quietEnd =
         _parseTime(profile.quietHoursEnd) ??
         const TimeOfDay(hour: 7, minute: 0);
+    _emailAlertsEnabled = profile.emailAlertsEnabled;
   }
 
   bool get _hasChanges {
@@ -91,7 +93,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     final end = _quietHoursEnabled ? _formatTime(_quietEnd) : null;
     return _timeZone != widget.profile.timeZone ||
         start != widget.profile.quietHoursStart ||
-        end != widget.profile.quietHoursEnd;
+        end != widget.profile.quietHoursEnd ||
+        _emailAlertsEnabled != widget.profile.emailAlertsEnabled;
   }
 
   Future<void> _pickTime({required bool isStart}) async {
@@ -123,6 +126,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         timeZone: _timeZone,
         quietHoursStart: _quietHoursEnabled ? _formatTime(_quietStart) : null,
         quietHoursEnd: _quietHoursEnabled ? _formatTime(_quietEnd) : null,
+        emailAlertsEnabled: _emailAlertsEnabled,
       );
       await ref.read(settingsActionsProvider).savePreferences(patch);
       if (mounted) showMessage(context, 'Ajustes guardados.');
@@ -254,6 +258,23 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 ),
               ],
             ],
+          ),
+        ),
+        const SectionTitle('Alertas por email'),
+        Card(
+          child: SwitchListTile(
+            key: const Key('email-alerts-switch'),
+            secondary: const Icon(Icons.mail_outline),
+            title: const Text('Recibir alertas por email'),
+            subtitle: Text(
+              'Te avisamos en ${widget.profile.email ?? 'tu correo'} cuando un '
+              'monitor cae, se recupera o su certificado va a caducar. Las '
+              'horas de silencio no se aplican al email.',
+            ),
+            value: _emailAlertsEnabled,
+            onChanged: _saving
+                ? null
+                : (enabled) => setState(() => _emailAlertsEnabled = enabled),
           ),
         ),
         const SizedBox(height: 24),
