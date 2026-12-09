@@ -10,13 +10,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <article class="prose-page">
     <div class="container prose">
       <h1>Política de privacidad de Yuzuy</h1>
-      <p class="prose-meta">Última actualización: 7 de diciembre de 2026 · Aplicación: Yuzuy (dev.chelomama.yuzuy)</p>
+      <p class="prose-meta">Última actualización: 9 de diciembre de 2026 · Aplicación: Yuzuy (dev.chelomama.yuzuy)</p>
 
       <div class="callout">
         <p>
           <strong>Resumen directo:</strong> Yuzuy no muestra anuncios, no vende datos y no utiliza rastreadores
           de analítica. Solo recogemos los datos mínimos necesarios para autenticar tu cuenta, monitorizar los
-          endpoints que configures y enviarte alertas push.
+          endpoints que configures y enviarte alertas por push y por email.
         </p>
       </div>
 
@@ -32,15 +32,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <strong>Dirección de correo electrónico y nombre visible:</strong> proporcionados al iniciar sesión
           mediante Microsoft Entra External ID (correo y contraseña). La contraseña la gestiona Microsoft:
           Yuzuy nunca la recibe ni la almacena. Se usan para identificar tu
-          cuenta, mostrar tu perfil dentro de tus equipos y verificar invitaciones de equipo.
+          cuenta, mostrar tu perfil dentro de tus equipos, verificar invitaciones de equipo y enviarte alertas
+          por email.
         </li>
         <li>
           <strong>Identificador de usuario (User ID):</strong> identificador técnico único asociado a tu sesión
           para gestionar la pertenencia a equipos y el control de acceso.
         </li>
         <li>
-          <strong>Preferencias de notificación:</strong> tu zona horaria (IANA) y horario de horas de silencio
-          para respetar cuándo no deseas recibir alertas.
+          <strong>Preferencias de notificación:</strong> tu zona horaria (IANA), tu horario de horas de silencio
+          para respetar cuándo no deseas recibir alertas push y si quieres recibir alertas por email.
+        </li>
+        <li>
+          <strong>Alertas por email:</strong> cuando un monitor de tu equipo cae, se degrada, se recupera o su
+          certificado SSL está a punto de caducar, te enviamos un email a tu dirección. Están activadas por
+          defecto y puedes desactivarlas en cualquier momento desde los ajustes de la app o de la web, o con el
+          enlace «Dejar de recibir alertas por email» que incluye cada email. Los emails no contienen la URL del
+          monitor, sus cabeceras ni el contenido de las respuestas, y no llevan seguimiento de aperturas ni de
+          clics. Un email que no se puede entregar en 24 horas se descarta.
         </li>
         <li>
           <strong>Identificador de instalación y token push (FCM):</strong> un UUID generado por la app y el
@@ -67,6 +76,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <li>
           <strong>Microsoft Azure y Microsoft Entra External ID:</strong> alojamiento de la API, el worker de
           comprobaciones, la base de datos cifrada, el almacén de claves (Key Vault) y la autenticación de usuarios.
+        </li>
+        <li>
+          <strong>Microsoft Azure Communication Services:</strong> envío de las alertas por email. Recibe tu
+          dirección de correo y el contenido de cada alerta, y trata los datos en Europa.
         </li>
         <li>
           <strong>Google Firebase Cloud Messaging (FCM):</strong> entrega técnica de notificaciones push a
