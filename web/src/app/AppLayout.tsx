@@ -22,6 +22,23 @@ interface AppLayoutProps {
   openIncidentsCount: number;
 }
 
+type Theme = 'dark' | 'light';
+
+const THEME_STORAGE_KEY = 'yuzuy.theme';
+
+function readStoredTheme(): Theme | null {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === 'dark' || stored === 'light' ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function systemTheme(): Theme {
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
 const navItems = [
   { to: '/', label: 'Panel', icon: Activity, end: true },
   { to: '/monitors', label: 'Monitores', icon: ShieldCheck, end: false },
@@ -37,12 +54,28 @@ export function AppLayout({
   openIncidentsCount,
 }: AppLayoutProps) {
   const { userEmail, isDemoMode, signOut } = useAuth();
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  // Follows the system until the user picks a theme; the pick is then remembered.
+  const [storedTheme, setStoredTheme] = useState<Theme | null>(readStoredTheme);
+  const theme = storedTheme ?? systemTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+    if (storedTheme) {
+      document.documentElement.setAttribute('data-theme', storedTheme);
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }, [storedTheme]);
+
+  const toggleTheme = () => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    setStoredTheme(next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // Storage can be blocked (private mode); the choice still applies for this session.
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--bg)] text-[var(--ink)]">
@@ -143,7 +176,7 @@ export function AppLayout({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              onClick={toggleTheme}
               className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
             >
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}

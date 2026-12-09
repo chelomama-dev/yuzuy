@@ -132,7 +132,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
   const sslWarning = monitor.sslDaysRemaining != null && monitor.sslDaysRemaining <= 14;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div className="space-y-2">
           <Link
@@ -220,7 +220,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
         </div>
       )}
 
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
           label="Uptime 24h"
           value={monitor.uptime24hPercent != null ? `${monitor.uptime24hPercent.toFixed(2)} %` : '—'}
@@ -233,8 +233,8 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
         <StatCard label="Último check" value={formatLocalDateTime(monitor.lastCheckedAt)} compact />
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 space-y-4">
           <LatencyBreakdownCard latestCheck={latestCheck} />
           <HourlyLatencyChart
             buckets={buckets}
@@ -244,7 +244,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
           />
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-sm flex items-center gap-2">
@@ -342,7 +342,7 @@ function LatencyBreakdownCard({ latestCheck }: { latestCheck: CheckResult | null
   const total = latestCheck?.totalMs ?? 0;
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-sm">Desglose de latencia (última comprobación)</h2>
         {latestCheck?.totalMs != null && (
@@ -407,7 +407,7 @@ function HourlyLatencyChart({
   const maxMs = Math.max(100, ...buckets.map((b) => b.p95TotalMs));
 
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
+    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="font-semibold text-sm">Tiempo de respuesta por hora</h2>
