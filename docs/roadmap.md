@@ -24,6 +24,7 @@
 - [ ] Chained multi-step checks (authenticate + extract token via JSONPath/header + call protected endpoint)
 - [ ] Passive Heartbeats / Cron monitors (`POST /hb/{token}`)
 - [ ] Manual remediation webhooks per monitor (e.g., redeploy via Azure/GitHub Actions)
+- [ ] Email alerts per team member with ACS Email, on by default with one-click unsubscribe ([ADR 0009](adr/0009-email-alerts-with-acs.md))
 - [ ] External team alert channels (Discord, Slack, Telegram, generic webhooks)
 - [ ] Native home screen widgets
 

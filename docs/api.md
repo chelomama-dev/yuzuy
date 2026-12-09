@@ -8,10 +8,11 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 |---|---|---|
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
-| `PATCH /api/me` | Update caller's time zone and quiet hours | Yes |
+| `PATCH /api/me` | Update caller's time zone, quiet hours and email alerts | Yes (`emailAlertsEnabled`: No) |
 | `DELETE /api/me` | Permanently delete the caller's account and personal data | Yes |
 | `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | Yes |
 | `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | Yes |
+| `POST /api/email/unsubscribe` | Turn email alerts off from the link in an alert email (no sign-in) | No |
 | `POST /api/teams` | Create a team (caller becomes `admin`) | Yes |
 | `GET /api/teams/{teamId}` | Get a team and its members | Yes |
 | `PATCH /api/teams/{teamId}` | Rename a team (`admin`) | Yes |
@@ -92,6 +93,7 @@ Creates the user on first call (keyed by Entra `oid`) and refreshes `displayName
   "timeZone": "Europe/Madrid",
   "quietHoursStart": "23:00",
   "quietHoursEnd": "07:30",
+  "emailAlertsEnabled": true,
   "teams": [
     {
       "teamId": "0c9a7e52-3b1f-4d6a-8e2c-1f2a3b4c5d6e",
@@ -116,23 +118,26 @@ Creates the user on first call (keyed by Entra `oid`) and refreshes `displayName
 
 - `displayName`, `email`, `quietHoursStart`, `quietHoursEnd`: *nullable*.
 - `timeZone`: IANA time zone string (defaults to `"UTC"`).
+- `emailAlertsEnabled`: whether the user gets [alert emails](#email-alerts) (defaults to `true`).
 - `role`: `"admin"` or `"member"`.
 - `teams`: ordered alphabetically by `name`.
 - `invitations`: open (unexpired) invitations matching the caller's verified email (case-insensitive), newest first, excluding teams the caller already belongs to. `invitedBy` is *nullable* (app falls back to `"Alguien"`).
 
 ### `PATCH /api/me`
-Updates personal notification preferences (`timeZone`, `quietHoursStart`, `quietHoursEnd`).
+Updates personal notification preferences (`timeZone`, `quietHoursStart`, `quietHoursEnd`, `emailAlertsEnabled`).
 
 Request:
 ```json
 {
   "timeZone": "Europe/Madrid",
   "quietHoursStart": "23:00",
-  "quietHoursEnd": "07:00"
+  "quietHoursEnd": "07:00",
+  "emailAlertsEnabled": false
 }
 ```
 - `timeZone` must be a valid IANA time zone ID.
 - `quietHoursStart` and `quietHoursEnd` must either both be `"HH:mm"` or both be `null` (disables quiet hours).
+- `emailAlertsEnabled`: optional boolean; when omitted the current value is kept.
 - `200 OK`: returns the updated user profile (same shape as `GET /api/me`).
 - `400 Bad Request`: invalid time zone or quiet hours format.
 
@@ -670,6 +675,27 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ---
 
+## Email alerts
+
+The worker emails the same events as [push](#push-notifications-fcm) (`incident_opened`, `incident_escalated`, `incident_resolved`, `ssl_expiring`) to every team member whose `emailAlertsEnabled` is `true`, from `alertas@getyuzuy.com` ([ADR 0009](adr/0009-email-alerts-with-acs.md)). Quiet hours do not apply to email. Emails never include the monitor URL, headers or response bodies.
+
+Each email carries a "Dejar de recibir alertas por email" link to `https://app.getyuzuy.com/baja?token={token}` (a web page that asks for confirmation) and the headers:
+
+```text
+List-Unsubscribe: <https://api.getyuzuy.com/api/email/unsubscribe?token={token}>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+```
+
+### `POST /api/email/unsubscribe?token={token}`
+Turns email alerts off for the user the token belongs to. **No authentication**: the token is the credential, and it can only do this.
+
+- `token`: opaque, URL-safe, issued by the API for one user. It does not expire.
+- Any request body is ignored (mail clients send `List-Unsubscribe=One-Click` as a form body, RFC 8058).
+- `204 No Content`: email alerts are off. Idempotent: repeating it, or a user that already turned them off, also returns `204`.
+- `400 Bad Request`: missing or invalid token. A token whose user no longer exists also returns `204`, so tokens reveal nothing about accounts.
+
+---
+
 ## Upcoming Phases (routes reserved)
 
 - **Phase 2:** Heartbeats (`POST /hb/{token}`), external team alert channels (`/api/teams/{teamId}/alert-channels`), manual remediation webhooks.
@@ -678,6 +704,7 @@ Every FCM message includes a `data` map with string values for mobile deep-linki
 
 ## Changelog
 
+- **2026-12-09:** Email alerts ([ADR 0009](adr/0009-email-alerts-with-acs.md)): `emailAlertsEnabled` in `GET /api/me` (default `true`) and optional in `PATCH /api/me`, plus the unauthenticated `POST /api/email/unsubscribe?token=` for the link and one-click header in each alert email. Not implemented yet.
 - **2026-12-08:** Monitor `status` (list and detail) can be `"pending"` until the first check of a monitor that is not paused, and the list accepts `?status=pending`. Monitors created before this change that were never checked become pending. Clients that don't know it should treat it as unknown, not as up.
 - **2026-12-07:** Removed `POST /api/auth/reviewer` and the API-issued reviewer tokens ([ADR 0005](adr/0005-store-reviewer-access.md), superseded by [ADR 0008](adr/0008-email-password-sign-in.md)). Store reviewers now sign in with an ordinary Entra email + password account.
 - **2026-12-04:** `POST .../check-now` is limited to 10 calls per user per UTC day and returns `429 Too Many Requests` with a Spanish `detail` beyond that ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)).
