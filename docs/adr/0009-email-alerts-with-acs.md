@@ -40,14 +40,14 @@ Alternatives considered:
 
 ### Delivery: a SQL outbox, paced
 - When `CheckStore` records an alert transition it also writes one `EmailOutbox` row per recipient **in the same transaction**. An incident can never be committed without its emails, nor an email queued for a rolled-back incident.
-- A new `EmailDispatchWorker` in `Yuzuy.Worker` reads pending rows (`UPDLOCK, READPAST`, like the scheduler), sends at most **25 per minute** to stay under the ACS limits, and on `429` waits for `Retry-After`. Failures retry with backoff up to 5 attempts; rows are deleted once sent, or dropped after 24 hours (a day-old "monitor down" email is noise).
+- A new `EmailDispatchWorker` in `Yuzuy.Worker` reads pending rows (`UPDLOCK, READPAST`, like the scheduler), sends one email every 5 seconds (12 a minute per replica, 24 with the two worker replicas Bicep allows) to stay under the ACS limit of 30 a minute, and on `429` hands the batch back until `Retry-After`. A replica stops before its claim lease runs out and only removes or reschedules rows it still holds, so two replicas never send the same email. Failures retry with backoff up to 5 attempts; rows are deleted once sent, or dropped after 24 hours (a day-old "monitor down" email is noise).
 - The `alerts` Storage Queue already in Bicep was considered and is not used: it cannot join the SQL transaction, and pacing needs a store we can query anyway. It stays reserved for Phase 3.
 - With 100 emails per hour, a large outage (say 10 monitors × 5 members) fits, but not much more. Before opening the beta wider we request a quota increase; if that is not enough, alerts for the same user are grouped into a digest.
 
 ### User preference and unsubscribe
 - `Users.EmailAlertsEnabled`, **on by default** (including existing users). Exposed in `GET`/`PATCH /api/me` and toggled in the app and web settings.
 - Every email has a visible "Dejar de recibir alertas por email" link and the `List-Unsubscribe` + `List-Unsubscribe-Post: List-Unsubscribe=One-Click` headers (RFC 8058).
-- The unsubscribe token is the user id protected with ASP.NET Core Data Protection (purpose `email-unsubscribe`, keys already in Key Vault). It does not expire and is **idempotent**, not single-use: mail clients may send the one-click POST more than once, and an old email must still work. It only turns email alerts off, so a leaked token cannot do anything else.
+- The unsubscribe token is the user id protected with ASP.NET Core Data Protection (purpose `Yuzuy.EmailUnsubscribe.v1`, keys already in Key Vault; the purpose must never change or every link already sent stops working). It does not expire and is **idempotent**, not single-use: mail clients may send the one-click POST more than once, and an old email must still work. It only turns email alerts off, so a leaked token cannot do anything else.
 - The body link goes to a page in the web app that asks for one click before calling the API; a plain `GET` never unsubscribes, because mail scanners prefetch links.
 
 ## Consequences
