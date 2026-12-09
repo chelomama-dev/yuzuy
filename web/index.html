@@ -7,6 +7,13 @@
     <meta name="theme-color" content="#11130e" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Apply the saved theme before first paint (AppLayout owns the toggle).
+      try {
+        var theme = localStorage.getItem('yuzuy.theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

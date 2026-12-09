@@ -333,7 +333,6 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                   </option>
                 ))}
               </select>
-              <span className="block text-xs text-[var(--ink-subtle)]">Mínimo 5 min en el plan gratuito</span>
             </label>
 
             <label className="block space-y-1.5">
