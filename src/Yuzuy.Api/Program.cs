@@ -58,6 +58,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
+app.MapEmailEndpoints();
 
 var api = app.MapGroup("/api")
     .RequireAuthorization(AuthExtensions.ApiScopePolicy);

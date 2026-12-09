@@ -24,5 +24,8 @@ public interface IUserRepository
     /// </summary>
     Task<bool> TryUseManualCheckAsync(Guid userId, DateOnly todayUtc, int dailyLimit, CancellationToken ct);
 
+    /// <summary>Turns email alerts off in a single update; no-op when the user doesn't exist.</summary>
+    Task DisableEmailAlertsAsync(Guid userId, CancellationToken ct);
+
     Task SaveChangesAsync(CancellationToken ct);
 }

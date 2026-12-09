@@ -16,6 +16,9 @@ public sealed class User
 
     public string? QuietHoursEnd { get; set; }
 
+    /// <summary>Whether alerts are also emailed to this user (ADR 0009). On by default.</summary>
+    public bool EmailAlertsEnabled { get; set; } = true;
+
     /// <summary>The UTC day <see cref="ManualChecksUsed"/> counts; null until the first on-demand check.</summary>
     public DateOnly? ManualChecksDayUtc { get; set; }
 

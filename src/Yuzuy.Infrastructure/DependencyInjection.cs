@@ -1,9 +1,11 @@
+using Azure.Communication.Email;
 using Azure.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Alerts;
+using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Common;
 using Yuzuy.Infrastructure.Checks;
@@ -38,9 +40,11 @@ public static class DependencyInjection
         services.AddScoped<IIncidentRepository, IncidentRepository>();
         services.AddScoped<IMonitorStatsRepository, MonitorStatsRepository>();
         services.AddScoped<IAlertRecipientRepository, AlertRecipientRepository>();
+        services.AddScoped<IEmailOutbox, EmailOutbox>();
 
         services.AddSecretProtection(configuration);
         services.AddPushNotifications(configuration);
+        services.AddAlertEmails(configuration);
         services.AddSingleton<ICheckAddressPolicy, PublicAddressPolicy>();
         services.AddSingleton<ICheckRunner, SocketsHttpCheckRunner>();
 
@@ -99,6 +103,32 @@ public static class DependencyInjection
             sp.GetRequiredService<FcmOptions>(),
             sp.GetRequiredService<IFcmAccessTokenProvider>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FcmHttpPushNotificationSender>>()));
+    }
+
+    /// <summary>
+    /// Alert emails through ACS with Managed Identity when <c>Email:AcsEndpoint</c> is set (ADR 0009); otherwise they
+    /// are only logged, so local runs and tests never send mail.
+    /// </summary>
+    private static void AddAlertEmails(this IServiceCollection services, IConfiguration configuration)
+    {
+        var options = new EmailOptions();
+        configuration.GetSection(EmailOptions.SectionName).Bind(options);
+        services.AddSingleton(options);
+        services.AddSingleton<IEmailUnsubscribeTokens, DataProtectionUnsubscribeTokens>();
+
+        if (string.IsNullOrWhiteSpace(options.AcsEndpoint))
+        {
+            services.AddSingleton<IEmailSender, LoggingEmailSender>();
+            return;
+        }
+
+        var clientOptions = new EmailClientOptions();
+        // The outbox owns retries and honours Retry-After itself; SDK retries would block the worker on a 429.
+        clientOptions.Retry.MaxRetries = 0;
+        // Keeps one slow send inside EmailOutboxProcessor.LeaseSafetyMargin.
+        clientOptions.Retry.NetworkTimeout = TimeSpan.FromSeconds(30);
+        services.AddSingleton(new EmailClient(new Uri(options.AcsEndpoint), new DefaultAzureCredential(), clientOptions));
+        services.AddSingleton<IEmailSender, AcsEmailSender>();
     }
 
     /// <summary>
