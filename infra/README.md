@@ -11,6 +11,7 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 - **Azure Key Vault** (RBAC-enabled, soft delete, optional purge protection) + RSA 2048 **`dataprotection`** key for wrapping ASP.NET Core Data Protection keys (`DataProtection__KeyVaultKeyId`).
 - **Azure SQL Server** (Entra-only authentication) + **database `yuzuydb` on the Basic DTU tier** (5 DTU, 2 GB, fixed price; `sqlSkuName` scales it to `S0`/`S1`). See [ADR 0006](../docs/adr/0006-basic-sql-and-free-plan-limits.md).
 - **Azure Storage Account** (Shared Key access disabled) + **`alerts` queue** with `Storage Queue Data Contributor` RBAC assignments.
+- **Azure Communication Services Email** (`emailDomainName`, default `getyuzuy.com`): an Email Communication Service with the customer-managed domain and sender `alertas@`, engagement tracking off, data in Europe, and a Communication Service the worker identity can send through (*Communication and Email Service Owner* on that resource only). See [ADR 0009](../docs/adr/0009-email-alerts-with-acs.md).
 - **Azure Container Apps Environment** running:
   - **`yuzuy-<env>-api`**: external HTTPS ingress on port `8080`, `/alive` + `/health` probes, Entra JWT auth.
   - **`yuzuy-<env>-worker`**: background check engine (`workerMinReplicas`), no public ingress. Skipped entirely when `deployWorker = false`.
@@ -100,3 +101,37 @@ az keyvault secret set \
 ```
 
 `yuzuy-prod-worker` reads the secret via its User-Assigned Managed Identity (`Key Vault Secrets User`) and receives it as `Firebase__CredentialsJson`.
+
+## 6. Turn on alert emails (ACS Email)
+
+Alert emails ([ADR 0009](../docs/adr/0009-email-alerts-with-acs.md)) need `getyuzuy.com` verified in Azure Communication Services. It takes two deployments because ACS only links a domain once its DNS records check out. Until step 4 the worker only logs alert emails.
+
+1. Deploy with the defaults (`emailDomainName = 'getyuzuy.com'`, `emailDomainVerified = false`). This creates the email service, the domain and the sender, but sends nothing.
+2. Read the records ACS wants:
+
+   ```bash
+   az deployment group show -g rg-yuzuy -n main --query properties.outputs.emailDomainVerificationRecords.value
+   ```
+
+3. In Cloudflare DNS for `getyuzuy.com` add them as **DNS only**:
+   - `TXT` `@` with the `Domain` value (`ms-domain-verification=...`).
+   - `TXT` `@` with the `SPF` value. A domain can have **only one** SPF record: if one exists already, add `include:spf.protection.outlook.com` to it instead of creating a second.
+   - The two `CNAME` records of `DKIM` and `DKIM2` (`selector1-azurecomm-prod-net._domainkey`, `selector2-...`).
+   - `TXT` `_dmarc` with `v=DMARC1; p=none; rua=mailto:<your address>`. ACS doesn't check it, but Gmail and Yahoo expect it. Move to `p=quarantine` once the reports show SPF and DKIM passing.
+
+   Then ask ACS to verify each one (needs the `communication` CLI extension) and wait until all show `Verified`:
+
+   ```bash
+   for type in Domain SPF DKIM DKIM2; do
+     az communication email domain initiate-verification -g rg-yuzuy \
+       --email-service-name <emailServiceName output> --domain-name getyuzuy.com --verification-type $type
+   done
+   az communication email domain show -g rg-yuzuy --email-service-name <emailServiceName output> \
+     --domain-name getyuzuy.com --query verificationStates
+   ```
+
+4. Redeploy with `emailDomainVerified = true`. That links the domain and gives `yuzuy-<env>-worker` `Email__AcsEndpoint` and `Email__SenderAddress`, which switch it from logging to sending.
+
+The default sending limit for a custom domain is 30 emails a minute and 100 an hour per subscription; the worker paces itself at 25 a minute. Ask for a quota increase (support request, *Service and subscription limits*) before opening the beta to more users.
+
+Before the first real email, the privacy policy has to name ACS as a processor of the email address (ADR 0009).

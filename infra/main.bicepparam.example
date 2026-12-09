@@ -19,6 +19,10 @@ param sqlEntraAdminObjectId = '00000000-0000-0000-0000-000000000000'
 param fcmProjectId = ''
 param fcmServiceAccountSecretName = ''
 
+// Alert emails (ADR 0009, infra/README.md step 6): true only once getyuzuy.com shows Verified in ACS.
+param emailDomainName = 'getyuzuy.com'
+param emailDomainVerified = false
+
 // Basic SQL has a fixed price (ADR 0006). The worker needs one replica for 24/7 checks;
 // the API can scale to zero (cold start on the first request).
 param sqlSkuName = 'Basic'

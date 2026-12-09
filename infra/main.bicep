@@ -80,6 +80,12 @@ param logAnalyticsDailyQuotaGb string = '0.2'
 @description('Optional email address for Resource Group budget and operational metric alerts. Leave empty to skip alerts and budget.')
 param alertEmail string = ''
 
+@description('Custom domain alert emails are sent from (ADR 0009). Empty skips Azure Communication Services entirely.')
+param emailDomainName string = 'getyuzuy.com'
+
+@description('Set to true only after the SPF/DKIM records from the emailDomainVerificationRecords output are in DNS and ACS shows the domain as verified: it links the domain and turns sending on in yuzuy-worker (see infra/README.md).')
+param emailDomainVerified bool = false
+
 @description('Monthly cost budget cap scoped only to this Resource Group (in your Azure billing currency, e.g. 20 EUR).')
 @minValue(1)
 param monthlyBudgetAmount int = 20
@@ -95,6 +101,11 @@ var keyVaultCryptoUserRoleId = '12338af0-0e69-4776-bea7-57ae8d297424'
 var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 var keyVaultSecretsOfficerRoleId = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
 var storageQueueDataContributorRoleId = '974c5e8b-45b9-4653-ba55-5f855dd0fb88'
+// Communication and Email Service Owner: the role Microsoft documents for sending with Entra ID (ADR 0009).
+var communicationEmailServiceOwnerRoleId = '09976791-48a7-449e-bb21-39d1a415f350'
+
+var deployEmail = !empty(emailDomainName)
+var sendEmail = deployEmail && emailDomainVerified
 
 // ---------------------------------------------------------------------------
 // Observability: Log Analytics + Application Insights
@@ -325,6 +336,61 @@ resource workerQueueRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = 
 }
 
 // ---------------------------------------------------------------------------
+// Alert emails: Azure Communication Services Email (ADR 0009)
+// API version 2025-09-01 checked with `az provider show -n Microsoft.Communication` on 2026-12-09.
+// ---------------------------------------------------------------------------
+
+resource emailService 'Microsoft.Communication/emailServices@2025-09-01' = if (deployEmail) {
+  name: '${namePrefix}-email-${uniqueSuffix}'
+  location: 'global'
+  properties: {
+    dataLocation: 'Europe'
+  }
+}
+
+resource emailDomain 'Microsoft.Communication/emailServices/domains@2025-09-01' = if (deployEmail) {
+  parent: emailService
+  name: emailDomainName
+  location: 'global'
+  properties: {
+    domainManagement: 'CustomerManaged'
+    userEngagementTracking: 'Disabled'
+  }
+}
+
+resource emailSender 'Microsoft.Communication/emailServices/domains/senderUsernames@2025-09-01' = if (deployEmail) {
+  parent: emailDomain
+  name: 'alertas'
+  properties: {
+    username: 'alertas'
+    displayName: 'Yuzuy'
+  }
+}
+
+resource communicationService 'Microsoft.Communication/communicationServices@2025-09-01' = if (deployEmail) {
+  name: '${namePrefix}-acs-${uniqueSuffix}'
+  location: 'global'
+  properties: {
+    dataLocation: 'Europe'
+    // ACS only links a domain once its DNS records are verified.
+    linkedDomains: sendEmail ? [emailDomain.id] : []
+  }
+}
+
+resource workerEmailRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (deployEmail) {
+  name: guid(communicationService.id, workerIdentity.id, communicationEmailServiceOwnerRoleId)
+  scope: communicationService
+  properties: {
+    roleDefinitionId: subscriptionResourceId(
+      'Microsoft.Authorization/roleDefinitions',
+      communicationEmailServiceOwnerRoleId
+    )
+    principalId: workerIdentity.properties.principalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Azure Container Apps Environment + yuzuy-api + yuzuy-worker
 // ---------------------------------------------------------------------------
 
@@ -525,6 +591,19 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
                 value: appInsights.properties.ConnectionString
               }
             ],
+            // Without Email__AcsEndpoint the worker only logs alert emails.
+            sendEmail
+              ? [
+                  {
+                    name: 'Email__AcsEndpoint'
+                    value: 'https://${communicationService!.properties.hostName}'
+                  }
+                  {
+                    name: 'Email__SenderAddress'
+                    value: 'alertas@${emailDomainName}'
+                  }
+                ]
+              : [],
             !empty(fcmServiceAccountSecretName)
               ? [
                   {
@@ -546,6 +625,7 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
     workerKvCryptoRole
     workerKvSecretsRole
     workerQueueRole
+    workerEmailRole
   ]
 }
 
@@ -589,3 +669,7 @@ output workerManagedIdentityName string = workerIdentity.name
 output workerManagedIdentityClientId string = workerIdentity.properties.clientId
 output dashboardPortalUrl string = observability.outputs.dashboardPortalUrl
 output workbookPortalUrl string = observability.outputs.workbookPortalUrl
+@description('DNS records to add for the email domain (Domain, SPF, DKIM, DKIM2, DMARC as ACS reports them).')
+output emailDomainVerificationRecords object = deployEmail ? emailDomain!.properties.verificationRecords : {}
+output communicationServiceName string = deployEmail ? communicationService.name : ''
+output emailServiceName string = deployEmail ? emailService.name : ''
