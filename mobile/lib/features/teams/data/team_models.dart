@@ -16,6 +16,7 @@ class Me {
     required this.quietHoursEnd,
     required this.teams,
     required this.invitations,
+    this.emailAlertsEnabled = true,
   });
 
   factory Me.fromJson(Map<String, dynamic> json) => _$MeFromJson(json);
@@ -28,6 +29,11 @@ class Me {
   final String? quietHoursEnd;
   final List<TeamSummary> teams;
   final List<Invitation> invitations;
+
+  /// Whether alerts are also emailed (ADR 0009). An older API without the
+  /// field counts as on, its default.
+  @JsonKey(defaultValue: true)
+  final bool emailAlertsEnabled;
 }
 
 @JsonSerializable(createToJson: false)

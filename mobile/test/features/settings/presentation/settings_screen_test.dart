@@ -69,7 +69,7 @@ void main() {
         );
 
         // Change timezone to UTC.
-        await tester.tap(find.byKey(const Key('timezone-dropdown')));
+        await tapVisible(tester, find.byKey(const Key('timezone-dropdown')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('UTC').last);
         await tester.pumpAndSettle();
@@ -88,10 +88,53 @@ void main() {
           'timeZone': 'UTC',
           'quietHoursStart': null,
           'quietHoursEnd': null,
+          'emailAlertsEnabled': true,
         });
       },
     );
   }
+
+  testWidgets('turns email alerts off and keeps them off', (tester) async {
+    final teams = FakeTeamsRepository(clock: () => testNow);
+    final meRepo = _SpyMeRepository(teams);
+    await pumpApp(
+      tester,
+      location: Routes.settings,
+      teams: teams,
+      meRepository: meRepo,
+    );
+
+    final toggle = find.byKey(const Key('email-alerts-switch'));
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(
+      find.textContaining('Te avisamos en ada@getyuzuy.com'),
+      findsOneWidget,
+    );
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(const Key('save-settings-button')));
+
+    expect(meRepo.patches.single.emailAlertsEnabled, isFalse);
+    expect((await teams.getMe()).emailAlertsEnabled, isFalse);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+  });
+
+  test('a profile without emailAlertsEnabled counts as on', () {
+    final me = Me.fromJson({
+      'userId': 'u',
+      'displayName': null,
+      'email': null,
+      'timeZone': 'UTC',
+      'quietHoursStart': null,
+      'quietHoursEnd': null,
+      'teams': <Object>[],
+      'invitations': <Object>[],
+    });
+    expect(me.emailAlertsEnabled, isTrue);
+  });
 
   testWidgets(
     'navigates to Settings from Dashboard app bar and shows dev badge',
@@ -120,6 +163,11 @@ void main() {
       meRepository: meRepo,
     );
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('delete-account-button')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tapVisible(tester, find.byKey(const Key('delete-account-button')));
     expect(find.text('¿Eliminar tu cuenta?'), findsOneWidget);
 

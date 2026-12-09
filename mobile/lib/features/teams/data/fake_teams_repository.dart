@@ -20,6 +20,7 @@ class FakeTeamsRepository implements TeamsRepository {
   var _timeZone = 'Europe/Madrid';
   String? _quietHoursStart = '23:00';
   String? _quietHoursEnd = '07:30';
+  var _emailAlertsEnabled = true;
 
   DateTime get _now => _clock().toUtc();
 
@@ -27,10 +28,12 @@ class FakeTeamsRepository implements TeamsRepository {
     required String timeZone,
     required String? quietHoursStart,
     required String? quietHoursEnd,
+    bool? emailAlertsEnabled,
   }) {
     _timeZone = timeZone;
     _quietHoursStart = quietHoursStart;
     _quietHoursEnd = quietHoursEnd;
+    _emailAlertsEnabled = emailAlertsEnabled ?? _emailAlertsEnabled;
   }
 
   TeamMember _myself(TeamRole role) => TeamMember(
@@ -105,6 +108,7 @@ class FakeTeamsRepository implements TeamsRepository {
       quietHoursEnd: _quietHoursEnd,
       teams: teams,
       invitations: List.of(_invitations),
+      emailAlertsEnabled: _emailAlertsEnabled,
     );
   }
 
