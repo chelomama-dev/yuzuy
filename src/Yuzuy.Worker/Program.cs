@@ -13,6 +13,7 @@ builder.Services.Configure<CheckSchedulePolicy>(builder.Configuration.GetSection
 builder.Services.AddSingleton<CheckActivity>();
 builder.Services.AddHostedService<CheckSchedulerWorker>();
 builder.Services.AddHostedService<RollupAndRetentionWorker>();
+builder.Services.AddHostedService<EmailDispatchWorker>();
 
 var host = builder.Build();
 host.Run();

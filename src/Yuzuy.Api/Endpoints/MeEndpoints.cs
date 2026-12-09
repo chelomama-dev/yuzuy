@@ -29,6 +29,7 @@ public static class MeEndpoints
             string? quietEnd = null;
             var hasStart = false;
             var hasEnd = false;
+            bool? emailAlertsEnabled = null;
 
             if (body.ValueKind == JsonValueKind.Object)
             {
@@ -43,6 +44,12 @@ public static class MeEndpoints
                     quietStart = startEl.ValueKind == JsonValueKind.String ? startEl.GetString() : null;
                 }
 
+                if (body.TryGetProperty("emailAlertsEnabled", out var emailEl)
+                    && emailEl.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                {
+                    emailAlertsEnabled = emailEl.GetBoolean();
+                }
+
                 if (body.TryGetProperty("quietHoursEnd", out var endEl))
                 {
                     hasEnd = true;
@@ -52,7 +59,7 @@ public static class MeEndpoints
 
             var result = await handler.HandleAsync(
                 user.GetCallerIdentity(),
-                new UpdateMeRequest(timeZone, quietStart, quietEnd, hasStart, hasEnd),
+                new UpdateMeRequest(timeZone, quietStart, quietEnd, hasStart, hasEnd, emailAlertsEnabled),
                 ct);
 
             return result.IsSuccess

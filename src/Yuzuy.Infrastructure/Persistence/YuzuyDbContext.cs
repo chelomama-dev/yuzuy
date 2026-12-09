@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
+using Yuzuy.Domain.Notifications;
 using Yuzuy.Domain.Projects;
 using Yuzuy.Domain.Teams;
 using Yuzuy.Domain.Users;
@@ -22,6 +23,7 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
     public DbSet<MonitorSnapshot> MonitorSnapshots => Set<MonitorSnapshot>();
     public DbSet<Incident> Incidents => Set<Incident>();
     public DbSet<MonitorHourlyStat> MonitorHourlyStats => Set<MonitorHourlyStat>();
+    public DbSet<EmailOutboxMessage> EmailOutbox => Set<EmailOutboxMessage>();
 
     /// <summary>Data Protection key ring, shared by the API (encrypts) and the worker (decrypts).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -39,6 +41,23 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.Property(u => u.TimeZone).HasMaxLength(64).IsRequired();
             b.Property(u => u.QuietHoursStart).HasMaxLength(5);
             b.Property(u => u.QuietHoursEnd).HasMaxLength(5);
+        });
+
+        modelBuilder.Entity<EmailOutboxMessage>(b =>
+        {
+            b.ToTable("EmailOutbox");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.AlertType).HasMaxLength(32).IsRequired();
+            b.Property(e => e.MonitorName).HasMaxLength(200).IsRequired();
+            b.Property(e => e.Severity).HasMaxLength(16);
+            b.Property(e => e.ErrorSummary).HasMaxLength(1024);
+            b.HasIndex(e => e.NextAttemptAtUtc);
+            b.HasIndex(e => e.UserId);
+            // Deleting an account (DELETE /api/me) drops its pending emails too.
+            b.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Device>(b =>

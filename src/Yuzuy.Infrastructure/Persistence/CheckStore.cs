@@ -5,11 +5,57 @@ using Yuzuy.Application.Checks;
 using Yuzuy.Application.Common;
 using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
+using Yuzuy.Domain.Notifications;
 
 namespace Yuzuy.Infrastructure.Persistence;
 
 public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
 {
+    private async Task EnqueueAlertEmailsAsync(
+        Guid teamId,
+        DateTimeOffset occurredAtUtc,
+        List<AlertEvent> alerts,
+        CancellationToken ct)
+    {
+        if (alerts.Count == 0)
+        {
+            return;
+        }
+
+        var recipients = await (
+                from m in db.TeamMembers.AsNoTracking()
+                where m.TeamId == teamId
+                join u in db.Users.AsNoTracking() on m.UserId equals u.Id
+                where u.EmailAlertsEnabled && u.Email != null
+                select u.Id)
+            .ToListAsync(ct);
+
+        foreach (var alert in alerts)
+        {
+            foreach (var userId in recipients)
+            {
+                db.EmailOutbox.Add(new EmailOutboxMessage
+                {
+                    UserId = userId,
+                    TeamId = alert.TeamId,
+                    MonitorId = alert.MonitorId,
+                    IncidentId = alert.IncidentId,
+                    AlertType = alert.TypeKey,
+                    MonitorName = alert.MonitorName,
+                    Severity = alert.Severity?.ToString(),
+                    ErrorSummary = Truncate(alert.ErrorSummary, 1024),
+                    SslDaysRemaining = alert.SslDaysRemaining,
+                    OccurredAtUtc = occurredAtUtc,
+                    CreatedAtUtc = occurredAtUtc,
+                    NextAttemptAtUtc = occurredAtUtc
+                });
+            }
+        }
+    }
+
+    private static string? Truncate(string? value, int max) =>
+        value is null || value.Length <= max ? value : value[..max];
+
     public async Task<IReadOnlyList<MonitorRef>> ClaimDueAsync(
         int max,
         DateTimeOffset nowUtc,
@@ -114,6 +160,9 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                 alerts,
                 ct);
         }
+
+        // Same transaction as the incident change: no incident without its emails, no email for a rolled-back one.
+        await EnqueueAlertEmailsAsync(result.TeamId, result.ExecutedAtUtc, alerts, ct);
 
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);

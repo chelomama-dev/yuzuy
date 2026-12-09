@@ -7,6 +7,7 @@ public sealed record MeResponse(
     string TimeZone,
     string? QuietHoursStart,
     string? QuietHoursEnd,
+    bool EmailAlertsEnabled,
     IReadOnlyList<UserTeamSummary> Teams,
     IReadOnlyList<UserInvitationSummary> Invitations);
 
@@ -31,7 +32,8 @@ public sealed record UpdateMeRequest(
     string? QuietHoursStart,
     string? QuietHoursEnd,
     bool HasQuietHoursStart = false,
-    bool HasQuietHoursEnd = false);
+    bool HasQuietHoursEnd = false,
+    bool? EmailAlertsEnabled = null);
 
 public sealed record RegisterDeviceRequest(
     string Platform,

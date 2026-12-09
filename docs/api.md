@@ -8,11 +8,11 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 |---|---|---|
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
-| `PATCH /api/me` | Update caller's time zone, quiet hours and email alerts | Yes (`emailAlertsEnabled`: No) |
+| `PATCH /api/me` | Update caller's time zone, quiet hours and email alerts | Yes |
 | `DELETE /api/me` | Permanently delete the caller's account and personal data | Yes |
 | `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | Yes |
 | `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | Yes |
-| `POST /api/email/unsubscribe` | Turn email alerts off from the link in an alert email (no sign-in) | No |
+| `POST /api/email/unsubscribe` | Turn email alerts off from the link in an alert email (no sign-in) | Yes |
 | `POST /api/teams` | Create a team (caller becomes `admin`) | Yes |
 | `GET /api/teams/{teamId}` | Get a team and its members | Yes |
 | `PATCH /api/teams/{teamId}` | Rename a team (`admin`) | Yes |
@@ -704,7 +704,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
-- **2026-12-09:** Email alerts ([ADR 0009](adr/0009-email-alerts-with-acs.md)): `emailAlertsEnabled` in `GET /api/me` (default `true`) and optional in `PATCH /api/me`, plus the unauthenticated `POST /api/email/unsubscribe?token=` for the link and one-click header in each alert email. Not implemented yet.
+- **2026-12-09:** Email alerts ([ADR 0009](adr/0009-email-alerts-with-acs.md)): `emailAlertsEnabled` in `GET /api/me` (default `true`) and optional in `PATCH /api/me`, plus the unauthenticated `POST /api/email/unsubscribe?token=` for the link and one-click header in each alert email.
 - **2026-12-08:** Monitor `status` (list and detail) can be `"pending"` until the first check of a monitor that is not paused, and the list accepts `?status=pending`. Monitors created before this change that were never checked become pending. Clients that don't know it should treat it as unknown, not as up.
 - **2026-12-07:** Removed `POST /api/auth/reviewer` and the API-issued reviewer tokens ([ADR 0005](adr/0005-store-reviewer-access.md), superseded by [ADR 0008](adr/0008-email-password-sign-in.md)). Store reviewers now sign in with an ordinary Entra email + password account.
 - **2026-12-04:** `POST .../check-now` is limited to 10 calls per user per UTC day and returns `429 Too Many Requests` with a Spanish `detail` beyond that ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)).

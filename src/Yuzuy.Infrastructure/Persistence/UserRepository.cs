@@ -25,6 +25,11 @@ public sealed class UserRepository(YuzuyDbContext db) : IUserRepository
 
     public void RemoveUser(User user) => db.Users.Remove(user);
 
+    public Task DisableEmailAlertsAsync(Guid userId, CancellationToken ct) =>
+        db.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailAlertsEnabled, false), ct);
+
     public async Task<bool> TryUseManualCheckAsync(Guid userId, DateOnly todayUtc, int dailyLimit, CancellationToken ct)
     {
         // SQL Server evaluates every SET expression against the row before the update.

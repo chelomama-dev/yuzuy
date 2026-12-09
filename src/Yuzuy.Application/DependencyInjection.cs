@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Alerts;
+using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Incidents;
 using Yuzuy.Application.Me;
@@ -60,6 +61,9 @@ public static class DependencyInjection
         services.AddScoped<MonitorStatsRollupService>();
 
         services.AddScoped<IAlertDispatcher, AlertDispatcher>();
+        services.AddScoped<UnsubscribeEmailAlertsHandler>();
+        services.AddScoped<EmailAlertComposer>();
+        services.AddScoped<EmailOutboxProcessor>();
 
 
         return services;

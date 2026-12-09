@@ -1,4 +1,5 @@
 using System.Globalization;
+using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Common;
 using Yuzuy.Domain.Teams;
 using Yuzuy.Domain.Users;
@@ -30,6 +31,7 @@ public sealed class GetMeHandler(
             user.TimeZone,
             user.QuietHoursStart,
             user.QuietHoursEnd,
+            user.EmailAlertsEnabled,
             userTeams,
             invitations);
     }
@@ -91,6 +93,11 @@ public sealed class UpdateMeHandler(
         user.TimeZone = nextTimeZone;
         user.QuietHoursStart = nextStart;
         user.QuietHoursEnd = nextEnd;
+        if (request.EmailAlertsEnabled is { } emailAlertsEnabled)
+        {
+            user.EmailAlertsEnabled = emailAlertsEnabled;
+        }
+
         user.UpdatedAtUtc = clock.GetUtcNow();
 
         await users.SaveChangesAsync(ct);
@@ -177,6 +184,24 @@ public sealed class UnregisterDeviceHandler(
 
         users.RemoveDevice(existing);
         await users.SaveChangesAsync(ct);
+    }
+}
+
+/// <summary>The unsubscribe link in alert emails (ADR 0009). Anonymous: the token is the credential.</summary>
+public sealed class UnsubscribeEmailAlertsHandler(
+    IEmailUnsubscribeTokens tokens,
+    IUserRepository users)
+{
+    /// <summary>False when the token is missing or invalid. A token whose user is gone still succeeds.</summary>
+    public async Task<bool> HandleAsync(string? token, CancellationToken ct)
+    {
+        if (!tokens.TryRead(token, out var userId))
+        {
+            return false;
+        }
+
+        await users.DisableEmailAlertsAsync(userId, ct);
+        return true;
     }
 }
 
