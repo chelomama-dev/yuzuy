@@ -13,13 +13,17 @@ import { IncidentDetailPage } from './features/incidents/IncidentDetailPage';
 import { TeamsPage } from './features/teams/TeamsPage';
 import { NoTeamPage } from './features/teams/NoTeamPage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { UnsubscribePage } from './features/email/UnsubscribePage';
 
 const queryClient = new QueryClient();
 
 function AuthenticatedApp() {
   const { isAuthenticated, isLoading, apiClient } = useAuth();
   const qc = useQueryClient();
-  const [selectedTeamId, setSelectedTeamId] = useState<string>('');
+  // Alert emails link here with ?teamId=, so the incident opens in the right team.
+  const [selectedTeamId, setSelectedTeamId] = useState<string>(
+    () => new URLSearchParams(window.location.search).get('teamId') ?? '',
+  );
   const [checkingMonitorId, setCheckingMonitorId] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
 
@@ -204,7 +208,11 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <AuthenticatedApp />
+          <Routes>
+            {/* Public: reached from alert emails without signing in. */}
+            <Route path="/baja" element={<UnsubscribePage />} />
+            <Route path="*" element={<AuthenticatedApp />} />
+          </Routes>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

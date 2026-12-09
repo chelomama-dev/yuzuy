@@ -21,6 +21,7 @@ export const demoMeResponse: MeResponse = {
   timeZone: 'Europe/Madrid',
   quietHoursStart: '23:00',
   quietHoursEnd: '07:30',
+  emailAlertsEnabled: true,
   teams: [
     {
       teamId: '11111111-1111-1111-1111-111111111111',
