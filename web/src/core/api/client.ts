@@ -92,6 +92,9 @@ export function createDemoApiClient(): ApiClient {
       me.timeZone = payload.timeZone;
       me.quietHoursStart = payload.quietHoursStart;
       me.quietHoursEnd = payload.quietHoursEnd;
+      if (payload.emailAlertsEnabled !== undefined) {
+        me.emailAlertsEnabled = payload.emailAlertsEnabled;
+      }
       return structuredClone(me);
     },
     async deleteMe() {
@@ -408,6 +411,24 @@ export function createDemoApiClient(): ApiClient {
       return structuredClone(found);
     },
   };
+}
+
+/**
+ * The unsubscribe link of an alert email (docs/api.md "Email alerts"). No sign-in: the token is the credential.
+ * Resolves on 204, rejects with ApiError otherwise. In demo mode nothing is sent.
+ */
+export async function unsubscribeEmailAlerts(token: string): Promise<void> {
+  if (appConfig.isDemoMode) {
+    return;
+  }
+
+  const response = await fetch(
+    `${appConfig.apiBaseUrl}/api/email/unsubscribe?token=${encodeURIComponent(token)}`,
+    { method: 'POST' },
+  );
+  if (response.status !== 204) {
+    throw new ApiError(response.status, `HTTP ${response.status}`);
+  }
 }
 
 export function createHttpApiClient(getAccessToken: () => Promise<string | null>): ApiClient {

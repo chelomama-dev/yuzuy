@@ -42,6 +42,7 @@ export interface MeResponse {
   timeZone: string;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
+  emailAlertsEnabled: boolean;
   teams: TeamMembership[];
   invitations: PendingInvitation[];
 }
@@ -50,6 +51,7 @@ export interface UpdateMeRequest {
   timeZone: string;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
+  emailAlertsEnabled?: boolean;
 }
 
 export interface TeamMember {

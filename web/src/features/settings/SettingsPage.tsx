@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BellOff, Trash2, User } from 'lucide-react';
+import { BellOff, Mail, Trash2, User } from 'lucide-react';
 import { useAuth } from '../../core/auth/AuthContext';
 import type { MeResponse } from '../../core/api/types';
 
@@ -31,6 +31,7 @@ export function SettingsPage({ me }: SettingsPageProps) {
   );
   const [quietStart, setQuietStart] = useState(me?.quietHoursStart ?? '23:00');
   const [quietEnd, setQuietEnd] = useState(me?.quietHoursEnd ?? '07:30');
+  const [emailAlerts, setEmailAlerts] = useState(me?.emailAlertsEnabled ?? true);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [deleteConfirm, setDeleteConfirm] = useState('');
@@ -41,6 +42,7 @@ export function SettingsPage({ me }: SettingsPageProps) {
     setQuietEnabled(Boolean(me.quietHoursStart && me.quietHoursEnd));
     if (me.quietHoursStart) setQuietStart(me.quietHoursStart);
     if (me.quietHoursEnd) setQuietEnd(me.quietHoursEnd);
+    setEmailAlerts(me.emailAlertsEnabled);
   }, [me]);
 
   const updateMutation = useMutation({
@@ -49,6 +51,7 @@ export function SettingsPage({ me }: SettingsPageProps) {
         timeZone,
         quietHoursStart: quietEnabled ? quietStart : null,
         quietHoursEnd: quietEnabled ? quietEnd : null,
+        emailAlertsEnabled: emailAlerts,
       }),
     onSuccess: async () => {
       setSavedNotice(true);
@@ -104,7 +107,7 @@ export function SettingsPage({ me }: SettingsPageProps) {
       >
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <BellOff className="h-4 w-4 text-[var(--yuzu-ink)]" />
-          Zona horaria y horas silenciosas
+          Notificaciones
         </h2>
 
         <label className="block space-y-1.5">
@@ -157,6 +160,23 @@ export function SettingsPage({ me }: SettingsPageProps) {
             </label>
           </div>
         )}
+
+        <div className="pt-3 border-t border-[var(--border)] space-y-1.5">
+          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={emailAlerts}
+              onChange={(e) => setEmailAlerts(e.target.checked)}
+              className="h-4 w-4 accent-[var(--yuzu)]"
+            />
+            <Mail className="h-4 w-4 text-[var(--yuzu-ink)]" aria-hidden="true" />
+            <span>Recibir alertas por email</span>
+          </label>
+          <p className="text-xs text-[var(--ink-muted)] pl-6.5">
+            Te avisamos en {me?.email ?? 'tu correo'} cuando un monitor cae, se recupera o su
+            certificado va a caducar. Las horas silenciosas no se aplican al email.
+          </p>
+        </div>
 
         {updateMutation.isError && (
           <div
