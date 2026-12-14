@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/links/link_opener.dart';
+import 'package:yuzuy/core/preferences/local_preferences.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/features/settings/data/demo_me_repository.dart';
 import 'package:yuzuy/features/settings/data/me_repository.dart';
@@ -223,6 +224,48 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('switches the theme and remembers it on the device', (
+    tester,
+  ) async {
+    final prefs = InMemoryLocalPreferences();
+    await pumpApp(
+      tester,
+      location: Routes.settings,
+      brightness: Brightness.light,
+      localPreferences: prefs,
+    );
+
+    Brightness appBrightness() =>
+        Theme.of(tester.element(find.byKey(const Key('theme-mode-selector'))))
+            .brightness;
+
+    expect(appBrightness(), Brightness.light);
+
+    await tapVisible(tester, find.text('Oscuro'));
+    expect(appBrightness(), Brightness.dark);
+    expect(prefs.getString(themeModeKey), 'dark');
+
+    await tapVisible(tester, find.text('Sistema'));
+    expect(appBrightness(), Brightness.light);
+    expect(prefs.getString(themeModeKey), isNull);
+  });
+
+  testWidgets('starts with the stored theme over the system one', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: Routes.settings,
+      brightness: Brightness.dark,
+      localPreferences: InMemoryLocalPreferences({themeModeKey: 'light'}),
+    );
+
+    final context = tester.element(
+      find.byKey(const Key('theme-mode-selector')),
+    );
+    expect(Theme.of(context).brightness, Brightness.light);
   });
 }
 

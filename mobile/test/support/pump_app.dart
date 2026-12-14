@@ -6,6 +6,7 @@ import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/links/link_opener.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
+import 'package:yuzuy/core/preferences/local_preferences.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/features/incidents/data/demo_incidents_repository.dart';
 import 'package:yuzuy/features/incidents/data/incidents_repository.dart';
@@ -114,6 +115,7 @@ Future<void> pumpApp(
   LocalCheckRunner? localCheckRunner,
   LinkOpener? linkOpener,
   Brightness? brightness,
+  LocalPreferences? localPreferences,
   bool settle = true,
 }) async {
   await initializeDateFormatting('es_ES');
@@ -138,6 +140,9 @@ Future<void> pumpApp(
       config: config,
       overrides: [
         clockProvider.overrideWithValue(() => testNow),
+        localPreferencesProvider.overrideWithValue(
+          localPreferences ?? InMemoryLocalPreferences(),
+        ),
         teamsRepositoryProvider.overrideWithValue(teamsRepository),
         monitorsRepositoryProvider.overrideWithValue(monitorsRepository),
         projectsRepositoryProvider.overrideWithValue(
