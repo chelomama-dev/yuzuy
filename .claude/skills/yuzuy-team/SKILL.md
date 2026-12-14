@@ -39,7 +39,7 @@ Delegates start cold: they don't see this conversation. Every brief includes:
 - **Context**: one line on Yuzuy, and "read `AGENTS.md`, `docs/api.md`, and the ADRs first".
 - **Lane and limits**: the paths they may touch and the ones they must not.
 - **Method & skills**: the Superpowers skills that apply (`test-driven-development`, `systematic-debugging`, `verification-before-completion`). For Flutter work, also name the relevant `flutter-*` / `dart-*` skills, `impeccable`, and `DESIGN.md`.
-- **The task**: what to build, which contract sections, UI text (Spanish) or behaviour expected.
+- **The task**: what to build, which contract sections, UI text (English and Spanish) or behaviour expected.
 - **Done means**: the exact build and test commands that must pass.
 - **Git**: branch name, commit style, push, open a PR, **don't merge**.
 - **Report**: what was built, contract doubts, and the last line `PR <full URL>, head <SHA>, checks and reviews <state>`.

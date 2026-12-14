@@ -21,5 +21,5 @@
 ## Design principles
 
 - **Mobile-first developer ergonomics:** high-signal technical data readable in seconds on a phone.
-- **Spanish UI (`es_ES`), English codebase:** consistent with the rest of the product family.
+- **English and Spanish UI, English codebase:** the language starts from the device and can be changed in Settings.
 - **Privacy & security by default:** public repo with zero committed secrets, encrypted monitor headers/bodies, strict `TeamId` isolation (`404` for non-members), and socket-level SSRF protection.

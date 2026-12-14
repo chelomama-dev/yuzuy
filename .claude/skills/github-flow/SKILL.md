@@ -57,7 +57,7 @@ Open it with the T3 `pull_request_create` tool when available (it links the PR t
 
 1. **CI**: `gh pr checks <n>`. Both `backend` and `frontend` must be green. If one fails, read the log (`gh run view <run id> --log-failed`, or `ci_logs`), fix it on the branch, push again. Don't wait with sleep loops or `--watch`: when you must wait for checks, use `watch_pull_request` and end the turn.
 2. **Up to date**: if `main` moved, `gh pr update-branch <n> --rebase` (or rebase locally and `git push --force-with-lease` on the **PR branch only**), then wait for the checks again.
-3. **Review** against `AGENTS.md`, `docs/api.md`, and the ADRs. Ask a reviewer subagent for anything larger than a small change (see the `yuzuy-team` skill). Look for: contract drift, a team-scoped query without `TeamId`, a missing membership check (`404` for non-members), SSRF bypasses or unencrypted monitor secrets, secrets or real personal data, missing tests, UI text not in Spanish, dependencies added without a reason.
+3. **Review** against `AGENTS.md`, `docs/api.md`, and the ADRs. Ask a reviewer subagent for anything larger than a small change (see the `yuzuy-team` skill). Look for: contract drift, a team-scoped query without `TeamId`, a missing membership check (`404` for non-members), SSRF bypasses or unencrypted monitor secrets, secrets or real personal data, missing tests, UI text missing from the English or Spanish translations, dependencies added without a reason.
 4. Leave the review as a PR comment (`gh pr comment`, or `pull_request_review` when available).
 5. Small fixes: do them yourself on the branch. Larger ones go to a **new** `delegate_task` with the review findings.
 

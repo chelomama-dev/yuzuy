@@ -8,7 +8,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
 |---|---|---|
 | `GET /health` | Unauthenticated liveness/readiness check | Yes |
 | `GET /api/me` | Signed-in user profile, teams, and pending invitations | Yes |
-| `PATCH /api/me` | Update caller's time zone, quiet hours and email alerts | Yes |
+| `PATCH /api/me` | Update caller's language, time zone, quiet hours and email alerts | Yes |
 | `DELETE /api/me` | Permanently delete the caller's account and personal data | Yes |
 | `PUT /api/me/devices/{installationId}` | Register or refresh FCM push token for this device | Yes |
 | `DELETE /api/me/devices/{installationId}` | Stop push notifications to this device (sign out) | Yes |
@@ -66,7 +66,7 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
   }
   ```
   - Validation errors (`400`) include an `errors` map (`field -> string[]`).
-  - Business rule errors (`409 Conflict`) and free-plan rate limits (`429 Too Many Requests`) include a user-facing `detail` **in Spanish** ready to display in the mobile UI.
+  - Business rule errors (`409 Conflict`) and free-plan rate limits (`429 Too Many Requests`) include a user-facing `detail` ready to display in the UI, in the language of the request's `Accept-Language` header (`en` or `es`; English otherwise). Clients send their current UI language in that header on every request.
 
 ---
 
@@ -90,6 +90,7 @@ Creates the user on first call (keyed by Entra `oid`) and refreshes `displayName
   "userId": "6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c",
   "displayName": "Ada Lovelace",
   "email": "ada@getyuzuy.com",
+  "language": "es",
   "timeZone": "Europe/Madrid",
   "quietHoursStart": "23:00",
   "quietHoursEnd": "07:30",
@@ -117,29 +118,32 @@ Creates the user on first call (keyed by Entra `oid`) and refreshes `displayName
 ```
 
 - `displayName`, `email`, `quietHoursStart`, `quietHoursEnd`: *nullable*.
-- `timeZone`: IANA time zone string (defaults to `"UTC"`).
+- `language`: *nullable*, `"en"` or `"es"`; the language of the UI, push notifications and alert emails ([ADR 0010](adr/0010-language-and-device-defaults.md)). `null` until chosen: the client then sends the device language once (`"es"` for Spanish, `"en"` otherwise). The server uses English while it is `null`.
+- `timeZone`: *nullable*, IANA time zone string. `null` until chosen: the client then sends the device time zone once. Quiet hours are evaluated in UTC while it is `null`.
 - `emailAlertsEnabled`: whether the user gets [alert emails](#email-alerts) (defaults to `true`).
 - `role`: `"admin"` or `"member"`.
 - `teams`: ordered alphabetically by `name`.
 - `invitations`: open (unexpired) invitations matching the caller's verified email (case-insensitive), newest first, excluding teams the caller already belongs to. `invitedBy` is *nullable* (app falls back to `"Alguien"`).
 
 ### `PATCH /api/me`
-Updates personal notification preferences (`timeZone`, `quietHoursStart`, `quietHoursEnd`, `emailAlertsEnabled`).
+Updates personal preferences (`language`, `timeZone`, `quietHoursStart`, `quietHoursEnd`, `emailAlertsEnabled`). Every field is optional; omitted fields keep their current value.
 
 Request:
 ```json
 {
+  "language": "en",
   "timeZone": "Europe/Madrid",
   "quietHoursStart": "23:00",
   "quietHoursEnd": "07:00",
   "emailAlertsEnabled": false
 }
 ```
-- `timeZone` must be a valid IANA time zone ID.
+- `language`: `"en"` or `"es"`. It cannot be set back to `null`.
+- `timeZone` must be a valid IANA time zone ID. It cannot be set back to `null`.
 - `quietHoursStart` and `quietHoursEnd` must either both be `"HH:mm"` or both be `null` (disables quiet hours).
 - `emailAlertsEnabled`: optional boolean; when omitted the current value is kept.
 - `200 OK`: returns the updated user profile (same shape as `GET /api/me`).
-- `400 Bad Request`: invalid time zone or quiet hours format.
+- `400 Bad Request`: invalid language, time zone or quiet hours format.
 
 ### `DELETE /api/me`
 Permanently deletes the signed-in user's account and associated personal data (profile, registered push devices, team memberships, and open invitations sent by the user).
@@ -621,7 +625,7 @@ Returns full incident details including the `lastOkSnapshot` and `failureSnapsho
 ### `POST /api/teams/{teamId}/incidents/{incidentId}/acknowledge`
 Acknowledges an open incident on behalf of the signed-in team member (both `admin` and `member` roles may acknowledge).
 - Calling it on an already-acknowledged open incident is idempotent and returns `200 OK` with the existing acknowledgement unchanged.
-- Calling it on a `resolved` incident returns `409 Conflict` with a Spanish `detail` (e.g., `"El incidente ya está resuelto."`).
+- Calling it on a `resolved` incident returns `409 Conflict` with a localized `detail` (e.g., `"The incident is already resolved."` / `"El incidente ya está resuelto."`).
 - `200 OK`: updated `IncidentDetail`.
 - `404 Not Found`.
 
@@ -704,6 +708,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
+- **2026-12-14:** Language and device defaults ([ADR 0010](adr/0010-language-and-device-defaults.md)): user-facing `409`/`429` `detail` messages follow `Accept-Language` (`en`/`es`) instead of always being Spanish; nullable `language` (`"en"`/`"es"`) in `GET /api/me` and optional in `PATCH /api/me`; `timeZone` is now nullable (new users start with `null` instead of `"UTC"`, and existing `"UTC"` users are reset to `null`) and the client sends the device value once while it is `null`. Push notifications and alert emails follow `language`.
 - **2026-12-09:** Email alerts ([ADR 0009](adr/0009-email-alerts-with-acs.md)): `emailAlertsEnabled` in `GET /api/me` (default `true`) and optional in `PATCH /api/me`, plus the unauthenticated `POST /api/email/unsubscribe?token=` for the link and one-click header in each alert email.
 - **2026-12-08:** Monitor `status` (list and detail) can be `"pending"` until the first check of a monitor that is not paused, and the list accepts `?status=pending`. Monitors created before this change that were never checked become pending. Clients that don't know it should treat it as unknown, not as up.
 - **2026-12-07:** Removed `POST /api/auth/reviewer` and the API-issued reviewer tokens ([ADR 0005](adr/0005-store-reviewer-access.md), superseded by [ADR 0008](adr/0008-email-password-sign-in.md)). Store reviewers now sign in with an ordinary Entra email + password account.
