@@ -5,6 +5,7 @@ import 'package:yuzuy/features/incidents/data/demo_incidents_repository.dart';
 import 'package:yuzuy/features/incidents/data/http_incidents_repository.dart';
 import 'package:yuzuy/features/incidents/data/incident_models.dart';
 
+import '../../../support/l10n.dart';
 import '../../../support/contract_examples.dart' as contract;
 import '../../../support/fake_http_adapter.dart';
 
@@ -12,7 +13,9 @@ void main() {
   group('HttpIncidentsRepository', () {
     test('lists incidents with optional query filters', () async {
       final adapter = FakeHttpAdapter(
-        json: {'incidents': [contract.incidentSummaryJson]},
+        json: {
+          'incidents': [contract.incidentSummaryJson],
+        },
       );
       final repository = HttpIncidentsRepository(fakeApiClient(adapter));
 
@@ -86,10 +89,7 @@ void main() {
 
       adapter
         ..status = 409
-        ..json = {
-          'status': 409,
-          'detail': 'El incidente ya está resuelto.',
-        };
+        ..json = {'status': 409, 'detail': 'El incidente ya está resuelto.'};
       expect(
         () => repository.acknowledgeIncident(
           contract.teamId,
@@ -99,7 +99,7 @@ void main() {
           isA<ApiException>()
               .having((e) => e.statusCode, 'statusCode', 409)
               .having(
-                (e) => e.userMessage,
+                (e) => e.userMessage(es),
                 'userMessage',
                 'El incidente ya está resuelto.',
               ),
@@ -145,46 +145,49 @@ void main() {
       expect(limited, hasLength(1));
     });
 
-    test('acknowledges open incident idempotently and rejects resolved', () async {
-      final repository = DemoIncidentsRepository(clock: () => now);
+    test(
+      'acknowledges open incident idempotently and rejects resolved',
+      () async {
+        final repository = DemoIncidentsRepository(clock: () => now);
 
-      final before = await repository.getIncident(
-        DemoIds.coreTeam,
-        'demo-incident-1',
-      );
-      expect(before.isAcknowledged, isFalse);
-
-      final acked = await repository.acknowledgeIncident(
-        DemoIds.coreTeam,
-        'demo-incident-1',
-      );
-      expect(acked.isAcknowledged, isTrue);
-      expect(acked.acknowledgedBy?.displayName, 'Ada Lovelace');
-      expect(acked.acknowledgedAt, now);
-
-      // Idempotent second call keeps existing acknowledgement.
-      final again = await repository.acknowledgeIncident(
-        DemoIds.coreTeam,
-        'demo-incident-1',
-      );
-      expect(again.acknowledgedAt, acked.acknowledgedAt);
-
-      // Resolved incident returns 409 Conflict with Spanish detail.
-      expect(
-        () => repository.acknowledgeIncident(
+        final before = await repository.getIncident(
           DemoIds.coreTeam,
-          'demo-incident-3',
-        ),
-        throwsA(
-          isA<ApiException>()
-              .having((e) => e.statusCode, 'statusCode', 409)
-              .having(
-                (e) => e.userMessage,
-                'userMessage',
-                'El incidente ya está resuelto.',
-              ),
-        ),
-      );
-    });
+          'demo-incident-1',
+        );
+        expect(before.isAcknowledged, isFalse);
+
+        final acked = await repository.acknowledgeIncident(
+          DemoIds.coreTeam,
+          'demo-incident-1',
+        );
+        expect(acked.isAcknowledged, isTrue);
+        expect(acked.acknowledgedBy?.displayName, 'Ada Lovelace');
+        expect(acked.acknowledgedAt, now);
+
+        // Idempotent second call keeps existing acknowledgement.
+        final again = await repository.acknowledgeIncident(
+          DemoIds.coreTeam,
+          'demo-incident-1',
+        );
+        expect(again.acknowledgedAt, acked.acknowledgedAt);
+
+        // Resolved incident returns 409 Conflict with Spanish detail.
+        expect(
+          () => repository.acknowledgeIncident(
+            DemoIds.coreTeam,
+            'demo-incident-3',
+          ),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.statusCode, 'statusCode', 409)
+                .having(
+                  (e) => e.userMessage(es),
+                  'userMessage',
+                  'The incident is already resolved.',
+                ),
+          ),
+        );
+      },
+    );
   });
 }

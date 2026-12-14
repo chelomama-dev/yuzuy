@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/features/monitors/presentation/monitor_validators.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// The editable state of one request header.
 class HeaderForm {
@@ -55,9 +56,10 @@ class HeaderField extends StatelessWidget {
                 controller: header.name,
                 autocorrect: false,
                 style: mono,
-                decoration: const InputDecoration(labelText: 'Cabecera'),
+                decoration: InputDecoration(labelText: context.l10n.header),
                 onChanged: (_) => onChanged(),
-                validator: (value) => validateHeaderName(value, otherNames()),
+                validator: (value) =>
+                    validateHeaderName(context.l10n, value, otherNames()),
               ),
               TextFormField(
                 key: Key('header-value-$index'),
@@ -67,11 +69,11 @@ class HeaderField extends StatelessWidget {
                 obscureText: header.isObscured,
                 style: mono,
                 decoration: InputDecoration(
-                  labelText: 'Valor',
+                  labelText: context.l10n.headerValue,
                   suffixIcon: IconButton(
                     tooltip: header.isObscured
-                        ? 'Mostrar valor'
-                        : 'Ocultar valor',
+                        ? context.l10n.showValue
+                        : context.l10n.hideValue,
                     onPressed: () {
                       header.obscured = !header.isObscured;
                       onChanged();
@@ -88,7 +90,7 @@ class HeaderField extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Quitar cabecera',
+          tooltip: context.l10n.removeHeader,
           onPressed: onRemove,
           icon: const Icon(Icons.close),
         ),

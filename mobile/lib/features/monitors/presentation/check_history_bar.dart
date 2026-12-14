@@ -5,6 +5,7 @@ import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// One column per check, oldest on the left. Height is total latency and color
 /// is status. Tap or drag to inspect a check.
@@ -33,7 +34,7 @@ class CheckHistoryBar extends StatelessWidget {
 
     String describe(int index) {
       final check = checks[index];
-      return '${formatDateTime(check.executedAt)}, '
+      return '${formatDateTime(context.l10n, check.executedAt)}, '
           '${formatMs(check.totalMs)}';
     }
 
@@ -46,9 +47,7 @@ class CheckHistoryBar extends StatelessWidget {
         }
 
         return Semantics(
-          label:
-              'Historial de ${checks.length} comprobaciones, '
-              '$failures con problemas',
+          label: context.l10n.checkHistorySemantics(checks.length, failures),
           value: describe(selected),
           increasedValue: describe(min(selected + 1, checks.length - 1)),
           decreasedValue: describe(max(selected - 1, 0)),

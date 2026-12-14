@@ -3,6 +3,7 @@ import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_labels.dart';
 import 'package:yuzuy/features/monitors/presentation/monitor_validators.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// The editable state of one assertion in the form.
 class AssertionForm {
@@ -92,6 +93,7 @@ class AssertionEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final operators = operatorsFor(assertion.type);
     final mono = AppTheme.mono(theme.textTheme.bodyLarge);
     final isNumber =
@@ -111,12 +113,12 @@ class AssertionEditor extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    assertionTypeLabel(assertion.type),
+                    assertionTypeLabel(l10n, assertion.type),
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Quitar aserción',
+                  tooltip: l10n.removeAssertion,
                   onPressed: onRemove,
                   icon: const Icon(Icons.close),
                 ),
@@ -130,27 +132,31 @@ class AssertionEditor extends StatelessWidget {
                 style: mono,
                 decoration: InputDecoration(
                   labelText: assertion.type == AssertionType.jsonPath
-                      ? 'Expresión JSONPath'
-                      : 'Nombre de la cabecera',
+                      ? l10n.jsonPathExpression
+                      : l10n.headerName,
                   hintText: assertion.type == AssertionType.jsonPath
                       ? r'$.status'
                       : 'Content-Type',
                 ),
                 forceErrorText: assertion.serverErrors['target'],
                 onChanged: (_) => _clearServerError('target'),
-                validator: (value) => validateTarget(assertion.type, value),
+                validator: (value) =>
+                    validateTarget(l10n, assertion.type, value),
               ),
             if (operators.length > 1)
               DropdownButtonFormField<AssertionOperator>(
                 initialValue: assertion.op,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  labelText: 'Condición',
+                  labelText: l10n.condition,
                   errorText: assertion.serverErrors['operator'],
                 ),
                 items: [
                   for (final op in operators)
-                    DropdownMenuItem(value: op, child: Text(operatorLabel(op))),
+                    DropdownMenuItem(
+                      value: op,
+                      child: Text(operatorLabel(l10n, op)),
+                    ),
                 ],
                 onChanged: (op) {
                   assertion.op = op!;
@@ -167,30 +173,30 @@ class AssertionEditor extends StatelessWidget {
                 keyboardType: isNumber ? TextInputType.number : null,
                 decoration: InputDecoration(
                   labelText: switch (assertion.type) {
-                    AssertionType.maxLatencyMs => 'Latencia máxima (ms)',
-                    AssertionType.minSslDays => 'Días mínimos',
-                    AssertionType.regex => 'Patrón que debe cumplir el cuerpo',
-                    _ => 'Valor esperado',
+                    AssertionType.maxLatencyMs => l10n.maxLatencyMsLabel,
+                    AssertionType.minSslDays => l10n.minDaysLabel,
+                    AssertionType.regex => l10n.regexPatternLabel,
+                    _ => l10n.expectedValueLabel,
                   },
                 ),
                 forceErrorText: assertion.serverErrors['expectedValue'],
                 onChanged: (_) => _clearServerError('expectedValue'),
                 validator: (value) =>
-                    validateExpected(assertion.type, assertion.op, value),
+                    validateExpected(l10n, assertion.type, assertion.op, value),
               ),
             Wrap(
               spacing: 12,
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Si falla:', style: theme.textTheme.labelLarge),
+                Text(l10n.ifItFails, style: theme.textTheme.labelLarge),
                 SegmentedButton<AssertionSeverity>(
                   showSelectedIcon: false,
                   segments: [
                     for (final severity in AssertionSeverity.values)
                       ButtonSegment(
                         value: severity,
-                        label: Text(severityLabel(severity)),
+                        label: Text(severityLabel(l10n, severity)),
                       ),
                   ],
                   selected: {assertion.severity},

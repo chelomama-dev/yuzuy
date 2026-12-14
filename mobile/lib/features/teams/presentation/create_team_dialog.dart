@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 Future<void> showCreateTeamDialog(BuildContext context) => showDialog<void>(
   context: context,
@@ -40,14 +41,14 @@ class _CreateTeamDialogState extends ConsumerState<_CreateTeamDialog> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = errorMessage(error);
+        _error = errorMessage(context.l10n, error);
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Nuevo equipo'),
+    title: Text(context.l10n.newTeam),
     content: Form(
       key: _formKey,
       child: TextFormField(
@@ -56,23 +57,23 @@ class _CreateTeamDialogState extends ConsumerState<_CreateTeamDialog> {
         maxLength: 80,
         textCapitalization: TextCapitalization.sentences,
         decoration: InputDecoration(
-          labelText: 'Nombre del equipo',
+          labelText: context.l10n.teamName,
           errorText: _error,
           errorMaxLines: 3,
         ),
         validator: (value) =>
-            (value ?? '').trim().isEmpty ? 'Escribe un nombre.' : null,
+            (value ?? '').trim().isEmpty ? context.l10n.nameRequired : null,
         onFieldSubmitted: (_) => _create(),
       ),
     ),
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.of(context).pop(),
-        child: const Text('Cancelar'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _saving ? null : _create,
-        child: const Text('Crear'),
+        child: Text(context.l10n.create),
       ),
     ],
   );

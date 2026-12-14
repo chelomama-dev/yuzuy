@@ -6,6 +6,7 @@ import 'package:yuzuy/features/monitors/data/http_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/data/monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/projects_repository.dart';
+import 'package:yuzuy/core/preferences/language_provider.dart';
 
 typedef MonitorKey = ({String teamId, String monitorId});
 
@@ -14,7 +15,10 @@ const historyLength = 40;
 
 final monitorsRepositoryProvider = Provider<MonitorsRepository>(
   (ref) => ref.watch(appConfigProvider).demoMode
-      ? FakeMonitorsRepository(latency: demoLatency)
+      ? FakeMonitorsRepository(
+          latency: demoLatency,
+          texts: () => ref.read(appLocalizationsProvider),
+        )
       : HttpMonitorsRepository(ref.watch(apiClientProvider)),
 );
 

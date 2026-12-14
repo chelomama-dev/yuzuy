@@ -1,9 +1,10 @@
 import 'package:yuzuy/features/teams/data/team_models.dart';
+import 'package:yuzuy/l10n/app_localizations.dart';
 
-String roleLabel(TeamRole role) => switch (role) {
-  TeamRole.admin => 'Administrador',
-  TeamRole.member => 'Miembro',
+String roleLabel(AppLocalizations l10n, TeamRole role) => switch (role) {
+  TeamRole.admin => l10n.roleAdmin,
+  TeamRole.member => l10n.roleMember,
 };
 
-String memberCountLabel(int count) =>
-    count == 1 ? '1 miembro' : '$count miembros';
+String memberCountLabel(AppLocalizations l10n, int count) =>
+    l10n.memberCount(count);

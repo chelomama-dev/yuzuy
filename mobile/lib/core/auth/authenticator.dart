@@ -11,6 +11,8 @@ class SessionExpiredException implements Exception {
 
 /// Thrown when interactive sign-in fails, or when renewing the session failed
 /// for a transient reason (no network): the session is kept, so retrying works.
+/// A failed sign-in or token renewal. [message] is for logs; the UI shows
+/// its own translated text.
 class AuthException implements Exception {
   const AuthException(this.message);
 
@@ -83,7 +85,7 @@ class AnonymousAuthenticator implements Authenticator {
 
   @override
   Future<void> signIn() async {
-    throw const AuthException('Falta la configuración de autenticación.');
+    throw const AuthException('Authentication is not configured.');
   }
 
   @override

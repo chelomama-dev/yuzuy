@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/features/incidents/data/incident_models.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
-String incidentSeverityLabel(IncidentSeverity severity) => switch (severity) {
-  IncidentSeverity.down => 'Caído',
-  IncidentSeverity.degraded => 'Degradado',
+String incidentSeverityLabel(
+  AppLocalizations l10n,
+  IncidentSeverity severity,
+) => switch (severity) {
+  IncidentSeverity.down => l10n.statusDown,
+  IncidentSeverity.degraded => l10n.statusDegraded,
 };
 
 IconData incidentSeverityIcon(IncidentSeverity severity) => switch (severity) {
@@ -12,10 +16,11 @@ IconData incidentSeverityIcon(IncidentSeverity severity) => switch (severity) {
   IncidentSeverity.degraded => Icons.warning_rounded,
 };
 
-String incidentStatusLabel(IncidentStatus status) => switch (status) {
-  IncidentStatus.open => 'Abierto',
-  IncidentStatus.resolved => 'Resuelto',
-};
+String incidentStatusLabel(AppLocalizations l10n, IncidentStatus status) =>
+    switch (status) {
+      IncidentStatus.open => l10n.incidentOpen,
+      IncidentStatus.resolved => l10n.incidentResolved,
+    };
 
 class IncidentSeverityBadge extends StatelessWidget {
   const IncidentSeverityBadge(this.severity, {super.key});
@@ -32,7 +37,7 @@ class IncidentSeverityBadge extends StatelessWidget {
       background: tone.container,
       foreground: tone.onContainer,
       icon: incidentSeverityIcon(severity),
-      label: incidentSeverityLabel(severity),
+      label: incidentSeverityLabel(context.l10n, severity),
     );
   }
 }
@@ -62,7 +67,7 @@ class IncidentStatusBadge extends StatelessWidget {
       background: bg,
       foreground: fg,
       icon: icon,
-      label: incidentStatusLabel(status),
+      label: incidentStatusLabel(context.l10n, status),
     );
   }
 }
@@ -77,7 +82,7 @@ class AcknowledgedBadge extends StatelessWidget {
       background: scheme.surfaceContainerHighest,
       foreground: scheme.onSurfaceVariant,
       icon: Icons.verified_user_outlined,
-      label: 'Reconocido',
+      label: context.l10n.acknowledged,
     );
   }
 }
@@ -110,9 +115,8 @@ class _PillBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: foreground),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: foreground),
           ),
         ],
       ),

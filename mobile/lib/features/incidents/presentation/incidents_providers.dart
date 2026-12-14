@@ -4,6 +4,7 @@ import 'package:yuzuy/features/incidents/data/demo_incidents_repository.dart';
 import 'package:yuzuy/features/incidents/data/http_incidents_repository.dart';
 import 'package:yuzuy/features/incidents/data/incident_models.dart';
 import 'package:yuzuy/features/incidents/data/incidents_repository.dart';
+import 'package:yuzuy/core/preferences/language_provider.dart';
 
 typedef IncidentsQuery = ({
   String teamId,
@@ -18,6 +19,7 @@ final incidentsRepositoryProvider = Provider<IncidentsRepository>(
       ? DemoIncidentsRepository(
           clock: ref.watch(clockProvider),
           latency: demoLatency,
+          texts: () => ref.read(appLocalizationsProvider),
         )
       : HttpIncidentsRepository(ref.watch(apiClientProvider)),
 );

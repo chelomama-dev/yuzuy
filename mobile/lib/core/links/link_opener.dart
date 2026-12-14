@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Public pages of getyuzuy.com linked from the app.
 abstract final class YuzuyLinks {
@@ -41,6 +42,6 @@ Future<void> openLink(BuildContext context, WidgetRef ref, Uri url) async {
   if (opened || !context.mounted) return;
   await Clipboard.setData(ClipboardData(text: url.toString()));
   if (context.mounted) {
-    showMessage(context, 'No se pudo abrir el navegador. Enlace copiado: $url');
+    showMessage(context, context.l10n.browserFailed(url.toString()));
   }
 }

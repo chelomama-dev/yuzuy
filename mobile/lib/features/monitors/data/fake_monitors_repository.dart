@@ -5,28 +5,27 @@ import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/data/monitors_repository.dart';
+import 'package:yuzuy/core/demo/demo_texts.dart';
 
 /// In-memory data for `--dart-define=DEMO=true`, shaped like `docs/api.md`.
 class FakeMonitorsRepository implements MonitorsRepository {
   FakeMonitorsRepository({
     DateTime Function()? clock,
     this.latency = Duration.zero,
+    this.texts = englishDemoTexts,
   }) : _clock = clock ?? DateTime.now {
     _seed();
   }
 
   final DateTime Function() _clock;
   final Duration latency;
+  final DemoTexts texts;
 
   /// Free-plan cap, paused monitors included (docs/api.md).
   static const maxMonitorsPerTeam = 20;
 
   /// On-demand checks per user per UTC day (docs/api.md).
   static const maxManualChecksPerDay = 10;
-
-  static const manualCheckLimitDetail =
-      'Has alcanzado el límite de 10 comprobaciones manuales al día. '
-      'Se renueva a las 00:00 UTC.';
 
   final _byTeam = <String, List<_Record>>{};
   var _nextCheckId = 1000;
@@ -74,9 +73,9 @@ class FakeMonitorsRepository implements MonitorsRepository {
     await _delay();
     _validate(draft.name, draft.url, draft.intervalSeconds);
     if ((_byTeam[teamId]?.length ?? 0) >= maxMonitorsPerTeam) {
-      throw const ApiException(
+      throw ApiException(
         statusCode: 409,
-        detail: 'El equipo ha alcanzado el límite de 20 monitores.',
+        detail: texts().demoMonitorLimit(maxMonitorsPerTeam),
       );
     }
     final record = _Record(
@@ -159,7 +158,10 @@ class FakeMonitorsRepository implements MonitorsRepository {
       _manualChecksUsed = 0;
     }
     if (_manualChecksUsed >= maxManualChecksPerDay) {
-      throw const ApiException(statusCode: 429, detail: manualCheckLimitDetail);
+      throw ApiException(
+        statusCode: 429,
+        detail: texts().demoManualCheckLimit(maxManualChecksPerDay),
+      );
     }
     _manualChecksUsed++;
     final result = _check(record, now, Random(_nextCheckId));
@@ -240,8 +242,9 @@ class FakeMonitorsRepository implements MonitorsRepository {
       totalMs: dns + tcp + (tls ?? 0) + ttfb + jitter(8),
       sslDaysRemaining: record.sslDays,
       errorSummary: switch (health) {
-        MonitorStatus.down => 'Código HTTP 503 (se esperaba 200).',
-        MonitorStatus.degraded => 'La latencia supera el máximo de 500 ms.',
+        MonitorStatus.down => 'HTTP status was 503, expected 200.',
+        MonitorStatus.degraded =>
+          'MaxLatencyMs LessThan 500 failed: the actual value was 642.',
         _ => null,
       },
     );

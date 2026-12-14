@@ -9,9 +9,11 @@ import 'package:yuzuy/app/router.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/preferences/language_provider.dart';
 import 'package:yuzuy/core/preferences/theme_mode_provider.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/routing/routes.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Dependency scope of the app.
 class YuzuyScope extends StatelessWidget {
@@ -28,7 +30,7 @@ class YuzuyScope extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ProviderScope(
-    // Failures are shown with a "Reintentar" button instead of retrying alone.
+    // Failures are shown with a "Retry" button instead of retrying alone.
     retry: (retryCount, error) => null,
     overrides: [appConfigProvider.overrideWithValue(config), ...overrides],
     child: child,
@@ -82,14 +84,15 @@ class _YuzuyAppState extends ConsumerState<YuzuyApp> {
     }
 
     return MaterialApp.router(
-      title: 'Yuzuy',
+      onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
       themeMode: ref.watch(themeModeProvider),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      locale: const Locale('es', 'ES'),
-      supportedLocales: const [Locale('es', 'ES')],
+      locale: ref.watch(languageProvider).locale,
+      supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
+        AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

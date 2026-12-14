@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import '../../support/l10n.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';
@@ -61,79 +63,85 @@ MonitorDetail _monitor(List<Assertion> assertions) => MonitorDetail(
 
 void main() {
   group('LocalCheckRunner', () {
-    test('passes statusCode, maxLatencyMs, jsonPath, regex and header', () async {
-      final adapter = _StubAdapter(
-        statusCode: 200,
-        headers: const {
-          'content-type': ['application/json; charset=utf-8'],
-          'x-env': ['staging'],
-        },
-        body: '{"status":"ok","items":[{"count":3}]}',
-      );
-      final dio = Dio()..httpClientAdapter = adapter;
-      final runner = LocalCheckRunner(dio: dio);
+    test(
+      'passes statusCode, maxLatencyMs, jsonPath, regex and header',
+      () async {
+        final adapter = _StubAdapter(
+          statusCode: 200,
+          headers: const {
+            'content-type': ['application/json; charset=utf-8'],
+            'x-env': ['staging'],
+          },
+          body: '{"status":"ok","items":[{"count":3}]}',
+        );
+        final dio = Dio()..httpClientAdapter = adapter;
+        final runner = LocalCheckRunner(dio: dio, texts: () => es);
 
-      final result = await runner.run(
-        _monitor(const [
-          Assertion(
-            type: AssertionType.statusCode,
-            op: AssertionOperator.equals,
-            expectedValue: '200',
-            severity: AssertionSeverity.down,
-          ),
-          Assertion(
-            type: AssertionType.maxLatencyMs,
-            op: AssertionOperator.lessThanOrEqual,
-            expectedValue: '5000',
-            severity: AssertionSeverity.degraded,
-          ),
-          Assertion(
-            type: AssertionType.jsonPath,
-            target: r'$.status',
-            op: AssertionOperator.equals,
-            expectedValue: 'ok',
-            severity: AssertionSeverity.down,
-          ),
-          Assertion(
-            type: AssertionType.jsonPath,
-            target: r'$.items[0].count',
-            op: AssertionOperator.greaterThanOrEqual,
-            expectedValue: '1',
-            severity: AssertionSeverity.degraded,
-          ),
-          Assertion(
-            type: AssertionType.regex,
-            op: AssertionOperator.matches,
-            expectedValue: '"status":"ok"',
-            severity: AssertionSeverity.down,
-          ),
-          Assertion(
-            type: AssertionType.header,
-            target: 'X-Env',
-            op: AssertionOperator.equals,
-            expectedValue: 'staging',
-            severity: AssertionSeverity.down,
-          ),
-          Assertion(
-            type: AssertionType.minSslDays,
-            op: AssertionOperator.greaterThanOrEqual,
-            expectedValue: '14',
-            severity: AssertionSeverity.degraded,
-          ),
-        ]),
-      );
+        final result = await runner.run(
+          _monitor(const [
+            Assertion(
+              type: AssertionType.statusCode,
+              op: AssertionOperator.equals,
+              expectedValue: '200',
+              severity: AssertionSeverity.down,
+            ),
+            Assertion(
+              type: AssertionType.maxLatencyMs,
+              op: AssertionOperator.lessThanOrEqual,
+              expectedValue: '5000',
+              severity: AssertionSeverity.degraded,
+            ),
+            Assertion(
+              type: AssertionType.jsonPath,
+              target: r'$.status',
+              op: AssertionOperator.equals,
+              expectedValue: 'ok',
+              severity: AssertionSeverity.down,
+            ),
+            Assertion(
+              type: AssertionType.jsonPath,
+              target: r'$.items[0].count',
+              op: AssertionOperator.greaterThanOrEqual,
+              expectedValue: '1',
+              severity: AssertionSeverity.degraded,
+            ),
+            Assertion(
+              type: AssertionType.regex,
+              op: AssertionOperator.matches,
+              expectedValue: '"status":"ok"',
+              severity: AssertionSeverity.down,
+            ),
+            Assertion(
+              type: AssertionType.header,
+              target: 'X-Env',
+              op: AssertionOperator.equals,
+              expectedValue: 'staging',
+              severity: AssertionSeverity.down,
+            ),
+            Assertion(
+              type: AssertionType.minSslDays,
+              op: AssertionOperator.greaterThanOrEqual,
+              expectedValue: '14',
+              severity: AssertionSeverity.degraded,
+            ),
+          ]),
+        );
 
-      expect(adapter.lastRequest?.uri.toString(), 'https://local.test/health');
-      expect(adapter.lastRequest?.method, 'GET');
-      expect(result.status, MonitorStatus.up);
-      expect(result.httpStatusCode, 200);
-      expect(result.errorSummary, isNull);
-      expect(result.assertions, hasLength(7));
-      expect(result.assertions.last.skipped, isTrue);
-    });
+        expect(
+          adapter.lastRequest?.uri.toString(),
+          'https://local.test/health',
+        );
+        expect(adapter.lastRequest?.method, 'GET');
+        expect(result.status, MonitorStatus.up);
+        expect(result.httpStatusCode, 200);
+        expect(result.errorSummary, isNull);
+        expect(result.assertions, hasLength(7));
+        expect(result.assertions.last.skipped, isTrue);
+      },
+    );
 
     test('prioritizes down over degraded failures', () {
-      final runner = LocalCheckRunner();
+      final runner = LocalCheckRunner(texts: () => es);
       final result = runner.evaluateResponse(
         assertions: const [
           Assertion(
@@ -161,7 +169,7 @@ void main() {
     });
 
     test('reports degraded when only degraded assertions fail', () {
-      final runner = LocalCheckRunner();
+      final runner = LocalCheckRunner(texts: () => es);
       final result = runner.evaluateResponse(
         assertions: const [
           Assertion(
@@ -192,7 +200,7 @@ void main() {
         errorType: DioExceptionType.connectionTimeout,
       );
       final dio = Dio()..httpClientAdapter = adapter;
-      final runner = LocalCheckRunner(dio: dio);
+      final runner = LocalCheckRunner(dio: dio, texts: () => es);
 
       final result = await runner.run(_monitor(const []));
 

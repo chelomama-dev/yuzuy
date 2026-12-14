@@ -15,6 +15,7 @@ import 'package:yuzuy/features/monitors/presentation/curl_import_dialog.dart';
 import 'package:yuzuy/features/monitors/presentation/header_field.dart';
 import 'package:yuzuy/features/monitors/presentation/monitor_validators.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Creates a monitor, or edits the one identified by [monitorId].
 class MonitorFormScreen extends ConsumerWidget {
@@ -35,7 +36,7 @@ class MonitorFormScreen extends ConsumerWidget {
       return _MonitorForm(teamId: teamId, initial: value);
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Editar monitor')),
+      appBar: AppBar(title: Text(context.l10n.editMonitor)),
       body: AsyncView(
         value: monitor,
         onRetry: () => ref.invalidate(monitorDetailProvider(key)),
@@ -126,12 +127,15 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
   }
 
   void _apply(CurlRequest request) {
-    _curlWarnings = [for (final w in request.warnings) curlWarningLabel(w)];
+    final l10n = context.l10n;
+    _curlWarnings = [
+      for (final w in request.warnings) curlWarningLabel(l10n, w),
+    ];
 
     if (httpMethods.contains(request.method)) {
       _method = request.method;
     } else {
-      _curlWarnings.add('El método ${request.method} no se admite.');
+      _curlWarnings.add(l10n.curlMethodUnsupported(request.method));
     }
     _url.text = request.url;
     if (_name.text.trim().isEmpty) {
@@ -154,7 +158,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
         ]);
       _replaceHeaders = true;
       if (request.headers.length > maxHeaders) {
-        _curlWarnings.add('Solo se admiten $maxHeaders cabeceras.');
+        _curlWarnings.add(l10n.curlTooManyHeaders(maxHeaders));
       }
     }
     if (request.body case final body?) {
@@ -227,7 +231,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
       setState(() {
         _saving = false;
         if (error case ApiException(statusCode: 400, :final errors)) {
-          final byIndex = assertionServerErrors(errors);
+          final byIndex = assertionServerErrors(context.l10n, errors);
           for (final (index, assertion) in _assertions.indexed) {
             assertion.serverErrors
               ..clear()
@@ -235,7 +239,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
           }
         }
       });
-      showMessage(context, errorMessage(error));
+      showMessage(context, errorMessage(context.l10n, error));
     }
   }
 
@@ -243,15 +247,15 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Descartar los cambios?'),
+        title: Text(context.l10n.discardChangesTitle),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Seguir editando'),
+            child: Text(context.l10n.keepEditing),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Descartar'),
+            child: Text(context.l10n.discard),
           ),
         ],
       ),
@@ -261,6 +265,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final mono = AppTheme.mono(theme.textTheme.bodyMedium);
 
@@ -271,7 +276,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(_isEditing ? 'Editar monitor' : 'Nuevo monitor'),
+          title: Text(_isEditing ? l10n.editMonitor : l10n.newMonitor),
         ),
         body: SafeArea(
           child: Form(
@@ -287,21 +292,22 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
                   OutlinedButton.icon(
                     onPressed: _pasteCurl,
                     icon: const Icon(Icons.content_paste),
-                    label: const Text('Pegar cURL'),
+                    label: Text(l10n.pasteCurl),
                   ),
                   if (_curlWarnings.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     _Notice(
-                      'Importado con avisos:\n${_curlWarnings.join('\n')}',
+                      '${l10n.importedWithWarnings}\n'
+                      '${_curlWarnings.join('\n')}',
                     ),
                   ],
-                  const SectionTitle('Petición'),
+                  SectionTitle(l10n.requestSection),
                   TextFormField(
                     key: const Key('field-name'),
                     controller: _name,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(labelText: 'Nombre'),
-                    validator: validateMonitorName,
+                    decoration: InputDecoration(labelText: l10n.name),
+                    validator: (value) => validateMonitorName(l10n, value),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -318,9 +324,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
                           key: ValueKey('method-$_method'),
                           initialValue: _method,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Método',
-                          ),
+                          decoration: InputDecoration(labelText: l10n.method),
                           items: [
                             for (final method in httpMethods)
                               DropdownMenuItem(
@@ -345,28 +349,28 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
                             labelText: 'URL',
                             hintText: 'https://…',
                           ),
-                          validator: validateMonitorUrl,
+                          validator: (value) => validateMonitorUrl(l10n, value),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   _projectField(),
-                  const SectionTitle('Cabeceras'),
+                  SectionTitle(l10n.headersSection),
                   ..._headerSection(),
                   if (_keepsBody || (_showsBody && _method != 'HEAD')) ...[
-                    const SectionTitle('Cuerpo'),
+                    SectionTitle(l10n.bodySection),
                     ..._bodySection(mono),
                   ],
-                  const SectionTitle('Frecuencia'),
+                  SectionTitle(l10n.frequencySection),
                   _frequencyFields(),
-                  const SectionTitle('Aserciones'),
+                  SectionTitle(l10n.assertionsSection),
                   ..._assertionSection(),
                   const SizedBox(height: 32),
                   FilledButton(
                     onPressed: _saving ? null : _save,
                     child: Text(
-                      _isEditing ? 'Guardar cambios' : 'Crear monitor',
+                      _isEditing ? l10n.saveChanges : l10n.createMonitor,
                     ),
                   ),
                 ],
@@ -382,21 +386,19 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
     final projects =
         ref.watch(projectsProvider(widget.teamId)).value ?? const <Project>[];
     final known = projects.any((p) => p.projectId == _projectId);
+    final l10n = context.l10n;
     final dropdown = DropdownButtonFormField<String?>(
       key: ValueKey('project-${projects.length}-$_projectId'),
       initialValue: _projectId,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Proyecto'),
+      decoration: InputDecoration(labelText: l10n.project),
       items: [
-        const DropdownMenuItem(child: Text('Sin proyecto')),
+        DropdownMenuItem(child: Text(l10n.noProject)),
         for (final project in projects)
           DropdownMenuItem(value: project.projectId, child: Text(project.name)),
         // Keeps the current value while the projects load.
         if (_projectId != null && !known)
-          DropdownMenuItem(
-            value: _projectId,
-            child: const Text('Proyecto actual'),
-          ),
+          DropdownMenuItem(value: _projectId, child: Text(l10n.currentProject)),
       ],
       onChanged: (projectId) => _change(() => _projectId = projectId),
     );
@@ -407,7 +409,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
         TextButton.icon(
           onPressed: _createProject,
           icon: const Icon(Icons.create_new_folder_outlined),
-          label: const Text('Nuevo proyecto'),
+          label: Text(l10n.newProject),
         ),
       ],
     );
@@ -421,13 +423,14 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
   }
 
   List<Widget> _headerSection() {
+    final l10n = context.l10n;
     final initial = widget.initial;
     if (_keepsHeaders && initial != null) {
       return [
         if (initial.headerNames.isEmpty)
-          const Text('No hay cabeceras guardadas.')
+          Text(l10n.noSavedHeaders)
         else ...[
-          const Text('Guardadas cifradas. Sus valores no se pueden ver:'),
+          Text(l10n.savedHeadersEncrypted),
           const SizedBox(height: 4),
           Text(
             initial.headerNames.join(', '),
@@ -439,7 +442,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
             onPressed: () => _change(() => _replaceHeaders = true),
-            child: const Text('Reemplazar cabeceras'),
+            child: Text(l10n.replaceHeaders),
           ),
         ),
       ];
@@ -447,10 +450,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
 
     return [
       if (_isEditing) ...[
-        const _Notice(
-          'Al guardar se sustituyen todas las cabeceras. Sin ninguna, se '
-          'borran las guardadas.',
-        ),
+        _Notice(l10n.replaceHeadersNotice),
         const SizedBox(height: 12),
       ],
       for (final (index, header) in _headers.indexed)
@@ -479,7 +479,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
                 ? null
                 : () => _change(() => _headers.add(HeaderForm())),
             icon: const Icon(Icons.add),
-            label: const Text('Añadir cabecera'),
+            label: Text(l10n.addHeader),
           ),
           if (_isEditing)
             TextButton(
@@ -488,7 +488,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
                 _discarded.addAll(_headers.map((header) => header.dispose));
                 _headers.clear();
               }),
-              child: const Text('Conservar las guardadas'),
+              child: Text(l10n.keepSavedHeaders),
             ),
         ],
       ),
@@ -496,16 +496,17 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
   }
 
   List<Widget> _bodySection(TextStyle mono) {
+    final l10n = context.l10n;
     if (_keepsBody) {
       return [
-        const Text('Cuerpo guardado (oculto)'),
+        Text(l10n.savedBodyHidden),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           children: [
             OutlinedButton(
               onPressed: () => _change(() => _replaceBody = true),
-              child: const Text('Reemplazar cuerpo'),
+              child: Text(l10n.replaceBody),
             ),
           ],
         ),
@@ -521,13 +522,13 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
         maxLines: 10,
         style: mono,
         decoration: InputDecoration(
-          labelText: 'Cuerpo de la petición',
+          labelText: l10n.requestBody,
           alignLabelWithHint: true,
           helperText: widget.initial?.hasBody == true
-              ? 'Déjalo vacío para borrar el cuerpo guardado.'
-              : 'Se guarda cifrado.',
+              ? l10n.emptyBodyDeletes
+              : l10n.storedEncrypted,
         ),
-        validator: validateBody,
+        validator: (value) => validateBody(l10n, value),
       ),
     ];
   }
@@ -538,9 +539,9 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
       DropdownButtonFormField<int>(
         initialValue: _interval,
         isExpanded: true,
-        decoration: const InputDecoration(
-          labelText: 'Intervalo',
-          helperText: 'Mínimo 5 min en el plan gratuito',
+        decoration: InputDecoration(
+          labelText: context.l10n.interval,
+          helperText: context.l10n.intervalHint,
         ),
         items: [
           for (final value in {..._intervals, _interval}.toList()..sort())
@@ -551,7 +552,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
       DropdownButtonFormField<int>(
         initialValue: _timeout,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Tiempo de espera'),
+        decoration: InputDecoration(labelText: context.l10n.timeout),
         items: [
           for (final value in {..._timeouts, _timeout}.toList()..sort())
             DropdownMenuItem(
@@ -567,8 +568,7 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
   );
 
   List<Widget> _assertionSection() => [
-    if (_assertions.isEmpty)
-      const Text('Sin aserciones solo se comprueba que el servidor responda.'),
+    if (_assertions.isEmpty) Text(context.l10n.noAssertionsHint),
     for (final (index, assertion) in _assertions.indexed)
       Padding(
         key: ObjectKey(assertion),
@@ -591,14 +591,14 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
             MenuItemButton(
               onPressed: () =>
                   _change(() => _assertions.add(AssertionForm.suggested(type))),
-              child: Text(assertionTypeLabel(type)),
+              child: Text(assertionTypeLabel(context.l10n, type)),
             ),
         ],
         builder: (context, controller, child) => TextButton.icon(
           onPressed: () =>
               controller.isOpen ? controller.close() : controller.open(),
           icon: const Icon(Icons.add),
-          label: const Text('Añadir aserción'),
+          label: Text(context.l10n.addAssertion),
         ),
       ),
     ),

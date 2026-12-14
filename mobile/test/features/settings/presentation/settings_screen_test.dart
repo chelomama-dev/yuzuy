@@ -80,12 +80,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('23:00'), findsNothing);
 
+        // The profile had no language: the app sent this device's one.
+        expect(meRepo.patches.single.toJson(), {'language': 'es'});
+
         // Save changes.
         await tapVisible(tester, find.byKey(const Key('save-settings-button')));
 
         expect(find.text('Ajustes guardados.'), findsOneWidget);
-        expect(meRepo.patches, hasLength(1));
-        expect(meRepo.patches.single.toJson(), {
+        expect(meRepo.patches, hasLength(2));
+        expect(meRepo.patches.last.toJson(), {
           'timeZone': 'UTC',
           'quietHoursStart': null,
           'quietHoursEnd': null,
@@ -106,7 +109,11 @@ void main() {
     );
 
     final toggle = find.byKey(const Key('email-alerts-switch'));
-    await tester.ensureVisible(toggle);
+    await tester.scrollUntilVisible(
+      toggle,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
     expect(
@@ -118,9 +125,95 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, find.byKey(const Key('save-settings-button')));
 
-    expect(meRepo.patches.single.emailAlertsEnabled, isFalse);
+    expect(meRepo.patches.last.emailAlertsEnabled, isFalse);
     expect((await teams.getMe()).emailAlertsEnabled, isFalse);
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+  });
+
+  testWidgets('switches to English, keeps it on the device and saves it', (
+    tester,
+  ) async {
+    final teams = FakeTeamsRepository(clock: () => testNow);
+    final meRepo = _SpyMeRepository(teams);
+    final prefs = InMemoryLocalPreferences();
+    await pumpApp(
+      tester,
+      location: Routes.settings,
+      teams: teams,
+      meRepository: meRepo,
+      localPreferences: prefs,
+    );
+
+    await tapVisible(
+      tester,
+      find.descendant(
+        of: find.byKey(const Key('language-selector')),
+        matching: find.text('English'),
+      ),
+    );
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(prefs.getString(languageKey), 'en');
+    expect(meRepo.patches.last.toJson(), {'language': 'en'});
+    expect((await teams.getMe()).language, 'en');
+  });
+
+  testWidgets('a profile language wins over the device one', (tester) async {
+    final teams = FakeTeamsRepository(clock: () => testNow)
+      ..setPreferences(language: 'en');
+    final meRepo = _SpyMeRepository(teams);
+    final prefs = InMemoryLocalPreferences();
+    await pumpApp(
+      tester,
+      teams: teams,
+      meRepository: meRepo,
+      localPreferences: prefs,
+    );
+
+    expect(find.text('New monitor'), findsOneWidget);
+    expect(prefs.getString(languageKey), 'en');
+    expect(meRepo.patches, isEmpty);
+  });
+
+  testWidgets('a new profile gets the device language and time zone', (
+    tester,
+  ) async {
+    final teams = FakeTeamsRepository(clock: () => testNow)
+      ..resetProfileDefaults();
+    final meRepo = _SpyMeRepository(teams);
+    await pumpApp(
+      tester,
+      teams: teams,
+      meRepository: meRepo,
+      deviceLocale: const Locale('en', 'GB'),
+      deviceTimeZone: 'Europe/London',
+    );
+
+    expect(find.text('New monitor'), findsOneWidget);
+    expect(meRepo.patches.single.toJson(), {
+      'timeZone': 'Europe/London',
+      'language': 'en',
+    });
+    final me = await teams.getMe();
+    expect(me.timeZone, 'Europe/London');
+    expect(me.timeZoneChosen, isTrue);
+  });
+
+  testWidgets('keeps the default time zone when the device has none', (
+    tester,
+  ) async {
+    final teams = FakeTeamsRepository(clock: () => testNow)
+      ..resetProfileDefaults();
+    final meRepo = _SpyMeRepository(teams);
+    await pumpApp(
+      tester,
+      teams: teams,
+      meRepository: meRepo,
+      deviceTimeZone: null,
+    );
+
+    expect(meRepo.patches.single.toJson(), {'language': 'es'});
+    expect((await teams.getMe()).timeZoneChosen, isFalse);
   });
 
   test('a profile without emailAlertsEnabled counts as on', () {

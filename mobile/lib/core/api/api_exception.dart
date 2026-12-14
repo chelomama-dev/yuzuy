@@ -1,3 +1,5 @@
+import 'package:yuzuy/l10n/app_localizations.dart';
+
 /// A failed API call, with the RFC 9457 `ProblemDetails` data when present.
 class ApiException implements Exception {
   const ApiException({this.statusCode, this.detail, this.errors = const {}});
@@ -7,41 +9,45 @@ class ApiException implements Exception {
   final String? detail;
   final Map<String, List<String>> errors;
 
-  /// Spanish text ready to show in the UI.
-  String get userMessage => switch (statusCode) {
-    null => 'No se puede conectar con el servidor.',
-    400 when _fieldNames.isNotEmpty =>
-      'Datos no válidos. Revisa: ${_fieldNames.join(', ')}.',
-    400 => 'Datos no válidos. Revisa los campos marcados.',
-    401 => 'Tu sesión no es válida. Vuelve a iniciar sesión.',
-    403 => 'No tienes permiso para hacer esto.',
-    404 => 'No se ha encontrado. Puede que se haya eliminado.',
-    // The contract guarantees a Spanish `detail` for business rule errors
-    // and free-plan rate limits.
-    409 => detail ?? 'La operación entra en conflicto con otra.',
-    429 => detail ?? 'Has alcanzado el límite diario. Inténtalo mañana.',
-    _ => 'El servidor ha fallado. Inténtalo de nuevo.',
+  /// Text ready to show in the UI.
+  String userMessage(AppLocalizations l10n) => switch (statusCode) {
+    null => l10n.errorNoConnection,
+    400 when _fieldNames(l10n).isNotEmpty => l10n.errorInvalidFields(
+      _fieldNames(l10n).join(', '),
+    ),
+    400 => l10n.errorInvalidData,
+    401 => l10n.errorSessionInvalid,
+    403 => l10n.errorForbidden,
+    404 => l10n.errorNotFound,
+    // The API writes `detail` in the `Accept-Language` language for business
+    // rule errors and free-plan rate limits.
+    409 => detail ?? l10n.errorConflict,
+    429 => detail ?? l10n.errorDailyLimit,
+    _ => l10n.errorServer,
   };
 
-  /// Spanish names of the rejected fields; the API's own messages are English.
-  List<String> get _fieldNames => {
+  /// UI names of the rejected fields; the API's own messages are English.
+  List<String> _fieldNames(AppLocalizations l10n) => {
     for (final key in errors.keys)
-      ?_spanishFieldNames[key.split(RegExp(r'[.\[]')).first],
+      ?_fieldName(l10n, key.split(RegExp(r'[.\[]')).first),
   }.toList();
 
-  static const _spanishFieldNames = {
-    'name': 'nombre',
-    'url': 'URL',
-    'httpMethod': 'método',
-    'intervalSeconds': 'intervalo',
-    'timeoutMs': 'timeout',
-    'headers': 'cabeceras',
-    'body': 'cuerpo',
-    'projectId': 'proyecto',
-    'assertions': 'aserciones',
-    'email': 'email',
-    'timeZone': 'zona horaria',
-  };
+  static String? _fieldName(AppLocalizations l10n, String field) =>
+      switch (field) {
+        'name' => l10n.fieldName,
+        'url' => 'URL',
+        'httpMethod' => l10n.fieldMethod,
+        'intervalSeconds' => l10n.fieldInterval,
+        'timeoutMs' => 'timeout',
+        'headers' => l10n.fieldHeaders,
+        'body' => l10n.fieldBody,
+        'projectId' => l10n.fieldProject,
+        'assertions' => l10n.fieldAssertions,
+        'email' => 'email',
+        'timeZone' => l10n.fieldTimeZone,
+        'language' => l10n.fieldLanguage,
+        _ => null,
+      };
 
   @override
   String toString() => 'ApiException($statusCode, $detail)';

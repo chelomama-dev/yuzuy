@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/utils/curl_parser.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Asks for a cURL command; returns it parsed, or `null` if cancelled.
 Future<CurlRequest?> showCurlImportDialog(BuildContext context) =>
@@ -9,20 +10,22 @@ Future<CurlRequest?> showCurlImportDialog(BuildContext context) =>
       builder: (context) => const _CurlImportDialog(),
     );
 
-String curlWarningLabel(CurlWarning warning) => switch (warning) {
-  CurlWarning.fileReference => 'No se pueden leer archivos locales (@archivo).',
-  CurlWarning.multipartUnsupported => 'No se admiten formularios multipart.',
-  CurlWarning.insecureIgnored => 'Se validará el certificado: -k no se aplica.',
-  CurlWarning.unsupportedOption => 'Algunas opciones de curl se han ignorado.',
-};
+String curlWarningLabel(AppLocalizations l10n, CurlWarning warning) =>
+    switch (warning) {
+      CurlWarning.fileReference => l10n.curlWarningFile,
+      CurlWarning.multipartUnsupported => l10n.curlWarningMultipart,
+      CurlWarning.insecureIgnored => l10n.curlWarningInsecure,
+      CurlWarning.unsupportedOption => l10n.curlWarningOption,
+    };
 
-String _curlErrorLabel(CurlParseError error) => switch (error) {
-  CurlParseError.empty => 'Pega un comando cURL.',
-  CurlParseError.notCurl => 'El comando debe empezar por «curl».',
-  CurlParseError.missingUrl => 'No hay ninguna URL en el comando.',
-  CurlParseError.missingValue => 'Falta el valor de una opción.',
-  CurlParseError.unterminatedQuote => 'Faltan las comillas de cierre.',
-};
+String _curlErrorLabel(AppLocalizations l10n, CurlParseError error) =>
+    switch (error) {
+      CurlParseError.empty => l10n.curlErrorEmpty,
+      CurlParseError.notCurl => l10n.curlErrorNotCurl,
+      CurlParseError.missingUrl => l10n.curlErrorMissingUrl,
+      CurlParseError.missingValue => l10n.curlErrorMissingValue,
+      CurlParseError.unterminatedQuote => l10n.curlErrorQuote,
+    };
 
 class _CurlImportDialog extends StatefulWidget {
   const _CurlImportDialog();
@@ -45,13 +48,13 @@ class _CurlImportDialogState extends State<_CurlImportDialog> {
     try {
       Navigator.of(context).pop(const CurlParser().parse(_command.text));
     } on CurlParseException catch (e) {
-      setState(() => _error = _curlErrorLabel(e.error));
+      setState(() => _error = _curlErrorLabel(context.l10n, e.error));
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Pegar cURL'),
+    title: Text(context.l10n.pasteCurl),
     scrollable: true,
     content: SizedBox(
       width: double.maxFinite,
@@ -65,8 +68,8 @@ class _CurlImportDialogState extends State<_CurlImportDialog> {
         enableSuggestions: false,
         style: AppTheme.mono(Theme.of(context).textTheme.bodySmall),
         decoration: InputDecoration(
-          labelText: 'Comando cURL',
-          hintText: 'curl https://api.ejemplo.com/health',
+          labelText: context.l10n.curlCommand,
+          hintText: 'curl https://api.example.com/health',
           alignLabelWithHint: true,
           errorText: _error,
           errorMaxLines: 3,
@@ -76,9 +79,9 @@ class _CurlImportDialogState extends State<_CurlImportDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancelar'),
+        child: Text(context.l10n.cancel),
       ),
-      FilledButton(onPressed: _import, child: const Text('Importar')),
+      FilledButton(onPressed: _import, child: Text(context.l10n.import)),
     ],
   );
 }

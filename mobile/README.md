@@ -1,12 +1,12 @@
 # Yuzuy mobile
 
-Flutter app (`dev.chelomama.yuzuy`) for Yuzuy. The UI is in Spanish; the HTTP
-contract it follows is [`docs/api.md`](../docs/api.md).
+Flutter app (`dev.chelomama.yuzuy`) for Yuzuy. The UI is in English and
+Spanish (ADR 0010); the HTTP contract it follows is [`docs/api.md`](../docs/api.md).
 
 ## Run
 
 ```bash
-flutter pub get
+flutter pub get               # also generates lib/l10n/app_localizations*.dart
 dart run build_runner build   # generates the untracked *.g.dart files
 
 # In-memory demo data, no backend needed
@@ -47,3 +47,11 @@ lib/
 
 Screens read Riverpod providers, providers call repositories, and only
 repositories talk to `dio`. Each repository has an HTTP and a demo version.
+
+## Translations
+
+Every UI string lives in `lib/l10n/app_en.arb` (the template) and
+`lib/l10n/app_es.arb`; add each new one to both. Widgets read them with
+`context.l10n`; code without a `BuildContext` takes an `AppLocalizations`.
+The language starts from the device, can be changed in Settings, and is kept
+on the device (`yuzuy.language`) and in the profile, which wins on sign-in.

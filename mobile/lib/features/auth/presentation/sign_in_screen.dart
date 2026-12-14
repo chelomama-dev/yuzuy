@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
-import 'package:yuzuy/core/auth/authenticator.dart';
 import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/links/link_opener.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -23,15 +23,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
     try {
       await ref.read(authStateProvider.notifier).signIn();
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on Object {
-      if (mounted) {
-        setState(
-          () => _error =
-              'No se pudo completar el inicio de sesión. Inténtalo de nuevo.',
-        );
-      }
+    } on Object catch (error) {
+      debugPrint('Sign-in failed: $error');
+      if (mounted) setState(() => _error = context.l10n.signInFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -44,7 +38,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final notice =
         _error ??
         (ref.watch(sessionExpiredNoticeProvider)
-            ? 'Tu sesión ha caducado. Vuelve a iniciar sesión.'
+            ? context.l10n.sessionExpired
             : null);
 
     return Scaffold(
@@ -73,7 +67,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Monitorización de APIs y servicios con alertas en tiempo real.',
+                    context.l10n.signInTagline,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -104,11 +98,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.login),
-                    label: Text(_busy ? 'Iniciando sesión…' : 'Iniciar sesión'),
+                    label: Text(
+                      _busy ? context.l10n.signingIn : context.l10n.signIn,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Versión ${AppConfig.appVersion}',
+                    context.l10n.versionLabel(AppConfig.appVersion),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -128,7 +124,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         key: const Key('sign-in-privacy-link'),
                         onPressed: () =>
                             openLink(context, ref, YuzuyLinks.privacy),
-                        child: const Text('Política de privacidad'),
+                        child: Text(context.l10n.privacyPolicy),
                       ),
                     ],
                   ),

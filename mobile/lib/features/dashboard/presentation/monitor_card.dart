@@ -3,6 +3,7 @@ import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/core/widgets/status_badge.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 class MonitorCard extends StatelessWidget {
   const MonitorCard({required this.monitor, required this.onTap, super.key});
@@ -55,11 +56,14 @@ class MonitorCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   _Metric(
-                    label: 'Uptime 24 h',
-                    value: formatPercent(monitor.uptime24hPercent),
+                    label: context.l10n.uptime24h,
+                    value: formatPercent(
+                      context.l10n,
+                      monitor.uptime24hPercent,
+                    ),
                   ),
                   _Metric(
-                    label: 'Latencia',
+                    label: context.l10n.latency,
                     value: formatMs(monitor.lastTotalMs),
                   ),
                   if (sslDays != null) SslBadge(days: sslDays),
@@ -132,7 +136,7 @@ class SslBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         child: Text(
           'SSL $days d',
-          semanticsLabel: 'El certificado caduca en $days días',
+          semanticsLabel: context.l10n.sslExpiresInDays(days),
           style: theme.textTheme.labelMedium?.copyWith(
             color: tone?.onContainer ?? theme.colorScheme.onSurfaceVariant,
           ),

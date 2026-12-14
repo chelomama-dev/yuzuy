@@ -8,6 +8,7 @@ import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/auth/authenticator.dart';
 import 'package:yuzuy/core/auth/entra_authenticator.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/preferences/language_provider.dart';
 import 'package:yuzuy/core/push/push_service.dart';
 
 /// Overridden at startup with the `--dart-define` values.
@@ -42,6 +43,7 @@ final apiClientProvider = Provider<ApiClient>(
       ref.watch(authenticatorProvider),
       onSessionExpired: () =>
           ref.read(authStateProvider.notifier).expireSession(),
+      language: () => ref.read(languageProvider).name,
     ),
   ),
 );

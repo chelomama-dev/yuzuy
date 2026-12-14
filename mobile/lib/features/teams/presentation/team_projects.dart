@@ -4,9 +4,10 @@ import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/create_project_dialog.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
-String monitorCountLabel(int count) =>
-    count == 1 ? '1 monitor' : '$count monitores';
+String monitorCountLabel(AppLocalizations l10n, int count) =>
+    l10n.monitorCount(count);
 
 /// The projects of a team, to create or delete them.
 class TeamProjects extends ConsumerWidget {
@@ -23,7 +24,7 @@ class TeamProjects extends ConsumerWidget {
       child: TextButton.icon(
         onPressed: () => showCreateProjectDialog(context, teamId),
         icon: const Icon(Icons.add),
-        label: const Text('Nuevo proyecto'),
+        label: Text(context.l10n.newProject),
       ),
     );
 
@@ -32,10 +33,7 @@ class TeamProjects extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (value.isEmpty)
-            const Text(
-              'Agrupa los monitores por entorno o servicio, como '
-              'Producción o Staging.',
-            )
+            Text(context.l10n.projectsHint)
           else
             Card(
               child: Column(
@@ -50,10 +48,10 @@ class TeamProjects extends ConsumerWidget {
       ),
       AsyncValue(:final error?) => Column(
         children: [
-          Text(errorMessage(error)),
+          Text(errorMessage(context.l10n, error)),
           TextButton(
             onPressed: () => ref.invalidate(provider),
-            child: const Text('Reintentar'),
+            child: Text(context.l10n.retry),
           ),
         ],
       ),
@@ -80,24 +78,23 @@ class _ProjectTileState extends ConsumerState<_ProjectTile> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('¿Eliminar «${project.name}»?'),
+        title: Text(context.l10n.deleteNamedTitle(project.name)),
         content: Text(
           project.monitorCount == 0
-              ? 'El proyecto no tiene monitores.'
-              : 'Sus ${monitorCountLabel(project.monitorCount)} se quedan, '
-                    'sin proyecto.',
+              ? context.l10n.projectHasNoMonitors
+              : context.l10n.projectMonitorsStay(project.monitorCount),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Eliminar'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -112,7 +109,7 @@ class _ProjectTileState extends ConsumerState<_ProjectTile> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      showMessage(context, errorMessage(error));
+      showMessage(context, errorMessage(context.l10n, error));
     }
   }
 
@@ -121,9 +118,11 @@ class _ProjectTileState extends ConsumerState<_ProjectTile> {
     key: Key('project-tile-${widget.project.name}'),
     leading: const Icon(Icons.folder_outlined),
     title: Text(widget.project.name),
-    subtitle: Text(monitorCountLabel(widget.project.monitorCount)),
+    subtitle: Text(
+      monitorCountLabel(context.l10n, widget.project.monitorCount),
+    ),
     trailing: IconButton(
-      tooltip: 'Eliminar proyecto',
+      tooltip: context.l10n.deleteProject,
       onPressed: _deleting ? null : _delete,
       icon: const Icon(Icons.delete_outline),
     ),

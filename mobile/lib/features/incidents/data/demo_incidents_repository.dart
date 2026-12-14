@@ -2,18 +2,21 @@ import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/features/incidents/data/incident_models.dart';
 import 'package:yuzuy/features/incidents/data/incidents_repository.dart';
+import 'package:yuzuy/core/demo/demo_texts.dart';
 
 /// In-memory incidents for `--dart-define=DEMO=true`, shaped like `docs/api.md`.
 class DemoIncidentsRepository implements IncidentsRepository {
   DemoIncidentsRepository({
     DateTime Function()? clock,
     this.latency = Duration.zero,
+    this.texts = englishDemoTexts,
   }) : _clock = clock ?? DateTime.now {
     _seed();
   }
 
   final DateTime Function() _clock;
   final Duration latency;
+  final DemoTexts texts;
   final _byTeam = <String, List<_IncidentRecord>>{};
 
   DateTime get _now => _clock().toUtc();
@@ -31,7 +34,7 @@ class DemoIncidentsRepository implements IncidentsRepository {
         monitorUrl: 'https://hooks.example.com/payments',
         status: IncidentStatus.open,
         severity: IncidentSeverity.down,
-        errorSummary: 'Código HTTP 503 (se esperaba 200).',
+        errorSummary: 'HTTP status was 503, expected 200.',
         startedAt: _now.subtract(const Duration(minutes: 4)),
         lastOkSnapshot: ResponseSnapshot(
           capturedAt: _now.subtract(const Duration(minutes: 5)),
@@ -61,7 +64,8 @@ class DemoIncidentsRepository implements IncidentsRepository {
         monitorUrl: 'https://api.example.com/v2/users?limit=1',
         status: IncidentStatus.open,
         severity: IncidentSeverity.degraded,
-        errorSummary: 'La latencia supera el máximo de 500 ms.',
+        errorSummary:
+            'MaxLatencyMs LessThan 500 failed: the actual value was 642.',
         startedAt: _now.subtract(const Duration(minutes: 18)),
         acknowledgedAt: _now.subtract(const Duration(minutes: 12)),
         acknowledgedBy: const AcknowledgedBy(
@@ -71,10 +75,7 @@ class DemoIncidentsRepository implements IncidentsRepository {
         lastOkSnapshot: ResponseSnapshot(
           capturedAt: _now.subtract(const Duration(minutes: 19)),
           httpStatusCode: 200,
-          headers: const {
-            'content-type': 'application/json',
-            'x-cache': 'HIT',
-          },
+          headers: const {'content-type': 'application/json', 'x-cache': 'HIT'},
           body: '{"items":[{"id":"usr_1"}],"latencyMs":120}',
           bodyTruncated: false,
         ),
@@ -96,7 +97,7 @@ class DemoIncidentsRepository implements IncidentsRepository {
         monitorUrl: 'https://api.example.com/health',
         status: IncidentStatus.resolved,
         severity: IncidentSeverity.down,
-        errorSummary: 'Tiempo de espera agotado al conectar con el servidor.',
+        errorSummary: 'The request timed out after 10000 ms.',
         startedAt: _now.subtract(const Duration(hours: 6)),
         resolvedAt: _now.subtract(const Duration(hours: 5, minutes: 48)),
         acknowledgedAt: _now.subtract(const Duration(hours: 5, minutes: 55)),
@@ -162,10 +163,7 @@ class DemoIncidentsRepository implements IncidentsRepository {
     await _delay();
     final record = _find(teamId, incidentId);
     if (record.status == IncidentStatus.resolved) {
-      throw const ApiException(
-        statusCode: 409,
-        detail: 'El incidente ya está resuelto.',
-      );
+      throw ApiException(statusCode: 409, detail: texts().demoIncidentResolved);
     }
     if (record.acknowledgedAt == null) {
       record.acknowledgedAt = _now;

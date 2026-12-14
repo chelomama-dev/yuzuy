@@ -6,7 +6,7 @@ import 'package:yuzuy/core/preferences/local_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('es_ES');
+  await initializeDateFormatting();
   final preferences = await SharedLocalPreferences.load();
   runApp(
     YuzuyScope(

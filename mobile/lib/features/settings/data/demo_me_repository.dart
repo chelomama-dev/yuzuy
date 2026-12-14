@@ -6,10 +6,7 @@ import 'package:yuzuy/features/teams/data/team_models.dart';
 
 /// In-memory preferences store for `--dart-define=DEMO=true`.
 class DemoMeRepository implements MeRepository {
-  DemoMeRepository({
-    this.teamsRepository,
-    this.latency = Duration.zero,
-  });
+  DemoMeRepository({this.teamsRepository, this.latency = Duration.zero});
 
   final FakeTeamsRepository? teamsRepository;
   final Duration latency;
@@ -23,8 +20,9 @@ class DemoMeRepository implements MeRepository {
   @override
   Future<Me> updateMe(MePreferencesPatch patch) async {
     await _delay();
-    final tz = patch.timeZone.trim();
-    if (tz.isEmpty) {
+    final json = patch.toJson();
+    final tz = patch.timeZone?.trim();
+    if (tz != null && tz.isEmpty) {
       throw const ApiException(
         statusCode: 400,
         errors: {
@@ -32,7 +30,17 @@ class DemoMeRepository implements MeRepository {
         },
       );
     }
+    if (patch.language case final language?
+        when language != 'en' && language != 'es') {
+      throw const ApiException(
+        statusCode: 400,
+        errors: {
+          'language': ['Language must be en or es.'],
+        },
+      );
+    }
 
+    final withQuietHours = json.containsKey('quietHoursStart');
     final start = patch.quietHoursStart;
     final end = patch.quietHoursEnd;
     final bothNull = start == null && end == null;
@@ -41,11 +49,13 @@ class DemoMeRepository implements MeRepository {
         end != null &&
         _hhMmPattern.hasMatch(start) &&
         _hhMmPattern.hasMatch(end);
-    if (!bothNull && !bothValid) {
+    if (withQuietHours && !bothNull && !bothValid) {
       throw const ApiException(
         statusCode: 400,
         errors: {
-          'quietHours': ['Both quietHoursStart and quietHoursEnd must be HH:mm or null.'],
+          'quietHours': [
+            'Both quietHoursStart and quietHoursEnd must be HH:mm or null.',
+          ],
         },
       );
     }
@@ -54,8 +64,8 @@ class DemoMeRepository implements MeRepository {
     if (teams != null) {
       teams.setPreferences(
         timeZone: tz,
-        quietHoursStart: start,
-        quietHoursEnd: end,
+        language: patch.language,
+        quietHours: withQuietHours ? (start: start, end: end) : null,
         emailAlertsEnabled: patch.emailAlertsEnabled,
       );
       return teams.getMe();
@@ -65,12 +75,13 @@ class DemoMeRepository implements MeRepository {
       userId: DemoIds.me,
       displayName: 'Ada Lovelace',
       email: 'ada@getyuzuy.com',
-      timeZone: tz,
+      timeZone: tz ?? 'Europe/Madrid',
       quietHoursStart: start,
       quietHoursEnd: end,
       teams: const [],
       invitations: const [],
       emailAlertsEnabled: patch.emailAlertsEnabled ?? true,
+      language: patch.language,
     );
   }
 

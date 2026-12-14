@@ -1,15 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
-String statusLabel(MonitorStatus status) => switch (status) {
-  MonitorStatus.up => 'Operativo',
-  MonitorStatus.degraded => 'Degradado',
-  MonitorStatus.down => 'Caído',
-  MonitorStatus.paused => 'En pausa',
-  MonitorStatus.pending => 'Pendiente',
-  MonitorStatus.unknown => 'Sin datos',
-};
+String statusLabel(AppLocalizations l10n, MonitorStatus status) =>
+    switch (status) {
+      MonitorStatus.up => l10n.statusUp,
+      MonitorStatus.degraded => l10n.statusDegraded,
+      MonitorStatus.down => l10n.statusDown,
+      MonitorStatus.paused => l10n.statusPaused,
+      MonitorStatus.pending => l10n.statusPending,
+      MonitorStatus.unknown => l10n.statusUnknown,
+    };
 
 /// Each status has its own shape, so color is never the only cue.
 IconData statusIcon(MonitorStatus status) => switch (status) {
@@ -42,7 +44,7 @@ class StatusBadge extends StatelessWidget {
             Icon(statusIcon(status), size: 16, color: tone.onContainer),
             const SizedBox(width: 4),
             Text(
-              statusLabel(status),
+              statusLabel(context.l10n, status),
               style: Theme.of(context).textTheme.labelMedium
                   ?.copyWith(color: tone.onContainer),
             ),
