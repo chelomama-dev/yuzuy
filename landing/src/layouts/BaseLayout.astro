@@ -1,37 +1,70 @@
 ---
 import '../styles/global.css';
+import { LANGUAGE_STORAGE_KEY, LANGS, localizedPath, ui, type Lang } from '../i18n/ui';
 
 interface Props {
+  lang: Lang;
   title: string;
   description: string;
-  canonicalPath?: string;
+  /** The page's path without the language, such as `/privacy`. Omit on pages with no counterpart (404). */
+  path?: string;
 }
 
-const { title, description, canonicalPath = Astro.url.pathname } = Astro.props;
+const { lang, title, description, path } = Astro.props;
+const t = ui[lang];
+const otherLang: Lang = lang === 'es' ? 'en' : 'es';
 const site = Astro.site ?? new URL('https://getyuzuy.com');
-const canonicalUrl = new URL(canonicalPath, site).toString();
+const href = (p: string) => localizedPath(lang, p);
+const canonicalUrl = path ? new URL(localizedPath(lang, path), site).toString() : undefined;
+const alternates = path ? LANGS.map((l) => ({ lang: l, url: new URL(localizedPath(l, path), site).toString() })) : [];
+const switchPath = localizedPath(otherLang, path ?? '/');
 const ogImageUrl = new URL('/og-image.svg', site).toString();
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const current = (p: string) => (currentPath === href(p) ? 'page' : undefined);
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={t.htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {
+      path && (
+        <script is:inline define:vars={{ pageLang: lang, otherLang, switchPath, storageKey: LANGUAGE_STORAGE_KEY }}>
+          // First visit: follow the browser language (Spanish for es-*, English otherwise, like the web app).
+          // An explicit choice from the switcher wins. Crawlers stay put so both versions get indexed.
+          (function () {
+            var stored = null;
+            try {
+              stored = localStorage.getItem(storageKey);
+            } catch (e) {}
+            var preferred = stored === 'es' || stored === 'en'
+              ? stored
+              : (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+            var wanted = preferred.toLowerCase().indexOf('es') === 0 ? 'es' : 'en';
+            if (wanted === otherLang && !/bot|crawl|spider|slurp|preview/i.test(navigator.userAgent)) {
+              location.replace(switchPath + location.search + location.hash);
+            }
+          })();
+        </script>
+      )
+    }
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.url} />)}
+    {path && <link rel="alternate" hreflang="x-default" href={new URL(localizedPath('en', path), site).toString()} />}
 
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale" content={t.ogLocale} />
+    <meta property="og:locale:alternate" content={ui[otherLang].ogLocale} />
     <meta property="og:site_name" content="Yuzuy" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -42,39 +75,60 @@ const currentPath = Astro.url.pathname;
     <meta name="twitter:image" content={ogImageUrl} />
   </head>
   <body>
-    <a class="skip-link" href="#contenido">Ir al contenido principal</a>
+    <a class="skip-link" href={`#${t.contentAnchor}`}>{t.skipToContent}</a>
 
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="/">
+        <a class="brand" href={href('/')}>
           <img src="/icon-512.png" alt="" width="28" height="28" />
           <span>Yuzuy</span>
         </a>
-        <nav class="nav" aria-label="Navegación principal">
-          <a href="/#capacidades">Capacidades</a>
-          <a href="/#seguridad">Seguridad</a>
-          <a href="/privacy" aria-current={currentPath === '/privacy' ? 'page' : undefined}>Privacidad</a>
-          <a href="/delete-account" aria-current={currentPath === '/delete-account' ? 'page' : undefined}>Eliminar cuenta</a>
+        <nav class="nav" aria-label={t.mainNav}>
+          <a href={`${href('/')}#${t.featuresAnchor}`}>{t.nav.features}</a>
+          <a href={`${href('/')}#${t.securityAnchor}`}>{t.nav.security}</a>
+          <a href={href('/privacy')} aria-current={current('/privacy')}>{t.nav.privacy}</a>
+          <a href={href('/delete-account')} aria-current={current('/delete-account')}>{t.nav.deleteAccount}</a>
           <a href="https://github.com/chelomama-dev/yuzuy" rel="noopener noreferrer" target="_blank">GitHub</a>
-          <a class="nav-cta" href="https://app.getyuzuy.com">Abrir app web</a>
+          <a
+            class="nav-lang"
+            href={switchPath}
+            hreflang={otherLang}
+            lang={otherLang}
+            title={t.switchTitle}
+            data-lang-switch={otherLang}
+          >
+            {t.switchLabel}
+          </a>
+          <a class="nav-cta" href="https://app.getyuzuy.com">{t.nav.openWebApp}</a>
         </nav>
       </div>
     </header>
 
-    <main id="contenido">
+    <main id={t.contentAnchor}>
       <slot />
     </main>
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>© {new Date().getFullYear()} Yuzuy · Monitorización de APIs y servicios</span>
+        <span>© {new Date().getFullYear()} Yuzuy · {t.footerTagline}</span>
         <div class="footer-links">
-          <a href="/privacy">Política de privacidad</a>
-          <a href="/terms">Términos de servicio</a>
-          <a href="/delete-account">Eliminar cuenta</a>
+          <a href={href('/privacy')}>{t.footer.privacy}</a>
+          <a href={href('/terms')}>{t.footer.terms}</a>
+          <a href={href('/delete-account')}>{t.footer.deleteAccount}</a>
           <a href="mailto:hola@getyuzuy.com">hola@getyuzuy.com</a>
         </div>
       </div>
     </footer>
+
+    <script is:inline define:vars={{ storageKey: LANGUAGE_STORAGE_KEY }}>
+      // Remember an explicit choice so the redirect above stops second-guessing it.
+      document.querySelectorAll('[data-lang-switch]').forEach(function (link) {
+        link.addEventListener('click', function () {
+          try {
+            localStorage.setItem(storageKey, link.getAttribute('data-lang-switch'));
+          } catch (e) {}
+        });
+      });
+    </script>
   </body>
 </html>

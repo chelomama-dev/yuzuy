@@ -5,7 +5,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <BaseLayout
   title="Eliminar cuenta — Yuzuy"
   description="Cómo eliminar permanentemente tu cuenta de Yuzuy y todos tus datos personales desde la app o desde la web."
-  canonicalPath="/delete-account"
+  lang="es"
+  path="/delete-account"
 >
   <article class="prose-page">
     <div class="container prose">
@@ -40,8 +41,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <ul>
         <li>
           <strong>Se eliminan permanentemente:</strong> tu perfil de usuario (correo electrónico, nombre visible,
-          identificador de usuario, zona horaria y horas de silencio), todos tus dispositivos y tokens push FCM
+          identificador de usuario, idioma, zona horaria y horas de silencio), todos tus dispositivos y tokens push FCM
           registrados, tus membresías de equipo y las invitaciones pendientes que hayas enviado.
+        </li>
+        <li>
+          <strong>Tu cuenta de inicio de sesión:</strong> la cuenta de Microsoft Entra External ID con la que
+          entras (correo y contraseña) se borra también de forma permanente, unos minutos después.
         </li>
         <li>
           <strong>Equipos donde eres el único miembro:</strong> se eliminan por completo junto con todos sus
@@ -57,7 +62,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
       <div class="callout">
         <p>
-          <strong>Nota:</strong> Esta acción es irreversible. Si vuelves a iniciar sesión en el futuro con el
+          <strong>Nota:</strong> Esta acción es irreversible. Si en el futuro vuelves a registrarte con el
           mismo correo, se creará una cuenta nueva y vacía.
         </p>
       </div>

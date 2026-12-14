@@ -211,6 +211,16 @@ a:hover {
   color: var(--ink);
 }
 
+.nav a.nav-lang {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.nav a.nav-lang:hover {
+  border-color: var(--ink-muted);
+}
+
 .nav a.nav-cta {
   padding: 0.4rem 0.85rem;
   border-radius: var(--radius-md);
