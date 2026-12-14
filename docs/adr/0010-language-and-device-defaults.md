@@ -27,7 +27,8 @@ Push notifications and alert emails are written by the server (`Yuzuy.Worker`), 
 ### Time zone starts from the device
 
 - `Users.TimeZone` becomes nullable; `null` means "not chosen yet". New users are created with `null` instead of `"UTC"`.
-- When a client loads a profile whose `timeZone` is `null`, it sends the device's IANA time zone once (`Intl.DateTimeFormat().resolvedOptions().timeZone` on the web, `flutter_timezone` in the app). After that it only changes from Settings.
+- The API never returns `null` for `timeZone`: app 0.1.3, already in the store, reads it as a non-nullable string and would fail to load the profile. It returns `"UTC"` (the value quiet hours use) plus a `timeZoneChosen` boolean that is `false` while the column is `null`.
+- When a client loads a profile with `timeZoneChosen: false`, it sends the device's IANA time zone once (`Intl.DateTimeFormat().resolvedOptions().timeZone` on the web, `flutter_timezone` in the app). After that it only changes from Settings.
 - The migration sets existing users that still have `"UTC"` to `null`, so they get their device time zone the next time they open the app. Choosing UTC on purpose is still possible from Settings.
 - While it is `null`, quiet hours are evaluated in UTC, as before.
 - One canonical time zone per user (not per device): quiet hours need a single answer when a push is sent. Timestamps on screen keep using each device's local time.
@@ -39,7 +40,7 @@ Push notifications and alert emails are written by the server (`Yuzuy.Worker`), 
 
 ## Consequences
 
-- Contract change: `language` added and `timeZone` nullable in `GET`/`PATCH /api/me`. Clients must handle `timeZone: null`.
+- Contract change: `language` and `timeZoneChosen` added to `GET /api/me`, `language` to `PATCH /api/me`. `timeZone` keeps its shape for released clients.
 - Every UI string in `web/` and `mobile/` moves to translation files; new UI text goes into both languages.
 - `AGENTS.md`, `README.md` and `PRODUCT.md` stop saying the UI is Spanish only.
 - New mobile packages: `shared_preferences` (theme and the local language copy) and `flutter_timezone` (device time zone).

@@ -92,6 +92,7 @@ Creates the user on first call (keyed by Entra `oid`) and refreshes `displayName
   "email": "ada@getyuzuy.com",
   "language": "es",
   "timeZone": "Europe/Madrid",
+  "timeZoneChosen": true,
   "quietHoursStart": "23:00",
   "quietHoursEnd": "07:30",
   "emailAlertsEnabled": true,
@@ -119,7 +120,8 @@ Creates the user on first call (keyed by Entra `oid`) and refreshes `displayName
 
 - `displayName`, `email`, `quietHoursStart`, `quietHoursEnd`: *nullable*.
 - `language`: *nullable*, `"en"` or `"es"`; the language of the UI, push notifications and alert emails ([ADR 0010](adr/0010-language-and-device-defaults.md)). `null` until chosen: the client then sends the device language once (`"es"` for Spanish, `"en"` otherwise). The server uses English while it is `null`.
-- `timeZone`: *nullable*, IANA time zone string. `null` until chosen: the client then sends the device time zone once. Quiet hours are evaluated in UTC while it is `null`.
+- `timeZone`: IANA time zone string, never `null`: `"UTC"` until the user has one (it is what quiet hours use meanwhile).
+- `timeZoneChosen`: `false` until a time zone has been set with `PATCH /api/me`; the client then sends the device time zone once. Released app versions read `timeZone` as non-nullable, which is why it stays a string.
 - `emailAlertsEnabled`: whether the user gets [alert emails](#email-alerts) (defaults to `true`).
 - `role`: `"admin"` or `"member"`.
 - `teams`: ordered alphabetically by `name`.
@@ -139,7 +141,7 @@ Request:
 }
 ```
 - `language`: `"en"` or `"es"`. It cannot be set back to `null`.
-- `timeZone` must be a valid IANA time zone ID. It cannot be set back to `null`.
+- `timeZone` must be a valid IANA time zone ID. Setting it, even to `"UTC"`, makes `timeZoneChosen` `true`.
 - `quietHoursStart` and `quietHoursEnd` must either both be `"HH:mm"` or both be `null` (disables quiet hours).
 - `emailAlertsEnabled`: optional boolean; when omitted the current value is kept.
 - `200 OK`: returns the updated user profile (same shape as `GET /api/me`).
@@ -708,6 +710,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
+- **2026-12-14:** `timeZone` stays a non-null string in `GET /api/me` (`"UTC"` until set) because released app versions cannot read `null`; the new `timeZoneChosen` boolean says whether the user has set one ([ADR 0010](adr/0010-language-and-device-defaults.md)).
 - **2026-12-14:** Language and device defaults ([ADR 0010](adr/0010-language-and-device-defaults.md)): user-facing `409`/`429` `detail` messages follow `Accept-Language` (`en`/`es`) instead of always being Spanish; nullable `language` (`"en"`/`"es"`) in `GET /api/me` and optional in `PATCH /api/me`; `timeZone` is now nullable (new users start with `null` instead of `"UTC"`, and existing `"UTC"` users are reset to `null`) and the client sends the device value once while it is `null`. Push notifications and alert emails follow `language`.
 - **2026-12-09:** Email alerts ([ADR 0009](adr/0009-email-alerts-with-acs.md)): `emailAlertsEnabled` in `GET /api/me` (default `true`) and optional in `PATCH /api/me`, plus the unauthenticated `POST /api/email/unsubscribe?token=` for the link and one-click header in each alert email.
 - **2026-12-08:** Monitor `status` (list and detail) can be `"pending"` until the first check of a monitor that is not paused, and the list accepts `?status=pending`. Monitors created before this change that were never checked become pending. Clients that don't know it should treat it as unknown, not as up.
