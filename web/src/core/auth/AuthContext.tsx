@@ -5,6 +5,7 @@ import {
   type AccountInfo,
 } from '@azure/msal-browser';
 import { appConfig } from '../config';
+import i18n from '../../i18n';
 import { createDemoApiClient, createHttpApiClient, type ApiClient } from '../api/client';
 
 export interface AuthContextValue {
@@ -68,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Error al iniciar sesión.');
+          setError(err instanceof Error ? err.message : i18n.t('auth.signInFailed'));
         }
       } finally {
         if (!cancelled) {
@@ -129,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (!msal || !appConfig.entra) {
-          setError('Entra External ID no está configurado en este entorno.');
+          setError(i18n.t('auth.notConfigured'));
           return;
         }
         await msal.loginRedirect({

@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+
 export interface ParsedCurlCommand {
   method: string;
   url: string;
@@ -50,7 +52,7 @@ function tokenizeShell(input: string): string[] {
 export function parseCurlCommand(raw: string): ParsedCurlCommand {
   const tokens = tokenizeShell(raw);
   if (tokens.length === 0) {
-    throw new Error('Pega un comando cURL válido.');
+    throw new Error(i18n.t('curl.invalid'));
   }
 
   let index = tokens[0].toLowerCase() === 'curl' ? 1 : 0;
@@ -94,12 +96,12 @@ export function parseCurlCommand(raw: string): ParsedCurlCommand {
   }
 
   if (!url) {
-    throw new Error('No se encontró ninguna URL http:// o https:// en el comando cURL.');
+    throw new Error(i18n.t('curl.noUrl'));
   }
 
   const resolvedMethod = method ?? (bodyParts.length > 0 ? 'POST' : 'GET');
   if (!allowedMethods.has(resolvedMethod)) {
-    throw new Error(`Método HTTP no soportado: ${resolvedMethod}`);
+    throw new Error(i18n.t('curl.unsupportedMethod', { method: resolvedMethod }));
   }
 
   return {

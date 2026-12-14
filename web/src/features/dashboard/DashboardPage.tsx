@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { IncidentSummary, MonitorSummary, ProjectSummary } from '../../core/api/types';
 import { MonitorsTable } from '../monitors/MonitorsTable';
 
@@ -24,6 +25,7 @@ export function DashboardPage({
   checkError,
   onCheckNow,
 }: DashboardPageProps) {
+  const { t } = useTranslation();
   const upCount = monitors.filter((m) => m.status === 'up').length;
   const degradedCount = monitors.filter((m) => m.status === 'degraded').length;
   const downCount = monitors.filter((m) => m.status === 'down').length;
@@ -33,7 +35,7 @@ export function DashboardPage({
     <div className="space-y-6">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wider text-[var(--ink-subtle)]">Panel del equipo</p>
+          <p className="text-xs uppercase tracking-wider text-[var(--ink-subtle)]">{t('dashboard.eyebrow')}</p>
           <h1 className="text-2xl font-bold tracking-tight mt-1">{teamName}</h1>
         </div>
         <Link
@@ -41,15 +43,15 @@ export function DashboardPage({
           className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2 text-sm transition-colors self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />
-          Nuevo monitor
+          {t('monitors.new')}
         </Link>
       </header>
 
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Resumen de estado">
-        <KpiCard label="Activos" value={upCount} accent="var(--up)" />
-        <KpiCard label="Degradados" value={degradedCount} accent="var(--degraded)" />
-        <KpiCard label="Caídos" value={downCount} accent="var(--down)" />
-        <KpiCard label="Incidentes abiertos" value={openIncidents} accent="var(--yuzu)" />
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label={t('dashboard.summary')}>
+        <KpiCard label={t('statusFilter.up')} value={upCount} accent="var(--up)" />
+        <KpiCard label={t('statusFilter.degraded')} value={degradedCount} accent="var(--degraded)" />
+        <KpiCard label={t('statusFilter.down')} value={downCount} accent="var(--down)" />
+        <KpiCard label={t('dashboard.openIncidents')} value={openIncidents} accent="var(--yuzu)" />
       </section>
 
       <MonitorsTable

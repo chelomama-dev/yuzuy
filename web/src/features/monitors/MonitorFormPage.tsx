@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Terminal, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../core/auth/AuthContext';
 import { parseCurlCommand } from '../../core/curlParser';
 import { formatInterval } from '../../core/formatters';
@@ -14,7 +15,6 @@ import type {
 } from '../../core/api/types';
 import {
   ASSERTION_TYPES,
-  OPERATOR_LABELS,
   assertionDefaults,
   emptyAssertion,
   hasErrors,
@@ -53,6 +53,7 @@ function formatTimeout(ms: number): string {
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
 
 export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
+  const { t } = useTranslation();
   const { monitorId } = useParams();
   const isEdit = Boolean(monitorId);
   const navigate = useNavigate();
@@ -183,7 +184,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
       }
       setCurlSuccess(true);
     } catch (err) {
-      setCurlError(err instanceof Error ? err.message : 'No se pudo parsear el comando cURL.');
+      setCurlError(err instanceof Error ? err.message : t('curl.parseFailed'));
     }
   }
 
@@ -204,7 +205,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
   }
 
   if (isEdit && existingQuery.isLoading) {
-    return <div className="text-sm text-[var(--ink-muted)]">Cargando monitor...</div>;
+    return <div className="text-sm text-[var(--ink-muted)]">{t('monitorForm.loading')}</div>;
   }
 
   return (
@@ -215,10 +216,10 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
           className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Volver
+          {t('common.back')}
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">
-          {isEdit ? 'Editar monitor' : 'Nuevo monitor'}
+          {isEdit ? t('monitorForm.editTitle') : t('monitors.new')}
         </h1>
       </div>
 
@@ -226,16 +227,16 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <Terminal className="h-4 w-4 text-[var(--yuzu-ink)]" />
-            Importar desde cURL
+            {t('curl.importTitle')}
           </h2>
-          <span className="text-xs text-[var(--ink-subtle)]">Opcional</span>
+          <span className="text-xs text-[var(--ink-subtle)]">{t('common.optional')}</span>
         </div>
         <textarea
           rows={3}
           value={curlInput}
           onChange={(e) => setCurlInput(e.target.value)}
-          placeholder={`curl -X POST https://api.ejemplo.com/health -H "Authorization: Bearer ..." -d '{"ping":true}'`}
-          aria-label="Comando cURL"
+          placeholder={`curl -X POST https://api.example.com/health -H "Authorization: Bearer ..." -d '{"ping":true}'`}
+          aria-label={t('curl.command')}
           className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 font-mono text-xs text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:outline-none focus:border-[var(--yuzu)]"
         />
         <div className="flex items-center justify-between gap-3">
@@ -244,12 +245,12 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
             onClick={handleImportCurl}
             className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--yuzu)] px-3 py-1.5 text-xs font-medium cursor-pointer"
           >
-            Importar cURL
+            {t('curl.import')}
           </button>
           {curlError && <span className="text-xs text-[var(--down-ink)]">{curlError}</span>}
           {curlSuccess && (
             <span className="text-xs text-[var(--up-ink)]">
-              Comando importado al formulario.
+              {t('curl.imported')}
             </span>
           )}
         </div>
@@ -257,30 +258,30 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-          <h2 className="text-sm font-semibold">Configuración básica</h2>
+          <h2 className="text-sm font-semibold">{t('monitorForm.basics')}</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--ink-muted)]">Nombre</span>
+              <span className="text-xs text-[var(--ink-muted)]">{t('monitorForm.name')}</span>
               <input
                 type="text"
                 required
                 maxLength={120}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="API Pagos /health"
+                placeholder={t('monitorForm.namePlaceholder')}
                 className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
               />
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--ink-muted)]">Proyecto</span>
+              <span className="text-xs text-[var(--ink-muted)]">{t('monitorForm.project')}</span>
               <select
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
                 className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
               >
-                <option value="">Sin proyecto</option>
+                <option value="">{t('monitorForm.noProject')}</option>
                 {projects.map((p) => (
                   <option key={p.projectId} value={p.projectId}>
                     {p.name}
@@ -292,7 +293,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--ink-muted)]">Método</span>
+              <span className="text-xs text-[var(--ink-muted)]">{t('monitorForm.method')}</span>
               <select
                 value={httpMethod}
                 onChange={(e) => setHttpMethod(e.target.value)}
@@ -313,7 +314,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                 required
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://api.ejemplo.com/health"
+                placeholder="https://api.example.com/health"
                 className="w-full rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
               />
             </label>
@@ -321,7 +322,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--ink-muted)]">Intervalo</span>
+              <span className="text-xs text-[var(--ink-muted)]">{t('monitorForm.interval')}</span>
               <select
                 value={intervalSeconds}
                 onChange={(e) => setIntervalSeconds(Number(e.target.value))}
@@ -336,7 +337,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs text-[var(--ink-muted)]">Tiempo de espera</span>
+              <span className="text-xs text-[var(--ink-muted)]">{t('monitorForm.timeout')}</span>
               <select
                 value={timeoutMs}
                 onChange={(e) => setTimeoutMs(Number(e.target.value))}
@@ -355,11 +356,10 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
         <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold">Cabeceras y Body (cifrados en reposo)</h2>
+              <h2 className="text-sm font-semibold">{t('monitorForm.secretsTitle')}</h2>
               {isEdit && existingQuery.data && (
                 <p className="text-xs text-[var(--ink-subtle)] mt-0.5">
-                  Por seguridad nunca se devuelven en texto plano. Activa reemplazar solo si quieres
-                  sobrescribirlos.
+                  {t('monitorForm.secretsHint')}
                 </p>
               )}
             </div>
@@ -372,7 +372,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
               className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1 text-xs cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Cabecera
+              {t('monitorForm.addHeader')}
             </button>
           </div>
 
@@ -404,7 +404,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
               />
               <button
                 type="button"
-                aria-label="Eliminar cabecera"
+                aria-label={t('monitorForm.removeHeader')}
                 onClick={() => {
                   setHeaders(headers.filter((_, i) => i !== idx));
                   setReplaceHeaders(true);
@@ -417,7 +417,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
           ))}
 
           <label className="block space-y-1.5">
-            <span className="text-xs text-[var(--ink-muted)]">Body (opcional)</span>
+            <span className="text-xs text-[var(--ink-muted)]">{t('monitorForm.bodyOptional')}</span>
             <textarea
               rows={3}
               value={body}
@@ -433,14 +433,14 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
         <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Aserciones ({assertions.length})</h2>
+            <h2 className="text-sm font-semibold">{t('monitorForm.assertions', { count: assertions.length })}</h2>
             <button
               type="button"
               onClick={() => setAssertions((prev) => [...prev, emptyAssertion()])}
               className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-2.5 py-1 text-xs cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              Aserción
+              {t('monitorForm.addAssertion')}
             </button>
           </div>
 
@@ -463,7 +463,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-[repeat(10,minmax(0,1fr))_auto_auto] gap-2 items-center">
                     <select
-                      aria-label="Tipo de aserción"
+                      aria-label={t('monitorForm.assertionType')}
                       aria-invalid={Boolean(errors.type)}
                       aria-describedby={describedBy}
                       value={a.type}
@@ -473,11 +473,11 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                       className={`sm:col-span-3 ${field('type')}`}
                     >
                       <option value="" disabled>
-                        Elige un tipo…
+                        {t('monitorForm.pickType')}
                       </option>
-                      {ASSERTION_TYPES.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
+                      {ASSERTION_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {t(`assertions.types.${type}`)}
                         </option>
                       ))}
                     </select>
@@ -485,7 +485,9 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                     {needsTarget(a.type) && (
                       <input
                         type="text"
-                        aria-label={a.type === 'jsonPath' ? 'Expresión JSONPath' : 'Nombre de la cabecera'}
+                        aria-label={
+                          a.type === 'jsonPath' ? t('monitorForm.jsonPathExpression') : t('monitorForm.headerName')
+                        }
                         aria-invalid={Boolean(errors.target)}
                         aria-describedby={describedBy}
                         placeholder={a.type === 'jsonPath' ? '$.status' : 'Content-Type'}
@@ -497,7 +499,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
 
                     {a.type !== '' && (
                       <select
-                        aria-label="Operador"
+                        aria-label={t('monitorForm.operator')}
                         aria-invalid={Boolean(errors.operator)}
                         aria-describedby={describedBy}
                         value={a.operator}
@@ -514,7 +516,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                       >
                         {operators.map((op) => (
                           <option key={op} value={op}>
-                            {OPERATOR_LABELS[op]}
+                            {t(`assertions.operators.${op}`)}
                           </option>
                         ))}
                       </select>
@@ -523,7 +525,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                     {a.type !== '' && a.operator !== 'exists' && (
                       <input
                         type="text"
-                        aria-label="Valor esperado"
+                        aria-label={t('monitorForm.expectedValue')}
                         aria-invalid={Boolean(errors.expectedValue)}
                         aria-describedby={describedBy}
                         inputMode={
@@ -531,7 +533,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                             ? 'numeric'
                             : undefined
                         }
-                        placeholder="Valor esperado"
+                        placeholder={t('monitorForm.expectedValue')}
                         value={a.expectedValue ?? ''}
                         onChange={(e) => updateAssertion(idx, { ...a, expectedValue: e.target.value })}
                         className={`${needsTarget(a.type) ? 'sm:col-span-2' : 'sm:col-span-3'} font-mono ${field('expectedValue')}`}
@@ -539,20 +541,20 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
                     )}
 
                     <select
-                      aria-label="Severidad"
+                      aria-label={t('monitorForm.severity')}
                       value={a.severity}
                       onChange={(e) =>
                         updateAssertion(idx, { ...a, severity: e.target.value as 'degraded' | 'down' })
                       }
                       className="sm:col-start-11 sm:w-28 rounded bg-[var(--surface)] border border-[var(--border)] px-2 py-1.5 text-xs"
                     >
-                      <option value="down">Caído</option>
-                      <option value="degraded">Degradado</option>
+                      <option value="down">{t('status.down')}</option>
+                      <option value="degraded">{t('status.degraded')}</option>
                     </select>
 
                     <button
                       type="button"
-                      aria-label="Eliminar aserción"
+                      aria-label={t('monitorForm.removeAssertion')}
                       onClick={() => {
                         setAssertions(assertions.filter((_, i) => i !== idx));
                         setAssertionErrors({});
@@ -596,7 +598,7 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
             to={isEdit && monitorId ? `/monitors/${monitorId}` : '/monitors'}
             className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]"
           >
-            Cancelar
+            {t('common.cancel')}
           </Link>
           <button
             type="submit"
@@ -604,10 +606,10 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
             className="rounded-xl bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-5 py-2.5 text-sm disabled:opacity-50 cursor-pointer"
           >
             {saveMutation.isPending
-              ? 'Guardando...'
+              ? t('common.saving')
               : isEdit
-                ? 'Guardar cambios'
-                : 'Crear monitor'}
+                ? t('common.saveChanges')
+                : t('monitorForm.create')}
           </button>
         </div>
       </form>

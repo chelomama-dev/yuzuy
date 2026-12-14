@@ -1,6 +1,8 @@
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '../../core/auth/AuthContext';
 
 export function LoginPage() {
+  const { t } = useTranslation();
   const { isDemoMode, error, signIn } = useAuth();
 
   return (
@@ -11,14 +13,13 @@ export function LoginPage() {
           <div>
             <h1 className="text-xl font-bold tracking-tight">Yuzuy Web</h1>
             <p className="text-xs text-[var(--ink-muted)]">
-              Monitorización de APIs, latencia real y certificados SSL
+              {t('login.tagline')}
             </p>
           </div>
         </div>
 
         <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
-          Accede con tu cuenta de Yuzuy para gestionar monitores, revisar diffs de incidentes y
-          consultar métricas de tu equipo desde escritorio.
+          {t('login.intro')}
         </p>
 
         {error && (
@@ -35,13 +36,12 @@ export function LoginPage() {
           onClick={() => void signIn()}
           className="w-full rounded-xl bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold py-3 px-4 text-sm transition-colors cursor-pointer"
         >
-          {isDemoMode ? 'Entrar en modo demo' : 'Iniciar sesión con email'}
+          {isDemoMode ? t('login.enterDemo') : t('login.signIn')}
         </button>
 
         {isDemoMode && (
           <p className="text-xs text-center text-[var(--ink-subtle)]">
-            Modo demo activo (<code className="font-mono">VITE_DEMO=true</code>): datos locales en
-            memoria sin conectar al backend.
+            <Trans i18nKey="login.demoNotice" components={{ code: <code className="font-mono" /> }} />
           </p>
         )}
       </div>

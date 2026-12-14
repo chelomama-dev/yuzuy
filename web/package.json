@@ -16,9 +16,11 @@
     "@fontsource-variable/archivo": "^5.2.8",
     "@fontsource-variable/jetbrains-mono": "^5.2.8",
     "@tanstack/react-query": "^5.76.1",
+    "i18next": "^27.2.10",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-i18next": "^18.0.3",
     "react-router-dom": "^7.6.0"
   },
   "devDependencies": {
