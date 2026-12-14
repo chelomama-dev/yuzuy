@@ -153,6 +153,7 @@ Permanently deletes the signed-in user's account and associated personal data (p
 - For any team where the caller is the **last remaining member**, the team and all of its resources (projects, monitors, checks, incidents, invitations) are deleted.
 - For any team where the caller is the **sole `admin`** and other members remain, the earliest-joined remaining member is automatically promoted to `admin` so account deletion is never blocked.
 - Incidents previously acknowledged by the user are preserved with `acknowledgedByUserId` set to `null`.
+- The user's Microsoft Entra External ID account is deleted too, permanently, by the worker shortly after the response (retried until it succeeds; [ADR 0011](adr/0011-delete-the-entra-user.md)). Signing up again with the same email creates a new account.
 - `204 No Content` (idempotent; also `204` if the user record no longer exists).
 
 ### `PUT /api/me/devices/{installationId}`
@@ -710,6 +711,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
+- **2026-12-14:** `DELETE /api/me` also deletes the user from Microsoft Entra External ID, permanently, through Microsoft Graph from the worker ([ADR 0011](adr/0011-delete-the-entra-user.md)). The response is unchanged.
 - **2026-12-14:** `timeZone` stays a non-null string in `GET /api/me` (`"UTC"` until set) because released app versions cannot read `null`; the new `timeZoneChosen` boolean says whether the user has set one ([ADR 0010](adr/0010-language-and-device-defaults.md)).
 - **2026-12-14:** Language and device defaults ([ADR 0010](adr/0010-language-and-device-defaults.md)): user-facing `409`/`429` `detail` messages follow `Accept-Language` (`en`/`es`) instead of always being Spanish; nullable `language` (`"en"`/`"es"`) in `GET /api/me` and optional in `PATCH /api/me`; `timeZone` is now nullable (new users start with `null` instead of `"UTC"`, and existing `"UTC"` users are reset to `null`) and the client sends the device value once while it is `null`. Push notifications and alert emails follow `language`.
 - **2026-12-09:** Email alerts ([ADR 0009](adr/0009-email-alerts-with-acs.md)): `emailAlertsEnabled` in `GET /api/me` (default `true`) and optional in `PATCH /api/me`, plus the unauthenticated `POST /api/email/unsubscribe?token=` for the link and one-click header in each alert email.
