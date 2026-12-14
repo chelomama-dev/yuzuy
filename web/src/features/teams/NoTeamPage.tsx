@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight, Mail, Plus, UsersRound } from 'lucide-react';
 import { useAuth } from '../../core/auth/AuthContext';
 import type { PendingInvitation } from '../../core/api/types';
@@ -12,6 +13,7 @@ interface NoTeamPageProps {
 
 /** Shown instead of team-scoped pages until the user creates or joins a team. */
 export function NoTeamPage({ invitations, onTeamCreated }: NoTeamPageProps) {
+  const { t } = useTranslation();
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
@@ -39,9 +41,7 @@ export function NoTeamPage({ invitations, onTeamCreated }: NoTeamPageProps) {
         >
           <span className="flex items-center gap-2">
             <Mail className="h-4 w-4 text-[var(--yuzu-ink)]" />
-            {invitations.length === 1
-              ? 'Tienes 1 invitación pendiente'
-              : `Tienes ${invitations.length} invitaciones pendientes`}
+            {t('teams.pendingInvitations', { count: invitations.length })}
           </span>
           <ChevronRight className="h-4 w-4 text-[var(--ink-muted)]" />
         </Link>
@@ -50,9 +50,9 @@ export function NoTeamPage({ invitations, onTeamCreated }: NoTeamPageProps) {
       <section className="mx-auto max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8 mt-8 text-center space-y-5">
         <UsersRound className="h-10 w-10 mx-auto text-[var(--yuzu-ink)]" aria-hidden="true" />
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight">Crea tu primer equipo</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('teams.createFirstTitle')}</h1>
           <p className="text-sm text-[var(--ink-muted)]">
-            Los monitores pertenecen a un equipo. Créalo para empezar o acepta una invitación.
+            {t('teams.createFirstBody')}
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export function NoTeamPage({ invitations, onTeamCreated }: NoTeamPageProps) {
           >
             {createTeamMutation.error instanceof Error
               ? createTeamMutation.error.message
-              : 'Error al crear equipo.'}
+              : t('teams.createFailed')}
           </div>
         )}
 
@@ -74,8 +74,8 @@ export function NoTeamPage({ invitations, onTeamCreated }: NoTeamPageProps) {
             maxLength={80}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Plataforma Backend"
-            aria-label="Nombre del equipo"
+            placeholder={t('teams.namePlaceholder')}
+            aria-label={t('teams.name')}
             className="flex-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
           />
           <button
@@ -84,7 +84,7 @@ export function NoTeamPage({ invitations, onTeamCreated }: NoTeamPageProps) {
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2 text-sm cursor-pointer disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
-            Crear equipo
+            {t('teams.create')}
           </button>
         </form>
       </section>

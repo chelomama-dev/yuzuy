@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Lock, Pause, Pencil, Play, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../core/auth/AuthContext';
 import { CheckHistoryTable } from './CheckHistoryTable';
 import type { CheckResult, HourlyStatBucket, MonitorAssertion } from '../../core/api/types';
@@ -28,6 +29,7 @@ const PENDING_POLL_INTERVAL_MS = 3000;
 const PENDING_POLL_LIMIT_MS = 2 * 60 * 1000;
 
 export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
+  const { t } = useTranslation();
   const { monitorId = '' } = useParams();
   const navigate = useNavigate();
   const { apiClient } = useAuth();
@@ -101,7 +103,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
   });
 
   if (monitorQuery.isLoading) {
-    return <div className="text-sm text-[var(--ink-muted)]">Cargando detalle del monitor...</div>;
+    return <div className="text-sm text-[var(--ink-muted)]">{t('monitorDetail.loading')}</div>;
   }
 
   if (monitorQuery.isError || !monitorQuery.data) {
@@ -112,13 +114,13 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
           className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Volver a monitores
+          {t('monitorDetail.back')}
         </Link>
         <div
           role="alert"
           className="rounded-xl border border-[var(--down)] bg-[var(--down-bg)] text-[var(--down-ink)] p-4 text-sm"
         >
-          No se pudo cargar este monitor.
+          {t('monitorDetail.loadFailed')}
         </div>
       </div>
     );
@@ -140,7 +142,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
             className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--ink)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Volver a monitores
+            {t('monitorDetail.back')}
           </Link>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -153,7 +155,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: statusMeta.dot }}
               />
-              {statusMeta.label}
+              {t(`status.${monitor.status}`)}
             </span>
           </div>
 
@@ -163,7 +165,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
           </p>
           {monitor.status === 'pending' && (
             <p role="status" className="text-xs text-[var(--ink-muted)]">
-              Esperando la primera comprobación. Se actualiza sola en unos segundos.
+              {t('monitorDetail.waitingFirstCheck')}
             </p>
           )}
         </div>
@@ -176,7 +178,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
             className="inline-flex items-center gap-2 rounded-xl bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2 text-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Play className="h-4 w-4" />
-            {checkNowMutation.isPending ? 'Comprobando...' : 'Comprobar ahora'}
+            {checkNowMutation.isPending ? t('monitors.checking') : t('monitorDetail.checkNow')}
           </button>
 
           <Link
@@ -184,7 +186,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--yuzu)] px-3 py-2 text-sm"
           >
             <Pencil className="h-4 w-4" />
-            Editar
+            {t('common.edit')}
           </Link>
 
           <button
@@ -194,14 +196,14 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--yuzu)] px-3 py-2 text-sm cursor-pointer disabled:opacity-50"
           >
             <Pause className="h-4 w-4" />
-            {monitor.isPaused ? 'Reanudar' : 'Pausar'}
+            {monitor.isPaused ? t('monitorDetail.resume') : t('monitorDetail.pause')}
           </button>
 
           <button
             type="button"
             disabled={deleteMutation.isPending}
             onClick={() => deleteMutation.mutate()}
-            aria-label="Eliminar monitor"
+            aria-label={t('monitorDetail.delete')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--down)] hover:text-[var(--down-ink)] px-3 py-2 text-sm cursor-pointer disabled:opacity-50"
           >
             <Trash2 className="h-4 w-4" />
@@ -216,21 +218,21 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
         >
           {checkNowMutation.error instanceof Error
             ? checkNowMutation.error.message
-            : 'Error al ejecutar la comprobación manual.'}
+            : t('monitors.checkNowFailed')}
         </div>
       )}
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
-          label="Uptime 24h"
+          label={t('monitors.columns.uptime24h')}
           value={monitor.uptime24hPercent != null ? `${monitor.uptime24hPercent.toFixed(2)} %` : '—'}
         />
         <StatCard
-          label="Última latencia"
+          label={t('monitorDetail.lastLatency')}
           value={monitor.lastTotalMs != null ? `${monitor.lastTotalMs} ms` : '—'}
         />
-        <StatCard label="Intervalo" value={formatInterval(monitor.intervalSeconds)} />
-        <StatCard label="Último check" value={formatLocalDateTime(monitor.lastCheckedAt)} compact />
+        <StatCard label={t('monitorForm.interval')} value={formatInterval(monitor.intervalSeconds)} />
+        <StatCard label={t('monitorDetail.lastCheck')} value={formatLocalDateTime(monitor.lastCheckedAt)} compact />
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -249,7 +251,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-sm flex items-center gap-2">
                 <Lock className="h-4 w-4 text-[var(--yuzu-ink)]" />
-                Certificado SSL/TLS
+                {t('monitorDetail.sslTitle')}
               </h2>
               {monitor.sslDaysRemaining != null && (
                 <span
@@ -259,25 +261,25 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
                     color: sslWarning ? 'var(--degraded-ink)' : 'var(--up-ink)',
                   }}
                 >
-                  {monitor.sslDaysRemaining} días
+                  {t('monitorDetail.days', { count: monitor.sslDaysRemaining })}
                 </span>
               )}
             </div>
 
             {monitor.sslDaysRemaining == null ? (
               <p className="text-xs text-[var(--ink-muted)]">
-                Sin información SSL disponible todavía.
+                {t('monitorDetail.noSsl')}
               </p>
             ) : (
               <dl className="space-y-2 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--ink-subtle)]">Caduca el</dt>
+                  <dt className="text-[var(--ink-subtle)]">{t('monitorDetail.expiresOn')}</dt>
                   <dd className="font-mono text-[var(--ink)]">
                     {formatLocalDate(monitor.sslExpiresAt)}
                   </dd>
                 </div>
                 <div className="space-y-1">
-                  <dt className="text-[var(--ink-subtle)]">Emisor</dt>
+                  <dt className="text-[var(--ink-subtle)]">{t('monitorDetail.issuer')}</dt>
                   <dd className="font-mono text-[var(--ink-muted)] break-words">
                     {monitor.sslIssuer ?? '—'}
                   </dd>
@@ -287,9 +289,9 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
           </section>
 
           <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
-            <h2 className="font-semibold text-sm">Aserciones ({monitor.assertions.length})</h2>
+            <h2 className="font-semibold text-sm">{t('monitorForm.assertions', { count: monitor.assertions.length })}</h2>
             {monitor.assertions.length === 0 ? (
-              <p className="text-xs text-[var(--ink-muted)]">Sin aserciones configuradas.</p>
+              <p className="text-xs text-[var(--ink-muted)]">{t('monitorDetail.noAssertions')}</p>
             ) : (
               <ul className="space-y-2">
                 {monitor.assertions.map((a) => (
@@ -300,15 +302,15 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
 
             <div className="pt-2 border-t border-[var(--border)] text-xs text-[var(--ink-subtle)] space-y-1">
               <div>
-                Cabeceras cifradas:{' '}
+                {t('monitorDetail.encryptedHeaders')}{' '}
                 <span className="font-mono text-[var(--ink-muted)]">
-                  {monitor.headerNames.length > 0 ? monitor.headerNames.join(', ') : 'Ninguna'}
+                  {monitor.headerNames.length > 0 ? monitor.headerNames.join(', ') : t('monitorDetail.none')}
                 </span>
               </div>
               <div>
-                Body personalizado:{' '}
+                {t('monitorDetail.customBody')}{' '}
                 <span className="font-mono text-[var(--ink-muted)]">
-                  {monitor.hasBody ? 'Sí (cifrado en reposo)' : 'No'}
+                  {monitor.hasBody ? t('monitorDetail.bodyEncrypted') : t('common.no')}
                 </span>
               </div>
             </div>
@@ -339,12 +341,13 @@ function StatCard({
 }
 
 function LatencyBreakdownCard({ latestCheck }: { latestCheck: CheckResult | null }) {
+  const { t } = useTranslation();
   const total = latestCheck?.totalMs ?? 0;
 
   return (
     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-sm">Desglose de latencia (última comprobación)</h2>
+        <h2 className="font-semibold text-sm">{t('monitorDetail.breakdownTitle')}</h2>
         {latestCheck?.totalMs != null && (
           <span className="font-mono text-xs text-[var(--ink-muted)]">
             Total: <strong className="text-[var(--ink)]">{latestCheck.totalMs} ms</strong>
@@ -353,7 +356,7 @@ function LatencyBreakdownCard({ latestCheck }: { latestCheck: CheckResult | null
       </div>
 
       {!latestCheck || total <= 0 ? (
-        <p className="text-xs text-[var(--ink-muted)]">Sin mediciones de fases disponibles.</p>
+        <p className="text-xs text-[var(--ink-muted)]">{t('monitorDetail.noPhases')}</p>
       ) : (
         <>
           <div className="h-3 w-full rounded-full overflow-hidden flex bg-[var(--surface-raised)]">
@@ -404,16 +407,16 @@ function HourlyLatencyChart({
   onChangeHours: (hours: number) => void;
   isLoading: boolean;
 }) {
+  const { t } = useTranslation();
   const maxMs = Math.max(100, ...buckets.map((b) => b.p95TotalMs));
 
   return (
     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-semibold text-sm">Tiempo de respuesta por hora</h2>
+          <h2 className="font-semibold text-sm">{t('monitorDetail.hourlyTitle')}</h2>
           <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-            Barra de color: lo que tarda normalmente. Barra gris: lo más lento que tarda, dejando
-            fuera el 5&nbsp;% de casos más raros.
+            {t('monitorDetail.hourlyHint')}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -440,18 +443,18 @@ function HourlyLatencyChart({
 
       {isLoading ? (
         <div className="h-36 flex items-center justify-center text-xs text-[var(--ink-muted)]">
-          Cargando estadísticas...
+          {t('monitorDetail.loadingStats')}
         </div>
       ) : buckets.length === 0 ? (
         <div className="h-36 flex items-center justify-center text-xs text-[var(--ink-muted)]">
-          Aún no hay estadísticas horarias consolidadas.
+          {t('monitorDetail.noStats')}
         </div>
       ) : (
         <div className="space-y-2">
           <div
             className="h-40 flex items-end gap-1.5 pt-2"
             role="img"
-            aria-label="Gráfica del tiempo de respuesta por hora"
+            aria-label={t('monitorDetail.chartLabel')}
           >
             {buckets.map((b) => {
               const p95Pct = Math.max(6, Math.round((b.p95TotalMs / maxMs) * 100));
@@ -467,7 +470,12 @@ function HourlyLatencyChart({
                 <div
                   key={b.bucketStart}
                   className="flex-1 h-full flex flex-col justify-end group relative"
-                  title={`${formatLocalHour(b.bucketStart)} — Normalmente: ${b.avgTotalMs} ms · En los momentos más lentos: hasta ${b.p95TotalMs} ms · Disponible: ${b.uptimePercent.toFixed(1)}%`}
+                  title={t('monitorDetail.barTooltip', {
+                    hour: formatLocalHour(b.bucketStart),
+                    avg: b.avgTotalMs,
+                    p95: b.p95TotalMs,
+                    uptime: b.uptimePercent.toFixed(1),
+                  })}
                 >
                   <div
                     className="w-full rounded-t bg-[var(--surface-raised)] border border-[var(--border)] flex flex-col justify-end overflow-hidden"
@@ -484,7 +492,7 @@ function HourlyLatencyChart({
           </div>
           <div className="flex justify-between text-[11px] font-mono text-[var(--ink-subtle)]">
             <span>{formatLocalHour(buckets[0].bucketStart)}</span>
-            <span>Más lento: {maxMs} ms</span>
+            <span>{t('monitorDetail.slowest', { ms: maxMs })}</span>
             <span>{formatLocalHour(buckets[buckets.length - 1].bucketStart)}</span>
           </div>
         </div>
@@ -494,6 +502,7 @@ function HourlyLatencyChart({
 }
 
 function AssertionRow({ assertion }: { assertion: MonitorAssertion }) {
+  const { t } = useTranslation();
   const isDown = assertion.severity === 'down';
   return (
     <li className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2 text-xs flex items-start justify-between gap-2">
@@ -514,7 +523,7 @@ function AssertionRow({ assertion }: { assertion: MonitorAssertion }) {
         }}
       >
         {isDown ? <ShieldAlert className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
-        {isDown ? 'Caído' : 'Degradado'}
+        {isDown ? t('status.down') : t('status.degraded')}
       </span>
     </li>
   );

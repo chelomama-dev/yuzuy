@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { AuthProvider, useAuth } from './core/auth/AuthContext';
+import { useProfileSync } from './core/profileSync';
 import { AppLayout } from './app/AppLayout';
 import { LoginPage } from './features/auth/LoginPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
@@ -18,6 +20,7 @@ import { UnsubscribePage } from './features/email/UnsubscribePage';
 const queryClient = new QueryClient();
 
 function AuthenticatedApp() {
+  const { t } = useTranslation();
   const { isAuthenticated, isLoading, apiClient } = useAuth();
   const qc = useQueryClient();
   // Alert emails link here with ?teamId=, so the incident opens in the right team.
@@ -32,6 +35,8 @@ function AuthenticatedApp() {
     queryFn: () => apiClient.getMe(),
     enabled: isAuthenticated,
   });
+
+  useProfileSync(meQuery.data, apiClient);
 
   const teams = meQuery.data?.teams ?? [];
 
@@ -77,7 +82,7 @@ function AuthenticatedApp() {
     },
     onError: (err) => {
       setCheckError(
-        err instanceof Error ? err.message : 'Error al ejecutar la comprobación manual.',
+        err instanceof Error ? err.message : t('monitors.checkNowFailed'),
       );
     },
     onSettled: () => {
@@ -88,7 +93,7 @@ function AuthenticatedApp() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] text-[var(--ink-muted)] text-sm">
-        Comprobando sesión...
+        {t('auth.checkingSession')}
       </div>
     );
   }
@@ -129,7 +134,7 @@ function AuthenticatedApp() {
           index
           element={teamScoped(
             <DashboardPage
-              teamName={activeTeam?.name ?? 'Tu equipo'}
+              teamName={activeTeam?.name ?? t('teams.yourTeam')}
               monitors={monitorsQuery.data ?? []}
               projects={projectsQuery.data ?? []}
               incidents={incidentsQuery.data ?? []}
@@ -144,7 +149,7 @@ function AuthenticatedApp() {
           path="monitors"
           element={teamScoped(
             <MonitorsPage
-              teamName={activeTeam?.name ?? 'Tu equipo'}
+              teamName={activeTeam?.name ?? t('teams.yourTeam')}
               monitors={monitorsQuery.data ?? []}
               projects={projectsQuery.data ?? []}
               isLoading={meQuery.isLoading || monitorsQuery.isLoading}
@@ -174,7 +179,7 @@ function AuthenticatedApp() {
           path="incidents"
           element={teamScoped(
             <IncidentsPage
-              teamName={activeTeam?.name ?? 'Tu equipo'}
+              teamName={activeTeam?.name ?? t('teams.yourTeam')}
               incidents={incidentsQuery.data ?? []}
               isLoading={meQuery.isLoading || incidentsQuery.isLoading}
             />,

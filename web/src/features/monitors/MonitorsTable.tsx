@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Play, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { MonitorStatus, MonitorSummary, ProjectSummary } from '../../core/api/types';
 import { formatInterval, monitorStatusMeta } from '../../core/formatters';
 
@@ -21,6 +22,7 @@ export function MonitorsTable({
   checkError,
   onCheckNow,
 }: MonitorsTableProps) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | MonitorStatus>('all');
   const [projectFilter, setProjectFilter] = useState<string>('all');
@@ -46,8 +48,9 @@ export function MonitorsTable({
     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
       <div className="px-5 py-4 border-b border-[var(--border)] flex flex-col md:flex-row md:items-center gap-3 justify-between">
         <h2 className="font-semibold text-sm">
-          Monitores ({filtered.length}
-          {filtered.length !== monitors.length ? ` de ${monitors.length}` : ''})
+          {filtered.length !== monitors.length
+            ? t('monitors.countFiltered', { shown: filtered.length, total: monitors.length })
+            : t('monitors.count', { total: monitors.length })}
         </h2>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -57,19 +60,19 @@ export function MonitorsTable({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar monitor o URL..."
-              aria-label="Buscar monitor"
+              placeholder={t('monitors.searchPlaceholder')}
+              aria-label={t('monitors.search')}
               className="rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] pl-8 pr-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-subtle)] focus:outline-none focus:border-[var(--yuzu)]"
             />
           </div>
 
           <select
-            aria-label="Filtrar por proyecto"
+            aria-label={t('monitors.filterByProject')}
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
             className="rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
           >
-            <option value="all">Todos los proyectos</option>
+            <option value="all">{t('monitors.allProjects')}</option>
             {projects.map((p) => (
               <option key={p.projectId} value={p.projectId}>
                 {p.name}
@@ -78,17 +81,16 @@ export function MonitorsTable({
           </select>
 
           <select
-            aria-label="Filtrar por estado"
+            aria-label={t('monitors.filterByStatus')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | MonitorStatus)}
             className="rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
           >
-            <option value="all">Todos los estados</option>
-            <option value="pending">Pendientes</option>
-            <option value="up">Activos</option>
-            <option value="degraded">Degradados</option>
-            <option value="down">Caídos</option>
-            <option value="paused">Pausados</option>
+            {(['all', 'pending', 'up', 'degraded', 'down', 'paused'] as const).map((status) => (
+              <option key={status} value={status}>
+                {t(`statusFilter.${status}`)}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -103,23 +105,23 @@ export function MonitorsTable({
       )}
 
       {isLoading ? (
-        <div className="p-6 text-sm text-[var(--ink-muted)]">Cargando monitores...</div>
+        <div className="p-6 text-sm text-[var(--ink-muted)]">{t('monitors.loading')}</div>
       ) : filtered.length === 0 ? (
         <div className="p-6 text-sm text-[var(--ink-muted)]">
-          No se encontraron monitores con los filtros actuales.
+          {t('monitors.noneMatch')}
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--ink-subtle)]">
               <tr>
-                <th className="px-5 py-3 font-medium">Estado</th>
-                <th className="px-5 py-3 font-medium">Monitor</th>
-                <th className="px-5 py-3 font-medium">Endpoint</th>
-                <th className="px-5 py-3 font-medium">Uptime 24h</th>
-                <th className="px-5 py-3 font-medium">Latencia</th>
-                <th className="px-5 py-3 font-medium">SSL</th>
-                <th className="px-5 py-3 font-medium text-right">Acción</th>
+                <th className="px-5 py-3 font-medium">{t('monitors.columns.status')}</th>
+                <th className="px-5 py-3 font-medium">{t('monitors.columns.monitor')}</th>
+                <th className="px-5 py-3 font-medium">{t('monitors.columns.endpoint')}</th>
+                <th className="px-5 py-3 font-medium">{t('monitors.columns.uptime24h')}</th>
+                <th className="px-5 py-3 font-medium">{t('monitors.columns.latency')}</th>
+                <th className="px-5 py-3 font-medium">{t('monitors.columns.ssl')}</th>
+                <th className="px-5 py-3 font-medium text-right">{t('monitors.columns.action')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
@@ -146,7 +148,7 @@ export function MonitorsTable({
                           className="h-1.5 w-1.5 rounded-full"
                           style={{ backgroundColor: meta.dot }}
                         />
-                        {meta.label}
+                        {t(`status.${monitor.status}`)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5">
@@ -158,7 +160,7 @@ export function MonitorsTable({
                       </Link>
                       <div className="text-xs text-[var(--ink-subtle)] flex items-center gap-2 mt-0.5">
                         {projectName && <span>{projectName}</span>}
-                        <span>· cada {formatInterval(monitor.intervalSeconds)}</span>
+                        <span>· {t('monitors.every', { interval: formatInterval(monitor.intervalSeconds) })}</span>
                       </div>
                     </td>
                     <td className="px-5 py-3.5 font-mono text-xs text-[var(--ink-muted)] max-w-xs truncate">
@@ -189,7 +191,7 @@ export function MonitorsTable({
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--yuzu)] text-xs text-[var(--ink)] disabled:opacity-50 cursor-pointer"
                       >
                         <Play className="h-3 w-3" />
-                        {isChecking ? 'Comprobando...' : 'Comprobar'}
+                        {isChecking ? t('monitors.checking') : t('monitors.check')}
                       </button>
                     </td>
                   </tr>

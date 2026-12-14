@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { IncidentSummary } from '../../core/api/types';
 import { formatLocalDateTime } from '../../core/formatters';
 
@@ -11,6 +12,7 @@ interface IncidentsPageProps {
 }
 
 export function IncidentsPage({ teamName, incidents, isLoading }: IncidentsPageProps) {
+  const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'resolved'>('all');
 
   const filtered = useMemo(() => {
@@ -23,14 +25,14 @@ export function IncidentsPage({ teamName, incidents, isLoading }: IncidentsPageP
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wider text-[var(--ink-subtle)]">{teamName}</p>
-          <h1 className="text-2xl font-bold tracking-tight mt-1">Incidentes</h1>
+          <h1 className="text-2xl font-bold tracking-tight mt-1">{t('nav.incidents')}</h1>
         </div>
 
         <div className="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1">
           {[
-            { value: 'all' as const, label: 'Todos' },
-            { value: 'open' as const, label: 'Abiertos' },
-            { value: 'resolved' as const, label: 'Resueltos' },
+            { value: 'all' as const, label: t('incidents.filter.all') },
+            { value: 'open' as const, label: t('incidents.filter.open') },
+            { value: 'resolved' as const, label: t('incidents.filter.resolved') },
           ].map((opt) => (
             <button
               key={opt.value}
@@ -50,13 +52,13 @@ export function IncidentsPage({ teamName, incidents, isLoading }: IncidentsPageP
 
       <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
         {isLoading ? (
-          <div className="p-6 text-sm text-[var(--ink-muted)]">Cargando incidentes...</div>
+          <div className="p-6 text-sm text-[var(--ink-muted)]">{t('incidents.loading')}</div>
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center space-y-2">
             <CheckCircle2 className="h-8 w-8 text-[var(--up)] mx-auto" />
-            <p className="text-sm font-medium">Sin incidentes en esta vista</p>
+            <p className="text-sm font-medium">{t('incidents.emptyTitle')}</p>
             <p className="text-xs text-[var(--ink-muted)]">
-              Todos los monitores filtrados están funcionando correctamente.
+              {t('incidents.emptyBody')}
             </p>
           </div>
         ) : (
@@ -93,7 +95,11 @@ export function IncidentsPage({ teamName, incidents, isLoading }: IncidentsPageP
                           ) : (
                             <CheckCircle2 className="h-3 w-3" />
                           )}
-                          {isOpen ? (isDown ? 'Abierto · Caído' : 'Abierto · Degradado') : 'Resuelto'}
+                          {isOpen
+                            ? isDown
+                              ? t('incidents.badge.openDown')
+                              : t('incidents.badge.openDegraded')
+                            : t('incidents.badge.resolved')}
                         </span>
 
                         <span className="font-semibold text-sm text-[var(--ink)]">
@@ -102,20 +108,20 @@ export function IncidentsPage({ teamName, incidents, isLoading }: IncidentsPageP
 
                         {incident.acknowledgedAt && (
                           <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--yuzu-tint)] text-[var(--yuzu-ink)]">
-                            Reconocido
+                            {t('incidents.acknowledged')}
                           </span>
                         )}
                       </div>
 
                       <p className="text-xs text-[var(--ink-muted)] truncate">
-                        {incident.errorSummary ?? 'Fallo en comprobación'}
+                        {incident.errorSummary ?? t('incidents.checkFailed')}
                       </p>
                     </div>
 
                     <div className="text-xs font-mono text-[var(--ink-subtle)] sm:text-right shrink-0 space-y-0.5">
-                      <div>Inicio: {formatLocalDateTime(incident.startedAt)}</div>
+                      <div>{t('incidents.startedAt', { date: formatLocalDateTime(incident.startedAt) })}</div>
                       {incident.resolvedAt && (
-                        <div>Resuelto: {formatLocalDateTime(incident.resolvedAt)}</div>
+                        <div>{t('incidents.resolvedAt', { date: formatLocalDateTime(incident.resolvedAt) })}</div>
                       )}
                     </div>
                   </Link>

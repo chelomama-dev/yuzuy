@@ -39,7 +39,12 @@ export interface MeResponse {
   userId: string;
   displayName: string | null;
   email: string | null;
+  /** `null` until chosen; the app then sends the browser language once (ADR 0010). */
+  language: 'en' | 'es' | null;
+  /** `"UTC"` until chosen. */
   timeZone: string;
+  /** `false` until a time zone is set; the app then sends the browser one once. */
+  timeZoneChosen: boolean;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
   emailAlertsEnabled: boolean;
@@ -47,10 +52,12 @@ export interface MeResponse {
   invitations: PendingInvitation[];
 }
 
+/** Every field is optional: omitted fields keep their value (docs/api.md). */
 export interface UpdateMeRequest {
-  timeZone: string;
-  quietHoursStart: string | null;
-  quietHoursEnd: string | null;
+  language?: 'en' | 'es';
+  timeZone?: string;
+  quietHoursStart?: string | null;
+  quietHoursEnd?: string | null;
   emailAlertsEnabled?: boolean;
 }
 

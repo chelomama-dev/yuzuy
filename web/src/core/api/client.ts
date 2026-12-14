@@ -1,4 +1,5 @@
 import { appConfig } from '../config';
+import i18n, { currentLanguage } from '../../i18n';
 import {
   buildDemoStatsBuckets,
   demoChecksByMonitor,
@@ -89,9 +90,13 @@ export function createDemoApiClient(): ApiClient {
       return structuredClone(me);
     },
     async updateMe(payload: UpdateMeRequest) {
-      me.timeZone = payload.timeZone;
-      me.quietHoursStart = payload.quietHoursStart;
-      me.quietHoursEnd = payload.quietHoursEnd;
+      if (payload.language !== undefined) me.language = payload.language;
+      if (payload.timeZone !== undefined) {
+        me.timeZone = payload.timeZone;
+        me.timeZoneChosen = true;
+      }
+      if (payload.quietHoursStart !== undefined) me.quietHoursStart = payload.quietHoursStart;
+      if (payload.quietHoursEnd !== undefined) me.quietHoursEnd = payload.quietHoursEnd;
       if (payload.emailAlertsEnabled !== undefined) {
         me.emailAlertsEnabled = payload.emailAlertsEnabled;
       }
@@ -103,7 +108,7 @@ export function createDemoApiClient(): ApiClient {
     },
     async getTeamDetail(teamId: string) {
       const team = teamDetails[teamId];
-      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      if (!team) throw new ApiError(404, i18n.t('demo.teamNotFound'));
       return structuredClone(team);
     },
     async createTeam(name: string) {
@@ -134,7 +139,7 @@ export function createDemoApiClient(): ApiClient {
     },
     async renameTeam(teamId: string, name: string) {
       const team = teamDetails[teamId];
-      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      if (!team) throw new ApiError(404, i18n.t('demo.teamNotFound'));
       team.name = name.trim();
       const membership = me.teams.find((t) => t.teamId === teamId);
       if (membership) membership.name = team.name;
@@ -142,23 +147,23 @@ export function createDemoApiClient(): ApiClient {
     },
     async updateMemberRole(teamId: string, userId: string, role: TeamRole) {
       const team = teamDetails[teamId];
-      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      if (!team) throw new ApiError(404, i18n.t('demo.teamNotFound'));
       const target = team.members.find((m) => m.userId === userId);
-      if (!target) throw new ApiError(404, 'Miembro no encontrado.');
+      if (!target) throw new ApiError(404, i18n.t('demo.memberNotFound'));
       const admins = team.members.filter((m) => m.role === 'admin');
       if (target.role === 'admin' && role === 'member' && admins.length <= 1) {
-        throw new ApiError(409, 'El equipo debe tener al menos un administrador.');
+        throw new ApiError(409, i18n.t('demo.teamNeedsAdmin'));
       }
       target.role = role;
     },
     async removeMember(teamId: string, userId: string) {
       const team = teamDetails[teamId];
-      if (!team) throw new ApiError(404, 'Equipo no encontrado.');
+      if (!team) throw new ApiError(404, i18n.t('demo.teamNotFound'));
       const target = team.members.find((m) => m.userId === userId);
-      if (!target) throw new ApiError(404, 'Miembro no encontrado.');
+      if (!target) throw new ApiError(404, i18n.t('demo.memberNotFound'));
       const admins = team.members.filter((m) => m.role === 'admin');
       if (target.role === 'admin' && admins.length <= 1 && team.members.length > 1) {
-        throw new ApiError(409, 'Asigna otro administrador antes de salir del equipo.');
+        throw new ApiError(409, i18n.t('demo.assignAdminBeforeLeaving'));
       }
       team.members = team.members.filter((m) => m.userId !== userId);
       if (userId === me.userId) {
@@ -175,11 +180,11 @@ export function createDemoApiClient(): ApiClient {
       const normalized = email.trim().toLowerCase();
       const team = teamDetails[teamId];
       if (team?.members.some((m) => m.email?.toLowerCase() === normalized)) {
-        throw new ApiError(409, 'Esa persona ya forma parte del equipo.');
+        throw new ApiError(409, i18n.t('demo.alreadyMember'));
       }
       const existing = teamInvitations[teamId] ?? [];
       if (existing.some((i) => i.email.toLowerCase() === normalized)) {
-        throw new ApiError(409, 'Ya existe una invitación pendiente para ese correo.');
+        throw new ApiError(409, i18n.t('demo.invitationPending'));
       }
       const created: TeamInvitation = {
         invitationId: `tinv-${++nextSeq}`,
@@ -198,7 +203,7 @@ export function createDemoApiClient(): ApiClient {
     },
     async acceptInvitation(invitationId: string) {
       const inv = me.invitations.find((i) => i.invitationId === invitationId);
-      if (!inv) throw new ApiError(404, 'Invitación no encontrada.');
+      if (!inv) throw new ApiError(404, i18n.t('demo.invitationNotFound'));
       me.invitations = me.invitations.filter((i) => i.invitationId !== invitationId);
       const joined: TeamDetail = {
         teamId: inv.team.teamId,
@@ -236,7 +241,7 @@ export function createDemoApiClient(): ApiClient {
       const trimmed = name.trim();
       const existing = projectsByTeam[teamId] ?? [];
       if (existing.some((p) => p.name.toLowerCase() === trimmed.toLowerCase())) {
-        throw new ApiError(409, 'Ya existe un proyecto con ese nombre en el equipo.');
+        throw new ApiError(409, i18n.t('demo.projectNameTaken'));
       }
       const created: ProjectSummary = {
         projectId: `p-demo-${++nextSeq}`,
@@ -261,14 +266,14 @@ export function createDemoApiClient(): ApiClient {
     async getMonitor(teamId: string, monitorId: string) {
       const found = (monitorsByTeam[teamId] ?? []).find((m) => m.monitorId === monitorId);
       if (!found) {
-        throw new ApiError(404, 'Monitor no encontrado.');
+        throw new ApiError(404, i18n.t('demo.monitorNotFound'));
       }
       return structuredClone(found);
     },
     async createMonitor(teamId: string, payload: CreateMonitorRequest) {
       const list = monitorsByTeam[teamId] ?? [];
       if (list.length >= 20) {
-        throw new ApiError(409, 'El equipo ha alcanzado el límite de 20 monitores.');
+        throw new ApiError(409, i18n.t('demo.teamFull', { max: 20 }));
       }
       const monitorId = `m-demo-${++nextSeq}`;
       const created: MonitorDetail = {
@@ -303,7 +308,7 @@ export function createDemoApiClient(): ApiClient {
       const list = monitorsByTeam[teamId] ?? [];
       const monitor = list.find((m) => m.monitorId === monitorId);
       if (!monitor) {
-        throw new ApiError(404, 'Monitor no encontrado.');
+        throw new ApiError(404, i18n.t('demo.monitorNotFound'));
       }
       if (payload.projectId !== undefined) monitor.projectId = payload.projectId;
       if (payload.name !== undefined) monitor.name = payload.name;
@@ -329,7 +334,7 @@ export function createDemoApiClient(): ApiClient {
       const list = monitorsByTeam[teamId] ?? [];
       const next = list.filter((m) => m.monitorId !== monitorId);
       if (next.length === list.length) {
-        throw new ApiError(404, 'Monitor no encontrado.');
+        throw new ApiError(404, i18n.t('demo.monitorNotFound'));
       }
       monitorsByTeam[teamId] = next;
       delete checksByMonitor[monitorId];
@@ -348,7 +353,7 @@ export function createDemoApiClient(): ApiClient {
       const list = monitorsByTeam[teamId] ?? [];
       const monitor = list.find((m) => m.monitorId === monitorId);
       if (!monitor) {
-        throw new ApiError(404, 'Monitor no encontrado.');
+        throw new ApiError(404, i18n.t('demo.monitorNotFound'));
       }
 
       const dnsMs = 11;
@@ -371,9 +376,9 @@ export function createDemoApiClient(): ApiClient {
         sslDaysRemaining: monitor.sslDaysRemaining,
         errorSummary:
           monitor.status === 'down'
-            ? 'HTTP status fue 502, se esperaba 200.'
+            ? 'Unexpected HTTP status 502.'
             : monitor.status === 'degraded'
-              ? `Latencia total ${totalMs} ms superó el umbral.`
+              ? `Total latency ${totalMs} ms is over the limit.`
               : null,
       };
 
@@ -389,17 +394,17 @@ export function createDemoApiClient(): ApiClient {
     async getIncident(teamId: string, incidentId: string) {
       const found = (incidentsByTeam[teamId] ?? []).find((i) => i.incidentId === incidentId);
       if (!found) {
-        throw new ApiError(404, 'Incidente no encontrado.');
+        throw new ApiError(404, i18n.t('demo.incidentNotFound'));
       }
       return structuredClone(found);
     },
     async acknowledgeIncident(teamId: string, incidentId: string) {
       const found = (incidentsByTeam[teamId] ?? []).find((i) => i.incidentId === incidentId);
       if (!found) {
-        throw new ApiError(404, 'Incidente no encontrado.');
+        throw new ApiError(404, i18n.t('demo.incidentNotFound'));
       }
       if (found.status === 'resolved') {
-        throw new ApiError(409, 'El incidente ya está resuelto.');
+        throw new ApiError(409, i18n.t('demo.incidentResolved'));
       }
       if (!found.acknowledgedAt) {
         found.acknowledgedAt = new Date().toISOString();
@@ -424,7 +429,7 @@ export async function unsubscribeEmailAlerts(token: string): Promise<void> {
 
   const response = await fetch(
     `${appConfig.apiBaseUrl}/api/email/unsubscribe?token=${encodeURIComponent(token)}`,
-    { method: 'POST' },
+    { method: 'POST', headers: { 'Accept-Language': currentLanguage() } },
   );
   if (response.status !== 204) {
     throw new ApiError(response.status, `HTTP ${response.status}`);
@@ -436,6 +441,8 @@ export function createHttpApiClient(getAccessToken: () => Promise<string | null>
     const token = await getAccessToken();
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
+    // User-facing 409/429 details come back in this language (ADR 0010).
+    headers.set('Accept-Language', currentLanguage());
     if (init?.body && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
     }

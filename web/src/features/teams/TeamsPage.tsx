@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FolderPlus, Mail, Plus, Shield, Trash2, UserPlus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../core/auth/AuthContext';
 import type { MeResponse, ProjectSummary, TeamRole } from '../../core/api/types';
 import { formatLocalDate } from '../../core/formatters';
@@ -13,6 +14,7 @@ interface TeamsPageProps {
 }
 
 export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPageProps) {
+  const { t } = useTranslation();
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();
 
@@ -22,7 +24,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
   const [newProjectName, setNewProjectName] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const activeMembership = me?.teams.find((t) => t.teamId === activeTeamId);
+  const activeMembership = me?.teams.find((membership) => membership.teamId === activeTeamId);
   const isAdmin = activeMembership?.role === 'admin';
 
   const teamDetailQuery = useQuery({
@@ -45,7 +47,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       onSelectTeam(created.teamId);
     },
-    onError: (err) => setActionError(err instanceof Error ? err.message : 'Error al crear equipo.'),
+    onError: (err) => setActionError(err instanceof Error ? err.message : t('teams.createFailed')),
   });
 
   const renameTeamMutation = useMutation({
@@ -59,7 +61,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
       ]);
     },
     onError: (err) =>
-      setActionError(err instanceof Error ? err.message : 'Error al renombrar equipo.'),
+      setActionError(err instanceof Error ? err.message : t('teams.renameFailed')),
   });
 
   const roleMutation = useMutation({
@@ -70,7 +72,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
       await queryClient.invalidateQueries({ queryKey: ['team-detail', activeTeamId] });
     },
     onError: (err) =>
-      setActionError(err instanceof Error ? err.message : 'Error al cambiar el rol.'),
+      setActionError(err instanceof Error ? err.message : t('teams.roleFailed')),
   });
 
   const removeMemberMutation = useMutation({
@@ -83,7 +85,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
       ]);
     },
     onError: (err) =>
-      setActionError(err instanceof Error ? err.message : 'Error al eliminar miembro.'),
+      setActionError(err instanceof Error ? err.message : t('teams.removeFailed')),
   });
 
   const inviteMutation = useMutation({
@@ -94,7 +96,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
       await queryClient.invalidateQueries({ queryKey: ['team-invitations', activeTeamId] });
     },
     onError: (err) =>
-      setActionError(err instanceof Error ? err.message : 'Error al enviar invitación.'),
+      setActionError(err instanceof Error ? err.message : t('teams.inviteFailed')),
   });
 
   const cancelInviteMutation = useMutation({
@@ -131,7 +133,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
       await queryClient.invalidateQueries({ queryKey: ['projects', activeTeamId] });
     },
     onError: (err) =>
-      setActionError(err instanceof Error ? err.message : 'Error al crear proyecto.'),
+      setActionError(err instanceof Error ? err.message : t('projects.createFailed')),
   });
 
   const deleteProjectMutation = useMutation({
@@ -172,9 +174,9 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
     <div className="space-y-6">
       <header>
         <p className="text-xs uppercase tracking-wider text-[var(--ink-subtle)]">
-          Multi-tenancy y permisos
+          {t('teams.eyebrow')}
         </p>
-        <h1 className="text-2xl font-bold tracking-tight mt-1">Equipos, Proyectos e Invitaciones</h1>
+        <h1 className="text-2xl font-bold tracking-tight mt-1">{t('teams.title')}</h1>
       </header>
 
       {actionError && (
@@ -190,7 +192,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
         <section className="rounded-xl border border-[var(--yuzu)] bg-[var(--yuzu-tint)]/30 p-5 space-y-3">
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <Mail className="h-4 w-4 text-[var(--yuzu-ink)]" />
-            Invitaciones pendientes para ti ({pendingInvitations.length})
+            {t('teams.invitationsForYou', { count: pendingInvitations.length })}
           </h2>
           <ul className="space-y-2">
             {pendingInvitations.map((inv) => (
@@ -201,8 +203,11 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                 <div className="text-sm">
                   <strong>{inv.team.name}</strong>{' '}
                   <span className="text-xs text-[var(--ink-muted)]">
-                    · invitado por {inv.invitedBy ?? 'Alguien'} · caduca el{' '}
-                    {formatLocalDate(inv.expiresAt)}
+                    ·{' '}
+                    {t('teams.invitedBy', {
+                      name: inv.invitedBy ?? t('teams.someone'),
+                      date: formatLocalDate(inv.expiresAt),
+                    })}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -211,14 +216,14 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                     onClick={() => acceptInviteMutation.mutate(inv.invitationId)}
                     className="rounded-lg bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-3 py-1.5 text-xs cursor-pointer"
                   >
-                    Aceptar
+                    {t('teams.accept')}
                   </button>
                   <button
                     type="button"
                     onClick={() => declineInviteMutation.mutate(inv.invitationId)}
                     className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
                   >
-                    Rechazar
+                    {t('teams.decline')}
                   </button>
                 </div>
               </li>
@@ -229,7 +234,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
-          <h2 className="text-sm font-semibold">Crear nuevo equipo</h2>
+          <h2 className="text-sm font-semibold">{t('teams.createNew')}</h2>
           <form onSubmit={handleCreateTeam} className="flex gap-2">
             <input
               type="text"
@@ -237,8 +242,8 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
               maxLength={80}
               value={newTeamName}
               onChange={(e) => setNewTeamName(e.target.value)}
-              placeholder="Ej. Plataforma Backend"
-              aria-label="Nombre del nuevo equipo"
+              placeholder={t('teams.namePlaceholder')}
+              aria-label={t('teams.newName')}
               className="flex-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
             />
             <button
@@ -247,14 +252,14 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2 text-sm cursor-pointer disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              Crear equipo
+              {t('teams.create')}
             </button>
           </form>
 
           {isAdmin && team && (
             <form onSubmit={handleRenameTeam} className="pt-3 border-t border-[var(--border)] space-y-2">
               <span className="text-xs text-[var(--ink-subtle)]">
-                Renombrar equipo activo ({team.name})
+                {t('teams.renameActive', { name: team.name })}
               </span>
               <div className="flex gap-2">
                 <input
@@ -262,8 +267,8 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                   maxLength={80}
                   value={renameValue}
                   onChange={(e) => setRenameValue(e.target.value)}
-                  placeholder="Nuevo nombre"
-                  aria-label="Renombrar equipo"
+                  placeholder={t('teams.renamePlaceholder')}
+                  aria-label={t('teams.rename')}
                   className="flex-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
                 />
                 <button
@@ -271,7 +276,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                   disabled={renameTeamMutation.isPending || !renameValue.trim()}
                   className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--yuzu)] px-3 py-1.5 text-xs font-medium cursor-pointer disabled:opacity-50"
                 >
-                  Renombrar
+                  {t('teams.renameButton')}
                 </button>
               </div>
             </form>
@@ -282,7 +287,10 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
           <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <FolderPlus className="h-4 w-4 text-[var(--yuzu-ink)]" />
-              Proyectos de {activeMembership?.name ?? 'tu equipo'} ({projects.length})
+              {t('projects.title', {
+                team: activeMembership?.name ?? t('teams.yourTeam'),
+                count: projects.length,
+              })}
             </h2>
 
             <form onSubmit={handleCreateProject} className="flex gap-2">
@@ -292,8 +300,8 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                 maxLength={80}
                 value={newProjectName}
                 onChange={(e) => setNewProjectName(e.target.value)}
-                placeholder="Ej. Staging"
-                aria-label="Nombre del nuevo proyecto"
+                placeholder={t('projects.namePlaceholder')}
+                aria-label={t('projects.newName')}
                 className="flex-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
               />
               <button
@@ -301,12 +309,12 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                 disabled={createProjectMutation.isPending}
                 className="rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] hover:border-[var(--yuzu)] px-3 py-2 text-xs font-medium cursor-pointer disabled:opacity-50"
               >
-                Añadir proyecto
+                {t('projects.add')}
               </button>
             </form>
 
             {projects.length === 0 ? (
-              <p className="text-xs text-[var(--ink-muted)]">Sin proyectos todavía.</p>
+              <p className="text-xs text-[var(--ink-muted)]">{t('projects.empty')}</p>
             ) : (
               <ul className="divide-y divide-[var(--border)] text-sm">
                 {projects.map((p) => (
@@ -314,12 +322,12 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                     <div>
                       <span className="font-medium">{p.name}</span>
                       <span className="text-xs text-[var(--ink-subtle)] ml-2">
-                        ({p.monitorCount} monitores)
+                        {t('projects.monitorCount', { count: p.monitorCount })}
                       </span>
                     </div>
                     <button
                       type="button"
-                      aria-label={`Eliminar proyecto ${p.name}`}
+                      aria-label={t('projects.delete', { name: p.name })}
                       onClick={() => deleteProjectMutation.mutate(p.projectId)}
                       className="p-1 text-[var(--ink-muted)] hover:text-[var(--down-ink)] cursor-pointer"
                     >
@@ -338,21 +346,24 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
           <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
             <h2 className="font-semibold text-sm flex items-center gap-2">
               <Shield className="h-4 w-4 text-[var(--yuzu-ink)]" />
-              Miembros de {team?.name ?? activeMembership?.name ?? 'equipo'} ({team?.members.length ?? 0})
+              {t('teams.members', {
+                team: team?.name ?? activeMembership?.name ?? t('teams.yourTeam'),
+                count: team?.members.length ?? 0,
+              })}
             </h2>
           </div>
 
           {teamDetailQuery.isLoading ? (
-            <div className="p-5 text-sm text-[var(--ink-muted)]">Cargando miembros...</div>
+            <div className="p-5 text-sm text-[var(--ink-muted)]">{t('teams.loadingMembers')}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--ink-subtle)]">
                   <tr>
-                    <th className="px-5 py-3 font-medium">Miembro</th>
-                    <th className="px-5 py-3 font-medium">Email</th>
-                    <th className="px-5 py-3 font-medium">Rol</th>
-                    <th className="px-5 py-3 font-medium text-right">Acciones</th>
+                    <th className="px-5 py-3 font-medium">{t('teams.columns.member')}</th>
+                    <th className="px-5 py-3 font-medium">{t('teams.columns.email')}</th>
+                    <th className="px-5 py-3 font-medium">{t('teams.columns.role')}</th>
+                    <th className="px-5 py-3 font-medium text-right">{t('teams.columns.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
@@ -361,7 +372,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                     return (
                       <tr key={member.userId}>
                         <td className="px-5 py-3 font-medium">
-                          {member.displayName ?? 'Usuario'} {isSelf && '(tú)'}
+                          {member.displayName ?? t('teams.user')} {isSelf && t('teams.you')}
                         </td>
                         <td className="px-5 py-3 font-mono text-xs text-[var(--ink-muted)]">
                           {member.email ?? '—'}
@@ -383,7 +394,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                               }
                               className="text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] underline cursor-pointer"
                             >
-                              {member.role === 'admin' ? 'Hacer member' : 'Hacer admin'}
+                              {member.role === 'admin' ? t('teams.makeMember') : t('teams.makeAdmin')}
                             </button>
                           )}
                           {(isAdmin || isSelf) && (
@@ -392,7 +403,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                               onClick={() => removeMemberMutation.mutate(member.userId)}
                               className="text-xs text-[var(--down-ink)] hover:underline cursor-pointer"
                             >
-                              {isSelf ? 'Salir' : 'Expulsar'}
+                              {isSelf ? t('teams.leave') : t('teams.remove')}
                             </button>
                           )}
                         </td>
@@ -410,7 +421,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
         <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-4">
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <UserPlus className="h-4 w-4 text-[var(--yuzu-ink)]" />
-            Invitar al equipo por email (caduca en 7 días)
+            {t('teams.inviteTitle')}
           </h2>
 
           <form onSubmit={handleInvite} className="flex flex-col sm:flex-row gap-2">
@@ -419,8 +430,8 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
               required
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="persona@empresa.com"
-              aria-label="Email para invitar"
+              placeholder={t('teams.invitePlaceholder')}
+              aria-label={t('teams.inviteEmail')}
               className="flex-1 rounded-lg bg-[var(--surface-raised)] border border-[var(--border)] px-3 py-2 text-sm text-[var(--ink)] focus:outline-none focus:border-[var(--yuzu)]"
             />
             <button
@@ -428,7 +439,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
               disabled={inviteMutation.isPending}
               className="rounded-lg bg-[var(--yuzu)] hover:bg-[var(--yuzu-hover)] text-[var(--on-yuzu)] font-semibold px-4 py-2 text-sm cursor-pointer disabled:opacity-50"
             >
-              Enviar invitación
+              {t('teams.sendInvite')}
             </button>
           </form>
 
@@ -439,7 +450,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                   <div>
                     <span className="font-mono text-[var(--ink)]">{inv.email}</span>
                     <span className="text-[var(--ink-subtle)] ml-2">
-                      · caduca el {formatLocalDate(inv.expiresAt)}
+                      · {t('teams.expiresOn', { date: formatLocalDate(inv.expiresAt) })}
                     </span>
                   </div>
                   <button
@@ -447,7 +458,7 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                     onClick={() => cancelInviteMutation.mutate(inv.invitationId)}
                     className="text-[var(--down-ink)] hover:underline cursor-pointer"
                   >
-                    Revocar
+                    {t('teams.revoke')}
                   </button>
                 </li>
               ))}
