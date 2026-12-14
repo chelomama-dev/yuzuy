@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
+<Project Sdk="Aspire.AppHost.Sdk/17.0.1">
 
   <ItemGroup>
     <ProjectReference Include="..\Yuzuy.Api\Yuzuy.Api.csproj" />
@@ -6,8 +6,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Hosting.SqlServer" Version="17.0.0" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
+    <PackageReference Include="Aspire.Hosting.SqlServer" Version="17.0.1" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <!-- Aspire 17.0.1 still brings 10.0.15 (CVE-2026-128145); remove once Aspire ships 10.0.16+. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
   <PropertyGroup>
