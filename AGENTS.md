@@ -57,7 +57,7 @@ It goes beyond basic `GET /health` pings:
 
 ### Mobile App (Flutter)
 - **Target:** Flutter (latest stable), **Android-first** while avoiding Android-only assumptions so iOS works cleanly too.
-- **UI & Localization:** Material 3 (light & dark following system theme), Spanish UI (`es_ES` via `intl`), UTC timestamps displayed in local time (`flutter_timezone`).
+- **UI & Localization:** Material 3 (System / Light / Dark theme, stored on the device), English and Spanish UI (`gen-l10n` ARB files, starting from the device language; ADR 0010), UTC timestamps displayed in local time (`flutter_timezone`).
 - **Core packages:** `flutter_riverpod` (state), `go_router` (navigation), `dio` (HTTP), `json_annotation` + `json_serializable` + `build_runner` (JSON, `*.g.dart` not committed), `flutter_appauth` + `flutter_secure_storage` (OIDC/PKCE behind an `Authenticator` interface), `fl_chart` (latency charts), `firebase_messaging` (push).
 - **Configuration:** injected via `--dart-define` / `--dart-define-from-file=config/azure.json` (gitignored), plus `--dart-define=DEMO=true` for in-memory fake repositories matching `docs/api.md`.
 
@@ -148,7 +148,7 @@ It goes beyond basic `GET /health` pings:
 - **Evidence before "done":** everything touched must build and pass its tests before committing or reporting completion (`dotnet build` + `dotnet test`, `flutter analyze --fatal-infos` + `flutter test`).
 - **No unmotivated dependencies:** justify any new NuGet or pub package (what it is and why) in the PR description.
 - **Verify Azure/Microsoft versions:** before pinning or recommending a Microsoft/Azure SDK or service version, check current docs and note the date checked.
-- **Languages:** code, comments, commits, docs, and ADRs are in **English**; mobile app UI text is in **Spanish (`es_ES`)**.
+- **Languages:** code, comments, commits, docs, and ADRs are in **English**; UI text in the mobile and web apps is translated to **English and Spanish** (every new string goes into both; ADR 0010).
 
 ---
 
