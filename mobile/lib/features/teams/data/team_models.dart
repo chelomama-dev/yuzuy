@@ -17,6 +17,8 @@ class Me {
     required this.teams,
     required this.invitations,
     this.emailAlertsEnabled = true,
+    this.language,
+    this.timeZoneChosen = true,
   });
 
   factory Me.fromJson(Map<String, dynamic> json) => _$MeFromJson(json);
@@ -34,6 +36,14 @@ class Me {
   /// field counts as on, its default.
   @JsonKey(defaultValue: true)
   final bool emailAlertsEnabled;
+
+  /// `en` or `es`; null until the user (or this app) picks one (ADR 0010).
+  final String? language;
+
+  /// False while [timeZone] is still the `UTC` default, so the app can send
+  /// the device one. An older API without the field counts as chosen.
+  @JsonKey(defaultValue: true)
+  final bool timeZoneChosen;
 }
 
 @JsonSerializable(createToJson: false)

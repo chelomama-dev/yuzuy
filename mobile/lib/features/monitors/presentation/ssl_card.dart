@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Certificate expiry, colored by the 14 / 7 / 1 day alert thresholds.
 class SslCard extends StatelessWidget {
@@ -22,19 +23,18 @@ class SslCard extends StatelessWidget {
       <= 14 => colors.degraded,
       _ => colors.up,
     };
+    final l10n = context.l10n;
     final title = switch (days) {
-      null when monitor.url.startsWith('http://') =>
-        'Sin certificado: la URL usa HTTP',
-      null => 'Aún sin datos del certificado',
-      < 0 => 'Certificado caducado',
-      0 => 'Caduca hoy',
-      1 => 'Caduca en 1 día',
-      _ => 'Caduca en $days días',
+      null when monitor.url.startsWith('http://') => l10n.sslNoCertificateHttp,
+      null => l10n.sslNoDataYet,
+      < 0 => l10n.sslExpired,
+      0 => l10n.sslExpiresToday,
+      _ => l10n.sslExpiresIn(days),
     };
     final advice = switch (days) {
       null => null,
-      <= 1 => 'Renuévalo ya.',
-      <= 14 => 'Renuévalo pronto.',
+      <= 1 => l10n.sslRenewNow,
+      <= 14 => l10n.sslRenewSoon,
       _ => null,
     };
 
@@ -62,7 +62,7 @@ class SslCard extends StatelessWidget {
                   ),
                   if (advice != null) Text(advice),
                   if (expiresAt != null)
-                    Text('Expira el ${formatDate(expiresAt)}'),
+                    Text(l10n.sslExpiresOn(formatDate(l10n, expiresAt))),
                   if (monitor.sslIssuer case final issuer?)
                     Text(
                       issuer,

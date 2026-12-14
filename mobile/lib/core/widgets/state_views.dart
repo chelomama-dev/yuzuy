@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/api/api_exception.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
-/// Spanish text for any failure.
-String errorMessage(Object error) => error is ApiException
-    ? error.userMessage
-    : 'Algo ha salido mal. Inténtalo de nuevo.';
+/// UI text for any failure.
+String errorMessage(AppLocalizations l10n, Object error) =>
+    error is ApiException ? error.userMessage(l10n) : l10n.errorGeneric;
 
 void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -39,13 +39,19 @@ class AsyncView<T> extends StatelessWidget {
       if (!reportStale || !value.hasError || value.isLoading) return data;
       return Column(
         children: [
-          _StaleBanner(message: errorMessage(value.error!), onRetry: onRetry),
+          _StaleBanner(
+            message: errorMessage(context.l10n, value.error!),
+            onRetry: onRetry,
+          ),
           Expanded(child: data),
         ],
       );
     }
     if (value.isLoading) return const LoadingView();
-    return ErrorView(message: errorMessage(value.error!), onRetry: onRetry);
+    return ErrorView(
+      message: errorMessage(context.l10n, value.error!),
+      onRetry: onRetry,
+    );
   }
 }
 
@@ -53,10 +59,10 @@ class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: EdgeInsets.all(24),
-      child: CircularProgressIndicator(semanticsLabel: 'Cargando'),
+      padding: const EdgeInsets.all(24),
+      child: CircularProgressIndicator(semanticsLabel: context.l10n.loading),
     ),
   );
 }
@@ -74,7 +80,7 @@ class ErrorView extends StatelessWidget {
     action: FilledButton.icon(
       onPressed: onRetry,
       icon: const Icon(Icons.refresh),
-      label: const Text('Reintentar'),
+      label: Text(context.l10n.retry),
     ),
   );
 }
@@ -157,7 +163,7 @@ class _StaleBanner extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: scheme.onErrorContainer,
               ),
-              child: const Text('Reintentar'),
+              child: Text(context.l10n.retry),
             ),
           ],
         ),

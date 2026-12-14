@@ -8,6 +8,7 @@ import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/incidents/data/incident_models.dart';
 import 'package:yuzuy/features/incidents/presentation/incident_badges.dart';
 import 'package:yuzuy/features/incidents/presentation/incidents_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 class IncidentsListScreen extends ConsumerStatefulWidget {
   const IncidentsListScreen({required this.teamId, this.monitorId, super.key});
@@ -43,7 +44,7 @@ class _IncidentsListScreenState extends ConsumerState<IncidentsListScreen> {
     final incidents = ref.watch(incidentsProvider(_query));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Incidentes')),
+      appBar: AppBar(title: Text(context.l10n.incidents)),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,18 +56,18 @@ class _IncidentsListScreenState extends ConsumerState<IncidentsListScreen> {
                 spacing: 8,
                 children: [
                   FilterChip(
-                    label: const Text('Todos'),
+                    label: Text(context.l10n.filterAll),
                     selected: _statusFilter == null,
                     onSelected: (_) => setState(() => _statusFilter = null),
                   ),
                   FilterChip(
-                    label: const Text('Abiertos'),
+                    label: Text(context.l10n.filterOpen),
                     selected: _statusFilter == IncidentStatus.open,
                     onSelected: (_) =>
                         setState(() => _statusFilter = IncidentStatus.open),
                   ),
                   FilterChip(
-                    label: const Text('Resueltos'),
+                    label: Text(context.l10n.filterResolved),
                     selected: _statusFilter == IncidentStatus.resolved,
                     onSelected: (_) =>
                         setState(() => _statusFilter = IncidentStatus.resolved),
@@ -89,15 +90,13 @@ class _IncidentsListScreenState extends ConsumerState<IncidentsListScreen> {
                               child: MessageView(
                                 icon: Icons.check_circle_outline,
                                 title: switch (_statusFilter) {
-                                  null => 'No hay incidentes',
+                                  null => context.l10n.noIncidents,
                                   IncidentStatus.open =>
-                                    'No hay incidentes abiertos',
+                                    context.l10n.noOpenIncidents,
                                   IncidentStatus.resolved =>
-                                    'No hay incidentes resueltos',
+                                    context.l10n.noResolvedIncidents,
                                 },
-                                message:
-                                    'Cuando un monitor falle o se degrade, '
-                                    'el incidente aparecerá aquí.',
+                                message: context.l10n.noIncidentsHint,
                               ),
                             ),
                           ],
@@ -174,8 +173,8 @@ class _IncidentCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               Text(
-                '${formatRelative(incident.startedAt, now)} · '
-                '${formatDateTime(incident.startedAt)}',
+                '${formatRelative(context.l10n, incident.startedAt, now)} · '
+                '${formatDateTime(context.l10n, incident.startedAt)}',
                 style: muted,
               ),
             ],

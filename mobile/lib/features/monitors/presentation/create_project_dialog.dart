@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Returns the new project, or `null` when the user cancels.
 Future<Project?> showCreateProjectDialog(BuildContext context, String teamId) =>
@@ -48,14 +49,14 @@ class _CreateProjectDialogState extends ConsumerState<_CreateProjectDialog> {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = errorMessage(error);
+        _error = errorMessage(context.l10n, error);
       });
     }
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Nuevo proyecto'),
+    title: Text(context.l10n.newProject),
     content: Form(
       key: _formKey,
       child: TextFormField(
@@ -65,13 +66,13 @@ class _CreateProjectDialogState extends ConsumerState<_CreateProjectDialog> {
         maxLength: 80,
         textCapitalization: TextCapitalization.sentences,
         decoration: InputDecoration(
-          labelText: 'Nombre del proyecto',
-          hintText: 'Producción, Staging, Pagos…',
+          labelText: context.l10n.projectName,
+          hintText: context.l10n.projectNameHint,
           errorText: _error,
           errorMaxLines: 3,
         ),
         validator: (value) =>
-            (value ?? '').trim().isEmpty ? 'Escribe un nombre.' : null,
+            (value ?? '').trim().isEmpty ? context.l10n.nameRequired : null,
         onChanged: (_) {
           if (_error != null) setState(() => _error = null);
         },
@@ -81,11 +82,11 @@ class _CreateProjectDialogState extends ConsumerState<_CreateProjectDialog> {
     actions: [
       TextButton(
         onPressed: _saving ? null : () => Navigator.of(context).pop(),
-        child: const Text('Cancelar'),
+        child: Text(context.l10n.cancel),
       ),
       FilledButton(
         onPressed: _saving ? null : _create,
-        child: const Text('Crear'),
+        child: Text(context.l10n.create),
       ),
     ],
   );

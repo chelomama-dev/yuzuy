@@ -6,6 +6,7 @@ import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/links/link_opener.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
+import 'package:yuzuy/core/preferences/language_provider.dart';
 import 'package:yuzuy/core/preferences/local_preferences.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/features/incidents/data/demo_incidents_repository.dart';
@@ -17,9 +18,11 @@ import 'package:yuzuy/features/monitors/data/projects_repository.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
 import 'package:yuzuy/features/settings/data/demo_me_repository.dart';
 import 'package:yuzuy/features/settings/data/me_repository.dart';
+import 'package:yuzuy/features/settings/presentation/profile_sync.dart';
 import 'package:yuzuy/features/settings/presentation/settings_providers.dart';
 import 'package:yuzuy/features/teams/data/fake_teams_repository.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
+import 'package:yuzuy/l10n/app_localizations.dart';
 
 final testNow = DateTime.utc(2026, 11, 30, 18);
 
@@ -27,7 +30,7 @@ const demoConfig = AppConfig(apiBaseUrl: 'http://api.test', demoMode: true);
 
 /// The demo repository plus call recording and failure injection.
 class SpyMonitorsRepository extends FakeMonitorsRepository {
-  SpyMonitorsRepository() : super(clock: () => testNow);
+  SpyMonitorsRepository({super.texts}) : super(clock: () => testNow);
 
   /// Thrown by reads and writes while set.
   Object? failure;
@@ -116,9 +119,11 @@ Future<void> pumpApp(
   LinkOpener? linkOpener,
   Brightness? brightness,
   LocalPreferences? localPreferences,
+  Locale deviceLocale = const Locale('es', 'ES'),
+  String? deviceTimeZone = 'Europe/Madrid',
   bool settle = true,
 }) async {
-  await initializeDateFormatting('es_ES');
+  await initializeDateFormatting();
   tester.view
     ..physicalSize = const Size(412, 915)
     ..devicePixelRatio = 1;
@@ -128,10 +133,12 @@ Future<void> pumpApp(
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
   }
 
+  // Demo details follow the device language, as the API's do.
+  AppLocalizations texts() => lookupAppLocalizations(deviceLocale);
   final teamsRepository = teams ?? FakeTeamsRepository(clock: () => testNow);
-  final monitorsRepository = monitors ?? SpyMonitorsRepository();
+  final monitorsRepository = monitors ?? SpyMonitorsRepository(texts: texts);
   final incidentsRepository =
-      incidents ?? DemoIncidentsRepository(clock: () => testNow);
+      incidents ?? DemoIncidentsRepository(clock: () => testNow, texts: texts);
   final settingsRepository =
       meRepository ?? DemoMeRepository(teamsRepository: teamsRepository);
 
@@ -140,6 +147,8 @@ Future<void> pumpApp(
       config: config,
       overrides: [
         clockProvider.overrideWithValue(() => testNow),
+        deviceLocaleProvider.overrideWithValue(deviceLocale),
+        deviceTimeZoneProvider.overrideWithValue(() async => deviceTimeZone),
         localPreferencesProvider.overrideWithValue(
           localPreferences ?? InMemoryLocalPreferences(),
         ),

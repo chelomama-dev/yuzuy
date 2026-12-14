@@ -6,9 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
+import 'package:yuzuy/core/demo/demo_texts.dart';
+import 'package:yuzuy/core/preferences/language_provider.dart';
+import 'package:yuzuy/l10n/app_localizations.dart';
 
 final localCheckRunnerProvider = Provider<LocalCheckRunner>(
-  (ref) => LocalCheckRunner(),
+  (ref) => LocalCheckRunner(texts: () => ref.read(appLocalizationsProvider)),
 );
 
 @immutable
@@ -46,7 +49,7 @@ class LocalCheckResult {
 /// Executes an HTTP check directly from the device and evaluates assertions
 /// locally without contacting the Yuzuy backend.
 class LocalCheckRunner {
-  LocalCheckRunner({Dio? dio})
+  LocalCheckRunner({Dio? dio, this.texts = englishDemoTexts})
     : _dio =
           dio ??
           Dio(
@@ -57,6 +60,11 @@ class LocalCheckRunner {
           );
 
   final Dio _dio;
+
+  /// The UI language of the messages.
+  final DemoTexts texts;
+
+  AppLocalizations get _l => texts();
 
   Future<LocalCheckResult> run(MonitorDetail monitor) async {
     final timeout = Duration(milliseconds: monitor.timeoutMs);
@@ -99,9 +107,7 @@ class LocalCheckRunner {
         status: MonitorStatus.down,
         httpStatusCode: error.response?.statusCode,
         totalMs: stopwatch.elapsedMilliseconds,
-        errorSummary: timedOut
-            ? 'Tiempo de espera agotado.'
-            : _describeDioError(error),
+        errorSummary: timedOut ? _l.localTimeout : _describeDioError(error),
         assertions: const [],
       );
     } finally {
@@ -192,8 +198,8 @@ class LocalCheckRunner {
         httpStatusCode: statusCode,
         totalMs: totalMs,
         errorSummary: statusCode == null
-            ? 'No se recibió código HTTP.'
-            : 'Código HTTP $statusCode.',
+            ? _l.localNoHttpCode
+            : _l.localHttpCode(statusCode),
         assertions: outcomes,
       );
     }
@@ -240,7 +246,7 @@ class LocalCheckRunner {
         assertion: assertion,
         passed: true,
         skipped: true,
-        message: 'La inspección SSL no está disponible en pruebas locales.',
+        message: _l.localSslUnavailable,
       ),
     };
   }
@@ -254,7 +260,7 @@ class LocalCheckRunner {
       return LocalAssertionOutcome(
         assertion: assertion,
         passed: false,
-        message: 'No se recibió ningún código HTTP.',
+        message: _l.localNoHttpCode,
       );
     }
     final expectedNum = int.tryParse(expected);
@@ -277,8 +283,8 @@ class LocalCheckRunner {
       assertion: assertion,
       passed: passed,
       message: passed
-          ? 'Código HTTP $statusCode.'
-          : 'Código HTTP $statusCode (se esperaba $expected).',
+          ? _l.localHttpCode(statusCode)
+          : _l.localHttpCodeExpected(statusCode, expected),
     );
   }
 
@@ -292,7 +298,7 @@ class LocalCheckRunner {
       return LocalAssertionOutcome(
         assertion: assertion,
         passed: false,
-        message: 'Límite de latencia no válido: «$expected».',
+        message: _l.localInvalidLatencyLimit(expected),
       );
     }
     final passed = totalMs <= limit;
@@ -300,8 +306,8 @@ class LocalCheckRunner {
       assertion: assertion,
       passed: passed,
       message: passed
-          ? 'Latencia $totalMs ms ≤ $limit ms.'
-          : 'La latencia ($totalMs ms) supera el máximo de $limit ms.',
+          ? _l.localLatencyOk(totalMs, limit)
+          : _l.localLatencyTooHigh(totalMs, limit),
     );
   }
 
@@ -318,15 +324,15 @@ class LocalCheckRunner {
         assertion: assertion,
         passed: passed,
         message: passed
-            ? 'Cabecera $name presente.'
-            : 'Falta la cabecera $name.',
+            ? _l.localHeaderPresent(name)
+            : _l.localHeaderMissing(name),
       );
     }
     if (actual == null) {
       return LocalAssertionOutcome(
         assertion: assertion,
         passed: false,
-        message: 'Falta la cabecera $name.',
+        message: _l.localHeaderMissing(name),
       );
     }
     final passed = _compareString(actual, assertion.op, expected);
@@ -334,8 +340,8 @@ class LocalCheckRunner {
       assertion: assertion,
       passed: passed,
       message: passed
-          ? 'Cabecera $name válida.'
-          : 'Cabecera $name con valor «$actual» (no cumple «$expected»).',
+          ? _l.localHeaderValid(name)
+          : _l.localHeaderInvalid(name, actual, expected),
     );
   }
 
@@ -350,14 +356,14 @@ class LocalCheckRunner {
         assertion: assertion,
         passed: passed,
         message: passed
-            ? 'El cuerpo coincide con /$pattern/.'
-            : 'El cuerpo no coincide con /$pattern/.',
+            ? _l.localBodyMatches(pattern)
+            : _l.localBodyDoesNotMatch(pattern),
       );
     } on FormatException {
       return LocalAssertionOutcome(
         assertion: assertion,
         passed: false,
-        message: 'Expresión regular no válida: /$pattern/.',
+        message: _l.localInvalidRegex(pattern),
       );
     }
   }
@@ -373,7 +379,7 @@ class LocalCheckRunner {
       return LocalAssertionOutcome(
         assertion: assertion,
         passed: false,
-        message: 'La respuesta no es JSON válido.',
+        message: _l.localInvalidJson,
       );
     }
     final resolved = resolveJsonPath(getJson(), path);
@@ -382,15 +388,15 @@ class LocalCheckRunner {
         assertion: assertion,
         passed: resolved.found,
         message: resolved.found
-            ? '$path existe en la respuesta.'
-            : 'No se encontró $path en el JSON.',
+            ? _l.localJsonPathExists(path)
+            : _l.localJsonPathMissing(path),
       );
     }
     if (!resolved.found) {
       return LocalAssertionOutcome(
         assertion: assertion,
         passed: false,
-        message: 'No se encontró $path en el JSON.',
+        message: _l.localJsonPathMissing(path),
       );
     }
     final actual = resolved.value;
@@ -400,8 +406,8 @@ class LocalCheckRunner {
       assertion: assertion,
       passed: passed,
       message: passed
-          ? '$path = «$actualText».'
-          : '$path devolvió «$actualText» (se esperaba «$expected»).',
+          ? _l.localJsonPathValue(path, actualText)
+          : _l.localJsonPathUnexpected(path, actualText, expected),
     );
   }
 
@@ -413,7 +419,9 @@ class LocalCheckRunner {
   ) {
     if (op == AssertionOperator.lessThanOrEqual ||
         op == AssertionOperator.greaterThanOrEqual) {
-      final left = actual is num ? actual.toDouble() : double.tryParse(actualText);
+      final left = actual is num
+          ? actual.toDouble()
+          : double.tryParse(actualText);
       final right = double.tryParse(expected);
       if (left == null || right == null) return false;
       return op == AssertionOperator.lessThanOrEqual
@@ -455,12 +463,11 @@ class LocalCheckRunner {
   String _describeDioError(DioException error) => switch (error.type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout => 'Tiempo de espera agotado.',
-    DioExceptionType.badCertificate => 'Certificado TLS no válido.',
-    DioExceptionType.connectionError =>
-      'No se pudo conectar con el destino desde este dispositivo.',
-    DioExceptionType.cancel => 'Comprobación cancelada.',
-    _ => 'Error de red al comprobar el destino.',
+    DioExceptionType.receiveTimeout => _l.localTimeout,
+    DioExceptionType.badCertificate => _l.localBadCertificate,
+    DioExceptionType.connectionError => _l.localConnectionError,
+    DioExceptionType.cancel => _l.localCancelled,
+    _ => _l.localNetworkError,
   };
 }
 

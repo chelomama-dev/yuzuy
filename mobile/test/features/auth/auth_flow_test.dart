@@ -62,7 +62,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Iniciar sesión'), findsOneWidget);
+      // No language chosen yet: the test device is English.
+      expect(find.text('Sign in'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('sign-in-landing-link')));
       await tester.tap(find.byKey(const Key('sign-in-privacy-link')));

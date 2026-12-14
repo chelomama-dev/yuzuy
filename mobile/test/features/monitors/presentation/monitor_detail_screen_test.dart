@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/core/routing/routes.dart';
-import 'package:yuzuy/features/monitors/data/fake_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 
 import '../../../support/pump_app.dart';
@@ -56,7 +55,7 @@ void main() {
     await open(tester, 'Webhook de cobros');
 
     expect(find.text('Caído'), findsOneWidget);
-    expect(find.text('Código HTTP 503 (se esperaba 200).'), findsOneWidget);
+    expect(find.text('HTTP status was 503, expected 200.'), findsOneWidget);
   });
 
   testWidgets('selects an older check from the history bar', (tester) async {
@@ -69,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('HTTP 200 ·'), findsOneWidget);
-    expect(find.text('Código HTTP 503 (se esperaba 200).'), findsNothing);
+    expect(find.text('HTTP status was 503, expected 200.'), findsNothing);
   });
 
   testWidgets('"Probar ahora" runs a check and shows the result', (
@@ -98,17 +97,12 @@ void main() {
   testWidgets('shows the daily limit message from the API', (tester) async {
     final (monitors, _) = await open(tester, 'API Pagos /health');
 
-    monitors.failure = const ApiException(
-      statusCode: 429,
-      detail: FakeMonitorsRepository.manualCheckLimitDetail,
-    );
+    const detail = 'Has alcanzado el límite de 10 comprobaciones manuales.';
+    monitors.failure = const ApiException(statusCode: 429, detail: detail);
     await tester.tap(find.text('Probar ahora'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(FakeMonitorsRepository.manualCheckLimitDetail),
-      findsOneWidget,
-    );
+    expect(find.text(detail), findsOneWidget);
   });
 
   testWidgets('pauses and resumes', (tester) async {

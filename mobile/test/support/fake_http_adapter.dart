@@ -75,7 +75,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
 ApiClient fakeApiClient(
   FakeHttpAdapter adapter, {
   Authenticator authenticator = const StaticAuthenticator({}),
+  String Function()? language,
 }) {
-  final dio = createDio(testConfig, authenticator)..httpClientAdapter = adapter;
+  final dio = createDio(testConfig, authenticator, language: language)
+    ..httpClientAdapter = adapter;
   return ApiClient(dio);
 }

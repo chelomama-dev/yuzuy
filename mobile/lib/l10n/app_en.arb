@@ -1,0 +1,806 @@
+{
+  "@@locale": "en",
+  "aboutSection": "About Yuzuy",
+  "accept": "Accept",
+  "accountDeleted": "Account deleted.",
+  "acknowledgeIncident": "Acknowledge incident",
+  "acknowledged": "Acknowledged",
+  "acknowledgedBy": "Acknowledged by",
+  "addAssertion": "Add assertion",
+  "addHeader": "Add header",
+  "appTitle": "Yuzuy",
+  "appVersion": "Yuzuy · Version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceSection": "Appearance",
+  "assertionHeader": "Response header",
+  "assertionJsonPath": "JSON value (JSONPath)",
+  "assertionMaxLatency": "Maximum latency",
+  "assertionMinSslDays": "SSL certificate days",
+  "assertionRegex": "Regular expression",
+  "assertionStatusCode": "Status code",
+  "assertionsSection": "Assertions",
+  "bodySection": "Body",
+  "bodyStoredEncrypted": "Body stored encrypted",
+  "bodyTruncated": "The body is truncated to 16 KiB for the comparison.",
+  "browserFailed": "Couldn't open the browser. Link copied: {url}",
+  "@browserFailed": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "checkCompleted": "Check completed: {status} in {duration}.",
+  "@checkCompleted": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "checkFromDevice": "Check from my device",
+  "checkHistorySemantics": "History of {count} checks, {failures} with problems",
+  "@checkHistorySemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "failures": {
+        "type": "int"
+      }
+    }
+  },
+  "checkNow": "Check now",
+  "close": "Close",
+  "condition": "Condition",
+  "create": "Create",
+  "createFirstMonitor": "Create the first monitor",
+  "createFirstTeam": "Create your first team",
+  "createFirstTeamHint": "Monitors belong to a team. Create one to get started, or accept an invitation.",
+  "createMonitor": "Create monitor",
+  "createTeam": "Create team",
+  "curlCommand": "cURL command",
+  "curlErrorEmpty": "Paste a cURL command.",
+  "curlErrorMissingUrl": "There's no URL in the command.",
+  "curlErrorMissingValue": "An option is missing its value.",
+  "curlErrorNotCurl": "The command must start with \"curl\".",
+  "curlErrorQuote": "The closing quote is missing.",
+  "curlMethodUnsupported": "The {method} method isn't supported.",
+  "@curlMethodUnsupported": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "curlTooManyHeaders": "Only {max} headers are allowed.",
+  "@curlTooManyHeaders": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "curlWarningFile": "Local files (@file) can't be read.",
+  "curlWarningInsecure": "The certificate will be validated: -k doesn't apply.",
+  "curlWarningMultipart": "Multipart forms aren't supported.",
+  "curlWarningOption": "Some curl options were ignored.",
+  "currentProject": "Current project",
+  "decline": "Decline",
+  "declineInvitation": "Decline invitation",
+  "declineInvitationBody": "The invitation is deleted. They'll have to invite you again.",
+  "declineInvitationTitle": "Decline \"{team}\"?",
+  "@declineInvitationTitle": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "Delete",
+  "deleteAccount": "Delete account",
+  "deleteAccountBody": "This permanently deletes your profile, your registered devices and the teams where you are the only member. It cannot be undone.",
+  "deleteAccountHint": "Permanently deletes your profile and its data.",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteMonitor": "Delete monitor",
+  "deleteMonitorBody": "\"{name}\" and its history will be deleted. It cannot be undone.",
+  "@deleteMonitorBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteMonitorTitle": "Delete the monitor?",
+  "deleteNamedTitle": "Delete \"{name}\"?",
+  "@deleteNamedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteProject": "Delete project",
+  "deletingAccount": "Deleting account…",
+  "demoDuplicateProject": "The team already has a project with that name.",
+  "demoIncidentResolved": "The incident is already resolved.",
+  "demoManualCheckLimit": "You've reached the limit of {max} manual checks a day. It resets at 00:00 UTC.",
+  "@demoManualCheckLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "demoModeBadge": "Demo mode",
+  "demoMonitorLimit": "The team has reached the limit of {max} monitors.",
+  "@demoMonitorLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "describeCompare": "{subject} {op} \"{value}\"",
+  "@describeCompare": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "describeExists": "{subject} exists",
+  "@describeExists": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "describeHeaderSubject": "The {name} header",
+  "@describeHeaderSubject": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "describeMaxLatency": "Latency ≤ {value} ms",
+  "@describeMaxLatency": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "describeMinSslDays": "Certificate valid ≥ {value} days",
+  "@describeMinSslDays": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "describeRegex": "The body matches /{pattern}/",
+  "@describeRegex": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "describeStatusCode": "The status code {op} {value}",
+  "@describeStatusCode": {
+    "placeholders": {
+      "op": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "devModeBadge": "Development mode",
+  "discard": "Discard",
+  "discardChangesTitle": "Discard the changes?",
+  "edit": "Edit",
+  "editMonitor": "Edit monitor",
+  "emailAlertsEnable": "Get alerts by email",
+  "emailAlertsHint": "We email {email} when a monitor goes down, recovers or its certificate is about to expire. Quiet hours don't apply to email.",
+  "@emailAlertsHint": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailAlertsSection": "Email alerts",
+  "emptyBodyDeletes": "Leave it empty to delete the saved body.",
+  "errorConflict": "The operation conflicts with another one.",
+  "errorDailyLimit": "You've reached the daily limit. Try again tomorrow.",
+  "errorForbidden": "You don't have permission to do this.",
+  "errorGeneric": "Something went wrong. Try again.",
+  "errorInvalidData": "Invalid data. Check the highlighted fields.",
+  "errorInvalidFields": "Invalid data. Check: {fields}.",
+  "@errorInvalidFields": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "errorNoConnection": "Can't connect to the server.",
+  "errorNotFound": "Not found. It may have been deleted.",
+  "errorServer": "The server failed. Try again.",
+  "errorSessionInvalid": "Your session is no longer valid. Sign in again.",
+  "expectedRequired": "Enter the expected value.",
+  "expectedValueLabel": "Expected value",
+  "failure": "Failure",
+  "fieldAssertions": "assertions",
+  "fieldBody": "body",
+  "fieldHeaders": "headers",
+  "fieldInterval": "interval",
+  "fieldLanguage": "language",
+  "fieldMethod": "method",
+  "fieldName": "name",
+  "fieldProject": "project",
+  "fieldTimeZone": "time zone",
+  "filterAll": "All",
+  "filterOpen": "Open",
+  "filterResolved": "Resolved",
+  "frequencySection": "Frequency",
+  "header": "Header",
+  "headerDuplicate": "Duplicate header.",
+  "headerName": "Header name",
+  "headerNameInvalid": "Invalid name.",
+  "headerNameRequired": "The name is missing.",
+  "headerRequired": "Enter the header.",
+  "headerValue": "Value",
+  "headersSection": "Headers",
+  "headersStoredEncrypted": "Headers stored encrypted",
+  "healthAllPaused": "All paused",
+  "healthAllUp": "All up",
+  "healthCountDegraded": "{count, plural, =1{1 degraded} other{{count} degraded}}",
+  "@healthCountDegraded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCountPaused": "{count, plural, =1{1 paused} other{{count} paused}}",
+  "@healthCountPaused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCountPending": "{count, plural, =1{1 pending} other{{count} pending}}",
+  "@healthCountPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCountUnknown": "{count, plural, =1{1 with no data} other{{count} with no data}}",
+  "@healthCountUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthCountUp": "{count, plural, =1{1 up} other{{count} up}}",
+  "@healthCountUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDegraded": "{count, plural, =1{1 monitor degraded} other{{count} monitors degraded}}",
+  "@healthDegraded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthDown": "{count, plural, =1{1 monitor down} other{{count} monitors down}}",
+  "@healthDown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "healthUnknown": "Unknown status",
+  "hideValue": "Hide value",
+  "ifItFails": "If it fails:",
+  "import": "Import",
+  "importedWithWarnings": "Imported with warnings:",
+  "incidentAcknowledged": "Incident acknowledged.",
+  "incidentDetail": "Incident details",
+  "incidentOpen": "Open",
+  "incidentResolved": "Resolved",
+  "incidents": "Incidents",
+  "integerRequired": "Enter a whole number.",
+  "interval": "Interval",
+  "intervalHint": "5 min minimum on the free plan",
+  "invitationFrom": "Invited by {name} · expires on {date}",
+  "@invitationFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "joinedTeam": "You've joined {team}.",
+  "@joinedTeam": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "jsonPathExpression": "JSONPath expression",
+  "jsonPathRequired": "Enter the JSONPath expression.",
+  "jsonPathStart": "It must start with \"$\".",
+  "keepEditing": "Keep editing",
+  "keepSavedHeaders": "Keep the saved ones",
+  "languageHint": "Also used in push notifications and alert emails.",
+  "languageSaveFailed": "The language changed here, but it couldn't be saved to your account. Try again.",
+  "languageSection": "Language",
+  "lastCheck": "Last check {when}",
+  "@lastCheck": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastOk": "Last OK",
+  "latency": "Latency",
+  "loading": "Loading",
+  "localBadCertificate": "Invalid TLS certificate.",
+  "localBodyDoesNotMatch": "The body doesn't match /{pattern}/.",
+  "@localBodyDoesNotMatch": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "localBodyMatches": "The body matches /{pattern}/.",
+  "@localBodyMatches": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "localCancelled": "Check cancelled.",
+  "localCheckWithoutSecrets": "This monitor has headers or a body encrypted on the server that aren't stored on the device; the local check ran without them.",
+  "localConnectionError": "Couldn't connect to the target from this device.",
+  "localHeaderInvalid": "Header {name} is \"{actual}\" (doesn't meet \"{expected}\").",
+  "@localHeaderInvalid": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "localHeaderMissing": "Header {name} is missing.",
+  "@localHeaderMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "localHeaderPresent": "Header {name} present.",
+  "@localHeaderPresent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "localHeaderValid": "Header {name} valid.",
+  "@localHeaderValid": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "localHttpCode": "HTTP status {code}.",
+  "@localHttpCode": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "localHttpCodeExpected": "HTTP status {code} (expected {expected}).",
+  "@localHttpCodeExpected": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "localInvalidJson": "The response isn't valid JSON.",
+  "localInvalidLatencyLimit": "Invalid latency limit: \"{limit}\".",
+  "@localInvalidLatencyLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "localInvalidRegex": "Invalid regular expression: /{pattern}/.",
+  "@localInvalidRegex": {
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "localJsonPathExists": "{path} exists in the response.",
+  "@localJsonPathExists": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "localJsonPathMissing": "{path} was not found in the JSON.",
+  "@localJsonPathMissing": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "localJsonPathUnexpected": "{path} returned \"{actual}\" (expected \"{expected}\").",
+  "@localJsonPathUnexpected": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "localJsonPathValue": "{path} = \"{actual}\".",
+  "@localJsonPathValue": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "actual": {
+        "type": "String"
+      }
+    }
+  },
+  "localLatencyOk": "Latency {total} ms ≤ {limit} ms.",
+  "@localLatencyOk": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "localLatencyTooHigh": "The latency ({total} ms) exceeds the {limit} ms maximum.",
+  "@localLatencyTooHigh": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "localNetworkError": "Network error while checking the target.",
+  "localNoHttpCode": "No HTTP status code received.",
+  "localResultTitle": "Result from your device",
+  "localSslUnavailable": "SSL inspection isn't available in local checks.",
+  "localTimeout": "Timed out.",
+  "manageTeams": "Manage teams and invitations",
+  "maxChars": "{max} characters at most.",
+  "@maxChars": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "maxLatencyMsLabel": "Maximum latency (ms)",
+  "memberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "@memberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "method": "Method",
+  "minDaysLabel": "Minimum days",
+  "monitor": "Monitor",
+  "monitorCount": "{count, plural, =1{1 monitor} other{{count} monitors}}",
+  "@monitorCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorIncidents": "See this monitor's incidents",
+  "monitorSummary": "{method} · every {interval} · uptime 24 h {uptime}",
+  "@monitorSummary": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "interval": {
+        "type": "String"
+      },
+      "uptime": {
+        "type": "String"
+      }
+    }
+  },
+  "monitoringActive": "Monitoring on",
+  "moreOptions": "More options",
+  "name": "Name",
+  "nameRequired": "Enter a name.",
+  "newMonitor": "New monitor",
+  "newProject": "New project",
+  "newTeam": "New team",
+  "noAssertions": "No assertions.",
+  "noAssertionsHint": "Without assertions, it only checks that the server responds.",
+  "noChecksYet": "No checks yet.",
+  "noFailureSnapshot": "No \"Failure\" snapshot (the error happened before an HTTP response arrived).",
+  "noHeadersRecorded": "No headers recorded.",
+  "noHttpCode": "No HTTP status",
+  "noHttpResponse": "No HTTP response",
+  "noIncidents": "No incidents",
+  "noIncidentsHint": "When a monitor fails or degrades, the incident will show up here.",
+  "noLastOkSnapshot": "No \"Last OK\" snapshot (the monitor had no earlier successful response).",
+  "noMonitorsInProject": "No monitors in this project.",
+  "noMonitorsYet": "No monitors yet",
+  "noMonitorsYetHint": "Add your first URL, or paste a cURL command, and Yuzuy will watch it for you.",
+  "noName": "No name",
+  "noOpenIncidents": "No open incidents",
+  "noProject": "No project",
+  "noResolvedIncidents": "No resolved incidents",
+  "noResponse": "No response",
+  "noResponseBody": "No body in the response.",
+  "noSavedHeaders": "No saved headers.",
+  "noSnapshot": "No snapshot",
+  "noSnapshots": "No response snapshots are available for this incident.",
+  "noTeamsYet": "You don't belong to any team yet.",
+  "notAcknowledged": "Not acknowledged",
+  "notCheckedYet": "Not checked yet",
+  "numberRequired": "Enter a number.",
+  "ongoing": "Ongoing",
+  "opContains": "contains",
+  "opEquals": "equals",
+  "opExists": "exists",
+  "opGreaterThanOrEqual": "is greater than or equal to",
+  "opLessThanOrEqual": "is less than or equal to",
+  "opMatches": "matches (regex)",
+  "opNotEquals": "is not",
+  "pasteCurl": "Paste cURL",
+  "pendingInvitations": "Pending invitations",
+  "pendingInvitationsNotice": "{count, plural, =1{You have 1 pending invitation} other{You have {count} pending invitations}}",
+  "@pendingInvitationsNotice": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "privacyPolicy": "Privacy policy",
+  "privacySection": "Privacy and account",
+  "project": "Project",
+  "projectHasNoMonitors": "The project has no monitors.",
+  "projectMonitorsStay": "{count, plural, =1{Its monitor stays, without a project.} other{Its {count} monitors stay, without a project.}}",
+  "@projectMonitorsStay": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projectName": "Project name",
+  "projectNameHint": "Production, Staging, Payments…",
+  "projectsHint": "Group monitors by environment or service, such as Production or Staging.",
+  "quietHoursEnable": "Turn on quiet hours",
+  "quietHoursEnd": "End",
+  "quietHoursHint": "You won't get push notifications during these hours.",
+  "quietHoursSection": "Quiet hours",
+  "quietHoursStart": "Start",
+  "recentHistory": "Recent history",
+  "regexPatternLabel": "Pattern the body must match",
+  "relativeDays": "{days, plural, =1{1 day ago} other{{days} days ago}}",
+  "@relativeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "relativeHours": "{hours} h ago",
+  "@relativeHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "relativeJustNow": "just now",
+  "relativeMinutes": "{minutes} min ago",
+  "@relativeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "removeAssertion": "Remove assertion",
+  "removeHeader": "Remove header",
+  "replaceBody": "Replace body",
+  "replaceHeaders": "Replace headers",
+  "replaceHeadersNotice": "Saving replaces all the headers. With none, the saved ones are deleted.",
+  "requestBody": "Request body",
+  "requestSection": "Request",
+  "responseBody": "Response body",
+  "responseComparison": "Response comparison",
+  "responseHeaders": "Response headers",
+  "retry": "Retry",
+  "roleAdmin": "Admin",
+  "roleMember": "Member",
+  "saveChanges": "Save changes",
+  "savedBodyHidden": "Saved body (hidden)",
+  "savedHeadersEncrypted": "Stored encrypted. Their values can't be shown:",
+  "serverAssertionExpected": "The expected value is not valid.",
+  "serverAssertionOperator": "This condition doesn't apply to this type.",
+  "serverAssertionTarget": "The expression or header name is not valid.",
+  "serverAssertionType": "Invalid assertion type.",
+  "sessionExpired": "Your session has expired. Sign in again.",
+  "settingsQuietEndTime": "End time",
+  "settingsQuietStartTime": "Start time",
+  "settingsSaved": "Settings saved.",
+  "settingsTitle": "Settings",
+  "showValue": "Show value",
+  "signIn": "Sign in",
+  "signInFailed": "Couldn't complete the sign-in. Try again.",
+  "signInTagline": "API and service monitoring with real-time alerts.",
+  "signOut": "Sign out",
+  "signingIn": "Signing in…",
+  "someone": "Someone",
+  "sslCertificate": "SSL certificate",
+  "sslExpired": "Certificate expired",
+  "sslExpiresIn": "{days, plural, =1{Expires in 1 day} other{Expires in {days} days}}",
+  "@sslExpiresIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "sslExpiresInDays": "{days, plural, =1{The certificate expires in 1 day} other{The certificate expires in {days} days}}",
+  "@sslExpiresInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "sslExpiresOn": "Expires on {date}",
+  "@sslExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sslExpiresToday": "Expires today",
+  "sslNoCertificateHttp": "No certificate: the URL uses HTTP",
+  "sslNoDataYet": "No certificate data yet",
+  "sslRenewNow": "Renew it now.",
+  "sslRenewSoon": "Renew it soon.",
+  "statusCodeRange": "A code between 100 and 599.",
+  "statusDegraded": "Degraded",
+  "statusDown": "Down",
+  "statusPaused": "Paused",
+  "statusPending": "Pending",
+  "statusUnknown": "No data",
+  "statusUp": "Up",
+  "storedEncrypted": "Stored encrypted.",
+  "switchTeam": "Switch team",
+  "teamMembers": "{team} members",
+  "@teamMembers": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamName": "Team name",
+  "teamProjects": "{team} projects",
+  "@teamProjects": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "teamsTitle": "Teams and invitations",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeSystem": "System",
+  "timeZoneLabel": "Time zone (IANA)",
+  "timeZoneSection": "Time zone",
+  "timeline": "Timeline",
+  "timelineStart": "Started",
+  "timeout": "Timeout",
+  "uptime24h": "Uptime 24 h",
+  "urlInvalid": "The URL is not valid.",
+  "urlRequired": "Enter a URL.",
+  "urlScheme": "The URL must start with http:// or https://.",
+  "userFallback": "User",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "visitWebsite": "Visit the Yuzuy website",
+  "waitingFirstCheck": "Waiting for the first check…",
+  "you": "You",
+  "yourEmail": "your email",
+  "yourTeams": "Your teams"
+}

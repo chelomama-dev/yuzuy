@@ -63,9 +63,9 @@ class EntraAuthenticator implements Authenticator {
     } on FlutterAppAuthUserCancelledException {
       throw const AuthCancelledException();
     } on FlutterAppAuthPlatformException catch (e) {
-      throw AuthException(e.message ?? 'No se pudo iniciar sesión.');
+      throw AuthException(e.message ?? 'Sign-in failed.');
     } on PlatformException catch (e) {
-      throw AuthException(e.message ?? 'No se pudo iniciar sesión.');
+      throw AuthException(e.message ?? 'Sign-in failed.');
     }
   }
 
@@ -174,7 +174,7 @@ class EntraAuthenticator implements Authenticator {
   };
 
   static const _transientRefreshMessage =
-      'No se pudo renovar la sesión. Revisa tu conexión e inténtalo de nuevo.';
+      "Couldn't renew the session (likely no network).";
 
   Future<void> _persistTokens({
     required String? accessToken,
@@ -183,7 +183,7 @@ class EntraAuthenticator implements Authenticator {
     required DateTime? expiration,
   }) async {
     if (accessToken == null || accessToken.isEmpty) {
-      throw const AuthException('Entra no devolvió un token de acceso válido.');
+      throw const AuthException('Entra returned no valid access token.');
     }
     await _storage.write(key: _accessTokenKey, value: accessToken);
     if (refreshToken != null && refreshToken.isNotEmpty) {

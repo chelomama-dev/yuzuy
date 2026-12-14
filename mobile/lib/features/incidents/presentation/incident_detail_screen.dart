@@ -10,6 +10,7 @@ import 'package:yuzuy/features/incidents/data/incident_models.dart';
 import 'package:yuzuy/features/incidents/presentation/incident_badges.dart';
 import 'package:yuzuy/features/incidents/presentation/incidents_providers.dart';
 import 'package:yuzuy/features/incidents/presentation/snapshot_diff_view.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 class IncidentDetailScreen extends ConsumerStatefulWidget {
   const IncidentDetailScreen({
@@ -29,19 +30,17 @@ class IncidentDetailScreen extends ConsumerStatefulWidget {
 class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
   var _acknowledging = false;
 
-  IncidentKey get _key => (
-    teamId: widget.teamId,
-    incidentId: widget.incidentId,
-  );
+  IncidentKey get _key =>
+      (teamId: widget.teamId, incidentId: widget.incidentId);
 
   Future<void> _acknowledge() async {
     setState(() => _acknowledging = true);
     try {
       await ref.read(incidentActionsProvider).acknowledge(_key);
-      if (mounted) showMessage(context, 'Incidente reconocido.');
+      if (mounted) showMessage(context, context.l10n.incidentAcknowledged);
     } on Object catch (error) {
       ref.invalidate(incidentDetailProvider(_key));
-      if (mounted) showMessage(context, errorMessage(error));
+      if (mounted) showMessage(context, errorMessage(context.l10n, error));
     }
     if (mounted) setState(() => _acknowledging = false);
   }
@@ -60,7 +59,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
     final detail = ref.watch(incidentDetailProvider(_key));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detalle del incidente')),
+      appBar: AppBar(title: Text(context.l10n.incidentDetail)),
       body: SafeArea(
         child: AsyncView(
           value: detail,
@@ -73,10 +72,7 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _IncidentHeader(
-                    teamId: widget.teamId,
-                    incident: incident,
-                  ),
+                  _IncidentHeader(teamId: widget.teamId, incident: incident),
                   if (incident.isOpen && !incident.isAcknowledged) ...[
                     const SizedBox(height: 16),
                     FilledButton.icon(
@@ -87,12 +83,12 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.check),
-                      label: const Text('Reconocer incidente'),
+                      label: Text(context.l10n.acknowledgeIncident),
                     ),
                   ],
-                  const SectionTitle('Cronología'),
+                  SectionTitle(context.l10n.timeline),
                   _TimelineCard(incident: incident),
-                  const SectionTitle('Comparativa de respuestas'),
+                  SectionTitle(context.l10n.responseComparison),
                   SnapshotDiffView(
                     lastOk: incident.lastOkSnapshot,
                     failure: incident.failureSnapshot,
@@ -135,8 +131,7 @@ class _IncidentHeader extends StatelessWidget {
           ],
         ),
         InkWell(
-          onTap: () =>
-              context.push(Routes.monitor(teamId, incident.monitorId)),
+          onTap: () => context.push(Routes.monitor(teamId, incident.monitorId)),
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
@@ -161,9 +156,8 @@ class _IncidentHeader extends StatelessWidget {
         ),
         SelectableText(
           incident.monitorUrl,
-          style: AppTheme.mono(theme.textTheme.bodyMedium).copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: AppTheme.mono(theme.textTheme.bodyMedium)
+              .copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         if (incident.errorSummary case final summary?)
           Text(
@@ -182,9 +176,10 @@ class _TimelineCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final now = ref.watch(clockProvider)();
     final acknowledgedAt = incident.acknowledgedAt;
-    final acknowledgedBy = incident.acknowledgedBy?.displayName ?? 'Alguien';
+    final acknowledgedBy = incident.acknowledgedBy?.displayName ?? l10n.someone;
     final resolvedAt = incident.resolvedAt;
 
     return Card(
@@ -195,25 +190,25 @@ class _TimelineCard extends ConsumerWidget {
           children: [
             _TimelineRow(
               icon: Icons.flag_outlined,
-              label: 'Inicio',
+              label: l10n.timelineStart,
               value:
-                  '${formatDateTime(incident.startedAt)} '
-                  '(${formatRelative(incident.startedAt, now)})',
+                  '${formatDateTime(l10n, incident.startedAt)} '
+                  '(${formatRelative(l10n, incident.startedAt, now)})',
             ),
             _TimelineRow(
               icon: Icons.verified_user_outlined,
-              label: 'Reconocido por',
+              label: l10n.acknowledgedBy,
               value: acknowledgedAt == null
-                  ? 'Sin reconocer'
-                  : '$acknowledgedBy · ${formatDateTime(acknowledgedAt)}',
+                  ? l10n.notAcknowledged
+                  : '$acknowledgedBy · ${formatDateTime(l10n, acknowledgedAt)}',
             ),
             _TimelineRow(
               icon: Icons.check_circle_outline,
-              label: 'Resuelto',
+              label: l10n.incidentResolved,
               value: resolvedAt == null
-                  ? 'En curso'
-                  : '${formatDateTime(resolvedAt)} '
-                        '(${formatRelative(resolvedAt, now)})',
+                  ? l10n.ongoing
+                  : '${formatDateTime(l10n, resolvedAt)} '
+                        '(${formatRelative(l10n, resolvedAt, now)})',
             ),
           ],
         ),

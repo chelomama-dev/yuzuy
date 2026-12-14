@@ -18,21 +18,37 @@ class FakeTeamsRepository implements TeamsRepository {
   final _invitations = <Invitation>[];
   var _createdTeams = 0;
   var _timeZone = 'Europe/Madrid';
+  var _timeZoneChosen = true;
+  String? _language;
   String? _quietHoursStart = '23:00';
   String? _quietHoursEnd = '07:30';
   var _emailAlertsEnabled = true;
 
   DateTime get _now => _clock().toUtc();
 
+  /// Starts like a fresh account: no language, `UTC` not yet chosen.
+  void resetProfileDefaults() {
+    _timeZone = 'UTC';
+    _timeZoneChosen = false;
+    _language = null;
+  }
+
+  /// Null arguments keep the current value.
   void setPreferences({
-    required String timeZone,
-    required String? quietHoursStart,
-    required String? quietHoursEnd,
+    String? timeZone,
+    String? language,
+    ({String? start, String? end})? quietHours,
     bool? emailAlertsEnabled,
   }) {
-    _timeZone = timeZone;
-    _quietHoursStart = quietHoursStart;
-    _quietHoursEnd = quietHoursEnd;
+    if (timeZone != null) {
+      _timeZone = timeZone;
+      _timeZoneChosen = true;
+    }
+    _language = language ?? _language;
+    if (quietHours != null) {
+      _quietHoursStart = quietHours.start;
+      _quietHoursEnd = quietHours.end;
+    }
     _emailAlertsEnabled = emailAlertsEnabled ?? _emailAlertsEnabled;
   }
 
@@ -109,6 +125,8 @@ class FakeTeamsRepository implements TeamsRepository {
       teams: teams,
       invitations: List.of(_invitations),
       emailAlertsEnabled: _emailAlertsEnabled,
+      language: _language,
+      timeZoneChosen: _timeZoneChosen,
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/links/link_opener.dart';
+import 'package:yuzuy/core/preferences/language_provider.dart';
 import 'package:yuzuy/core/preferences/theme_mode_provider.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
@@ -12,6 +13,7 @@ import 'package:yuzuy/features/settings/data/me_repository.dart';
 import 'package:yuzuy/features/settings/presentation/settings_providers.dart';
 import 'package:yuzuy/features/teams/data/team_models.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Common IANA time zones offered in the selector.
 const supportedTimeZones = <String>[
@@ -32,7 +34,7 @@ class SettingsScreen extends ConsumerWidget {
     final me = ref.watch(meProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
+      appBar: AppBar(title: Text(context.l10n.settingsTitle)),
       body: SafeArea(
         child: AsyncView(
           value: me,
@@ -102,9 +104,9 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     final picked = await showTimePicker(
       context: context,
       initialTime: isStart ? _quietStart : _quietEnd,
-      helpText: isStart ? 'Hora de inicio' : 'Hora de fin',
-      cancelText: 'Cancelar',
-      confirmText: 'Aceptar',
+      helpText: isStart
+          ? context.l10n.settingsQuietStartTime
+          : context.l10n.settingsQuietEndTime,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
         child: child!,
@@ -130,9 +132,9 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         emailAlertsEnabled: _emailAlertsEnabled,
       );
       await ref.read(settingsActionsProvider).savePreferences(patch);
-      if (mounted) showMessage(context, 'Ajustes guardados.');
+      if (mounted) showMessage(context, context.l10n.settingsSaved);
     } on Object catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
+      if (mounted) showMessage(context, errorMessage(context.l10n, error));
     }
     if (mounted) setState(() => _saving = false);
   }
@@ -141,16 +143,12 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Eliminar tu cuenta?'),
-        content: const Text(
-          'Esta acción eliminará permanentemente tu perfil, tus dispositivos '
-          'registrados y los equipos donde seas el único miembro. '
-          'No se puede deshacer.',
-        ),
+        title: Text(context.l10n.deleteAccountTitle),
+        content: Text(context.l10n.deleteAccountBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             key: const Key('confirm-delete-account-button'),
@@ -159,7 +157,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               foregroundColor: Theme.of(context).colorScheme.onError,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Eliminar cuenta'),
+            child: Text(context.l10n.deleteAccount),
           ),
         ],
       ),
@@ -169,16 +167,25 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     setState(() => _deleting = true);
     try {
       await ref.read(settingsActionsProvider).deleteAccount();
-      if (mounted) showMessage(context, 'Cuenta eliminada.');
+      if (mounted) showMessage(context, context.l10n.accountDeleted);
     } on Object catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
+      if (mounted) showMessage(context, errorMessage(context.l10n, error));
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
   }
 
+  Future<void> _changeLanguage(AppLanguage language) async {
+    try {
+      await ref.read(settingsActionsProvider).changeLanguage(language);
+    } on Object {
+      if (mounted) showMessage(context, context.l10n.languageSaveFailed);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final config = ref.watch(appConfigProvider);
     final zones = [
       if (!supportedTimeZones.contains(_timeZone)) _timeZone,
@@ -191,21 +198,29 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         _ProfileCard(
           profile: widget.profile,
           modeBadge: config.demoMode
-              ? 'Modo demo'
+              ? l10n.demoModeBadge
               : !kReleaseMode
-              ? 'Modo desarrollo'
+              ? l10n.devModeBadge
               : null,
         ),
-        const SectionTitle('Apariencia'),
+        SectionTitle(l10n.appearanceSection),
         const _ThemeModeSelector(),
-        const SectionTitle('Zona horaria'),
+        SectionTitle(l10n.languageSection),
+        _LanguageSelector(onChanged: _saving ? null : _changeLanguage),
+        const SizedBox(height: 8),
+        Text(
+          l10n.languageHint,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        SectionTitle(l10n.timeZoneSection),
         DropdownButtonFormField<String>(
           key: const Key('timezone-dropdown'),
           isExpanded: true,
           initialValue: _timeZone,
-          decoration: const InputDecoration(
-            labelText: 'Zona horaria (IANA)',
-            prefixIcon: Icon(Icons.public),
+          decoration: InputDecoration(
+            labelText: l10n.timeZoneLabel,
+            prefixIcon: const Icon(Icons.public),
           ),
           items: [
             for (final zone in zones)
@@ -217,16 +232,14 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                   if (value != null) setState(() => _timeZone = value);
                 },
         ),
-        const SectionTitle('Horas de silencio'),
+        SectionTitle(l10n.quietHoursSection),
         Card(
           child: Column(
             children: [
               SwitchListTile(
                 key: const Key('quiet-hours-switch'),
-                title: const Text('Activar horas de silencio'),
-                subtitle: const Text(
-                  'No recibirás notificaciones push durante este horario.',
-                ),
+                title: Text(l10n.quietHoursEnable),
+                subtitle: Text(l10n.quietHoursHint),
                 value: _quietHoursEnabled,
                 onChanged: _saving
                     ? null
@@ -237,7 +250,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 ListTile(
                   key: const Key('quiet-hours-start'),
                   leading: const Icon(Icons.bedtime_outlined),
-                  title: const Text('Inicio'),
+                  title: Text(l10n.quietHoursStart),
                   trailing: Text(
                     _formatTime(_quietStart),
                     style: AppTheme.mono(
@@ -250,7 +263,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 ListTile(
                   key: const Key('quiet-hours-end'),
                   leading: const Icon(Icons.wb_sunny_outlined),
-                  title: const Text('Fin'),
+                  title: Text(l10n.quietHoursEnd),
                   trailing: Text(
                     _formatTime(_quietEnd),
                     style: AppTheme.mono(
@@ -263,16 +276,14 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
             ],
           ),
         ),
-        const SectionTitle('Alertas por email'),
+        SectionTitle(l10n.emailAlertsSection),
         Card(
           child: SwitchListTile(
             key: const Key('email-alerts-switch'),
             secondary: const Icon(Icons.mail_outline),
-            title: const Text('Recibir alertas por email'),
+            title: Text(l10n.emailAlertsEnable),
             subtitle: Text(
-              'Te avisamos en ${widget.profile.email ?? 'tu correo'} cuando un '
-              'monitor cae, se recupera o su certificado va a caducar. Las '
-              'horas de silencio no se aplican al email.',
+              l10n.emailAlertsHint(widget.profile.email ?? l10n.yourEmail),
             ),
             value: _emailAlertsEnabled,
             onChanged: _saving
@@ -290,7 +301,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.save_outlined),
-          label: const Text('Guardar cambios'),
+          label: Text(l10n.saveChanges),
         ),
         if (!config.demoMode && config.hasEntraConfig) ...[
           const SizedBox(height: 12),
@@ -300,17 +311,17 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 ? null
                 : () => ref.read(authStateProvider.notifier).signOut(),
             icon: const Icon(Icons.logout),
-            label: const Text('Cerrar sesión'),
+            label: Text(l10n.signOut),
           ),
         ],
-        const SectionTitle('Privacidad y cuenta'),
+        SectionTitle(l10n.privacySection),
         Card(
           child: Column(
             children: [
               ListTile(
                 key: const Key('privacy-policy-tile'),
                 leading: const Icon(Icons.privacy_tip_outlined),
-                title: const Text('Política de privacidad'),
+                title: Text(l10n.privacyPolicy),
                 subtitle: const Text('getyuzuy.com/privacy'),
                 trailing: const Icon(Icons.open_in_new, size: 18),
                 onTap: () => openLink(context, ref, YuzuyLinks.privacy),
@@ -324,26 +335,24 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                   color: Theme.of(context).colorScheme.error,
                 ),
                 title: Text(
-                  _deleting ? 'Eliminando cuenta…' : 'Eliminar cuenta',
+                  _deleting ? l10n.deletingAccount : l10n.deleteAccount,
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.error,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                subtitle: const Text(
-                  'Borra permanentemente tu perfil y datos asociados.',
-                ),
+                subtitle: Text(l10n.deleteAccountHint),
                 onTap: _confirmDeleteAccount,
               ),
             ],
           ),
         ),
-        const SectionTitle('Sobre Yuzuy'),
+        SectionTitle(l10n.aboutSection),
         Card(
           child: ListTile(
             key: const Key('landing-tile'),
             leading: const Icon(Icons.language),
-            title: const Text('Visitar la web de Yuzuy'),
+            title: Text(l10n.visitWebsite),
             subtitle: const Text('getyuzuy.com'),
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: () => openLink(context, ref, YuzuyLinks.landing),
@@ -351,7 +360,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
         ),
         const SizedBox(height: 24),
         Text(
-          'Yuzuy · Versión ${AppConfig.appVersion}',
+          l10n.appVersion(AppConfig.appVersion),
           key: const Key('app-version-label'),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall
@@ -372,26 +381,50 @@ class _ThemeModeSelector extends ConsumerWidget {
     child: SegmentedButton<ThemeMode>(
       key: const Key('theme-mode-selector'),
       showSelectedIcon: false,
-      segments: const [
+      segments: [
         ButtonSegment(
           value: ThemeMode.system,
-          icon: Icon(Icons.brightness_auto_outlined),
-          label: Text('Sistema'),
+          icon: const Icon(Icons.brightness_auto_outlined),
+          label: Text(context.l10n.themeSystem),
         ),
         ButtonSegment(
           value: ThemeMode.light,
-          icon: Icon(Icons.light_mode_outlined),
-          label: Text('Claro'),
+          icon: const Icon(Icons.light_mode_outlined),
+          label: Text(context.l10n.themeLight),
         ),
         ButtonSegment(
           value: ThemeMode.dark,
-          icon: Icon(Icons.dark_mode_outlined),
-          label: Text('Oscuro'),
+          icon: const Icon(Icons.dark_mode_outlined),
+          label: Text(context.l10n.themeDark),
         ),
       ],
       selected: {ref.watch(themeModeProvider)},
       onSelectionChanged: (selection) =>
           ref.read(themeModeProvider.notifier).select(selection.single),
+    ),
+  );
+}
+
+/// Each language is named in itself, so it can be found in any language.
+class _LanguageSelector extends ConsumerWidget {
+  const _LanguageSelector({required this.onChanged});
+
+  final ValueChanged<AppLanguage>? onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SizedBox(
+    width: double.infinity,
+    child: SegmentedButton<AppLanguage>(
+      key: const Key('language-selector'),
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: AppLanguage.en, label: Text('English')),
+        ButtonSegment(value: AppLanguage.es, label: Text('Español')),
+      ],
+      selected: {ref.watch(languageProvider)},
+      onSelectionChanged: onChanged == null
+          ? null
+          : (selection) => onChanged!(selection.single),
     ),
   );
 }
@@ -426,7 +459,9 @@ class _ProfileCard extends StatelessWidget {
                 spacing: 2,
                 children: [
                   Text(
-                    name == null || name.isEmpty ? 'Usuario' : name,
+                    name == null || name.isEmpty
+                        ? context.l10n.userFallback
+                        : name,
                     style: theme.textTheme.titleMedium,
                   ),
                   if (email != null && email.isNotEmpty)

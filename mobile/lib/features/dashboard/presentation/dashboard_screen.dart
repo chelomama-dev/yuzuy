@@ -10,16 +10,19 @@ import 'package:yuzuy/features/dashboard/presentation/health_banner.dart';
 import 'package:yuzuy/features/dashboard/presentation/monitor_card.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/features/settings/presentation/profile_sync.dart';
 import 'package:yuzuy/features/teams/data/team_models.dart';
 import 'package:yuzuy/features/teams/presentation/create_team_dialog.dart';
 import 'package:yuzuy/features/teams/presentation/team_selector.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(profileSyncProvider);
     final me = ref.watch(meProvider);
     final team = ref.watch(activeTeamProvider);
     final invitations = me.value?.invitations.length ?? 0;
@@ -37,12 +40,12 @@ class DashboardScreen extends ConsumerWidget {
           if (ref.watch(appConfigProvider).demoMode) const _DemoTag(),
           if (team != null)
             IconButton(
-              tooltip: 'Incidentes',
+              tooltip: context.l10n.incidents,
               onPressed: () => context.push(Routes.incidents(team.teamId)),
               icon: const Icon(Icons.notifications_active_outlined),
             ),
           IconButton(
-            tooltip: 'Equipos e invitaciones',
+            tooltip: context.l10n.teamsTitle,
             onPressed: () => context.push(Routes.teams),
             icon: Badge.count(
               count: invitations,
@@ -51,7 +54,7 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Ajustes',
+            tooltip: context.l10n.settingsTitle,
             onPressed: () => context.push(Routes.settings),
             icon: const Icon(Icons.settings_outlined),
           ),
@@ -62,7 +65,7 @@ class DashboardScreen extends ConsumerWidget {
           : FloatingActionButton.extended(
               onPressed: () => context.push(Routes.newMonitor(team.teamId)),
               icon: const Icon(Icons.add),
-              label: const Text('Nuevo monitor'),
+              label: Text(context.l10n.newMonitor),
             ),
       body: SafeArea(
         child: AsyncView(
@@ -89,7 +92,7 @@ class _DemoTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Modo demostración',
+      label: context.l10n.demoModeBadge,
       child: DecoratedBox(
         decoration: ShapeDecoration(
           shape: StadiumBorder(side: BorderSide(color: scheme.outline)),
@@ -121,9 +124,7 @@ class _InvitationNotice extends StatelessWidget {
       child: ListTile(
         leading: Icon(Icons.mail, color: scheme.onSecondaryContainer),
         title: Text(
-          count == 1
-              ? 'Tienes 1 invitación pendiente'
-              : 'Tienes $count invitaciones pendientes',
+          context.l10n.pendingInvitationsNotice(count),
           style: TextStyle(color: scheme.onSecondaryContainer),
         ),
         trailing: Icon(Icons.chevron_right, color: scheme.onSecondaryContainer),
@@ -149,13 +150,11 @@ class _NoTeam extends StatelessWidget {
       Expanded(
         child: MessageView(
           icon: Icons.group_add,
-          title: 'Crea tu primer equipo',
-          message:
-              'Los monitores pertenecen a un equipo. Créalo para empezar o '
-              'acepta una invitación.',
+          title: context.l10n.createFirstTeam,
+          message: context.l10n.createFirstTeamHint,
           action: FilledButton(
             onPressed: () => showCreateTeamDialog(context),
-            child: const Text('Crear equipo'),
+            child: Text(context.l10n.createTeam),
           ),
         ),
       ),
@@ -238,13 +237,11 @@ class _MonitorList extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 64),
             child: MessageView(
               icon: Icons.monitor_heart,
-              title: 'Aún no hay monitores',
-              message:
-                  'Añade tu primera URL, o pega un comando cURL, y Yuzuy la '
-                  'vigilará por ti.',
+              title: context.l10n.noMonitorsYet,
+              message: context.l10n.noMonitorsYetHint,
               action: FilledButton(
                 onPressed: () => context.push(Routes.newMonitor(team.teamId)),
-                child: const Text('Crear el primer monitor'),
+                child: Text(context.l10n.createFirstMonitor),
               ),
             ),
           )
@@ -258,7 +255,7 @@ class _MonitorList extends ConsumerWidget {
                 spacing: 8,
                 children: [
                   FilterChip(
-                    label: const Text('Todos'),
+                    label: Text(context.l10n.filterAll),
                     selected: filter == null,
                     onSelected: (_) =>
                         ref.read(projectFilterProvider.notifier).select(null),
@@ -277,10 +274,10 @@ class _MonitorList extends ConsumerWidget {
           else
             const SizedBox(height: 12),
           if (visible.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(32),
+            Padding(
+              padding: const EdgeInsets.all(32),
               child: Text(
-                'No hay monitores en este proyecto.',
+                context.l10n.noMonitorsInProject,
                 textAlign: TextAlign.center,
               ),
             ),

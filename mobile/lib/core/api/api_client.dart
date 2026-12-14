@@ -7,10 +7,13 @@ import 'package:yuzuy/core/config/app_config.dart';
 ///
 /// [onSessionExpired] runs when the session can't be renewed any more, so the
 /// app can send the user back to sign-in instead of showing a dead end.
+/// [language] is sent as `Accept-Language`, so the API's `409`/`429`
+/// details come back in the UI language.
 Dio createDio(
   AppConfig config,
   Authenticator authenticator, {
   void Function()? onSessionExpired,
+  String Function()? language,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -21,6 +24,16 @@ Dio createDio(
       receiveTimeout: const Duration(seconds: 45),
     ),
   );
+  if (language != null) {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          options.headers['Accept-Language'] = language();
+          handler.next(options);
+        },
+      ),
+    );
+  }
   dio.interceptors.add(
     AuthInterceptor(dio, authenticator, onSessionExpired: onSessionExpired),
   );

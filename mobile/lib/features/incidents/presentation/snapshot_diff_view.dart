@@ -3,6 +3,7 @@ import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/features/incidents/data/incident_models.dart';
 import 'package:yuzuy/features/incidents/data/response_diff.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Compares `lastOkSnapshot` ("Último OK") against `failureSnapshot` ("Fallo").
 class SnapshotDiffView extends StatelessWidget {
@@ -18,12 +19,10 @@ class SnapshotDiffView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (lastOk == null && failure == null) {
-      return const Card(
+      return Card(
         child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'No hay capturas de respuesta disponibles para este incidente.',
-          ),
+          padding: const EdgeInsets.all(16),
+          child: Text(context.l10n.noSnapshots),
         ),
       );
     }
@@ -43,18 +42,8 @@ class SnapshotDiffView extends StatelessWidget {
       spacing: 12,
       children: [
         _StatusCodeComparison(lastOk: lastOk, failure: failure),
-        if (lastOk == null)
-          const _NoticeBox(
-            text:
-                'No hay captura de «Último OK» (el monitor no tenía una '
-                'respuesta correcta previa).',
-          ),
-        if (failure == null)
-          const _NoticeBox(
-            text:
-                'No hay captura de «Fallo» (el error ocurrió antes de recibir '
-                'una respuesta HTTP).',
-          ),
+        if (lastOk == null) _NoticeBox(text: context.l10n.noLastOkSnapshot),
+        if (failure == null) _NoticeBox(text: context.l10n.noFailureSnapshot),
         _HeadersDiffCard(entries: headersDiff),
         _BodyDiffCard(lines: bodyDiff, truncated: isTruncated),
       ],
@@ -78,7 +67,7 @@ class _StatusCodeComparison extends StatelessWidget {
           children: [
             Expanded(
               child: _SnapshotColumn(
-                label: 'Último OK',
+                label: context.l10n.lastOk,
                 snapshot: lastOk,
                 accentColor: colors.up.text,
               ),
@@ -86,7 +75,7 @@ class _StatusCodeComparison extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: _SnapshotColumn(
-                label: 'Fallo',
+                label: context.l10n.failure,
                 snapshot: failure,
                 accentColor: colors.down.text,
               ),
@@ -114,9 +103,9 @@ class _SnapshotColumn extends StatelessWidget {
     final theme = Theme.of(context);
     final code = snapshot?.httpStatusCode;
     final codeLabel = snapshot == null
-        ? 'Sin captura'
+        ? context.l10n.noSnapshot
         : code == null
-        ? 'Sin código HTTP'
+        ? context.l10n.noHttpCode
         : 'HTTP $code';
 
     return Column(
@@ -130,7 +119,7 @@ class _SnapshotColumn extends StatelessWidget {
         Text(codeLabel, style: AppTheme.mono(theme.textTheme.titleMedium)),
         if (snapshot case final s?)
           Text(
-            formatDateTime(s.capturedAt),
+            formatDateTime(context.l10n, s.capturedAt),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -163,9 +152,8 @@ class _NoticeBox extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
           ],
@@ -193,10 +181,13 @@ class _HeadersDiffCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            Text('Cabeceras de respuesta', style: theme.textTheme.titleSmall),
+            Text(
+              context.l10n.responseHeaders,
+              style: theme.textTheme.titleSmall,
+            ),
             if (entries.isEmpty)
               Text(
-                'Sin cabeceras registradas.',
+                context.l10n.noHeadersRecorded,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -230,13 +221,14 @@ class _HeadersDiffCard extends StatelessWidget {
                     background: switch (entry.kind) {
                       HeaderDiffKind.added => colors.up.container,
                       HeaderDiffKind.removed => colors.down.container,
-                      HeaderDiffKind.unchanged || HeaderDiffKind.changed => null,
+                      HeaderDiffKind.unchanged ||
+                      HeaderDiffKind.changed => null,
                     },
                     foreground: switch (entry.kind) {
                       HeaderDiffKind.added => colors.up.onContainer,
                       HeaderDiffKind.removed => colors.down.onContainer,
-                      HeaderDiffKind.unchanged || HeaderDiffKind.changed =>
-                        theme.colorScheme.onSurface,
+                      HeaderDiffKind.unchanged ||
+                      HeaderDiffKind.changed => theme.colorScheme.onSurface,
                     },
                     style: mono,
                   ),
@@ -267,16 +259,11 @@ class _BodyDiffCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            Text('Cuerpo de la respuesta', style: theme.textTheme.titleSmall),
-            if (truncated)
-              const _NoticeBox(
-                text:
-                    'El cuerpo está truncado a 16 KiB para mostrar la '
-                    'comparativa.',
-              ),
+            Text(context.l10n.responseBody, style: theme.textTheme.titleSmall),
+            if (truncated) _NoticeBox(text: context.l10n.bodyTruncated),
             if (lines.isEmpty)
               Text(
-                'Sin cuerpo en la respuesta.',
+                context.l10n.noResponseBody,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -304,7 +291,8 @@ class _BodyDiffCard extends StatelessWidget {
                           foreground: switch (line.kind) {
                             DiffLineKind.added => colors.up.onContainer,
                             DiffLineKind.removed => colors.down.onContainer,
-                            DiffLineKind.unchanged => theme.colorScheme.onSurface,
+                            DiffLineKind.unchanged =>
+                              theme.colorScheme.onSurface,
                           },
                           style: mono,
                         ),

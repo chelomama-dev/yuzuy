@@ -7,6 +7,7 @@ import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/core/local_checker/local_check_runner.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 
+import '../../../support/l10n.dart';
 import '../../../support/pump_app.dart';
 
 class _OkLocalAdapter implements HttpClientAdapter {
@@ -33,11 +34,11 @@ void main() {
       '"Probar desde mi dispositivo" runs local check and shows result modal (${brightness.name})',
       (tester) async {
         final monitors = SpyMonitorsRepository();
-        final monitor = (await monitors.listMonitors(
-          DemoIds.coreTeam,
-        )).firstWhere((m) => m.name == 'API Pagos /health');
+        final monitor = (await monitors.listMonitors(DemoIds.coreTeam))
+            .firstWhere((m) => m.name == 'API Pagos /health');
         final runner = LocalCheckRunner(
           dio: Dio()..httpClientAdapter = _OkLocalAdapter(),
+          texts: () => es,
         );
 
         await pumpApp(
@@ -53,7 +54,10 @@ void main() {
         final sheet = find.byType(BottomSheet);
         expect(find.text('Resultado desde tu dispositivo'), findsOneWidget);
         expect(
-          find.descendant(of: sheet, matching: find.textContaining('HTTP 200 ·')),
+          find.descendant(
+            of: sheet,
+            matching: find.textContaining('HTTP 200 ·'),
+          ),
           findsOneWidget,
         );
         // API Pagos /health has an encrypted Authorization header.

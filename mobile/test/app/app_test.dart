@@ -13,7 +13,7 @@ void main() {
 
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.themeMode, ThemeMode.system);
-    expect(app.locale, const Locale('es', 'ES'));
+    expect(app.locale, const Locale('es'));
     expect(find.text('Core API'), findsOneWidget);
     expect(find.text('Demo'), findsOneWidget);
   });

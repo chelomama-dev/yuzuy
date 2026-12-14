@@ -39,7 +39,7 @@ class InMemoryLocalPreferences implements LocalPreferences {
 class SharedLocalPreferences implements LocalPreferences {
   SharedLocalPreferences._(this._prefs);
 
-  static const keys = {themeModeKey};
+  static const keys = {themeModeKey, languageKey};
 
   final SharedPreferencesWithCache _prefs;
 
@@ -61,8 +61,11 @@ class SharedLocalPreferences implements LocalPreferences {
   Future<void> remove(String key) => _prefs.remove(key);
 }
 
-/// Same key as the web app (`localStorage`).
+/// Same keys as the web app (`localStorage`).
 const themeModeKey = 'yuzuy.theme';
+
+/// Local copy of the profile language, so the first frame already uses it.
+const languageKey = 'yuzuy.language';
 
 final localPreferencesProvider = Provider<LocalPreferences>(
   (ref) => InMemoryLocalPreferences(),

@@ -5,6 +5,7 @@ import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/core/widgets/status_badge.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_labels.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Displays the result of a local ("Probar desde mi dispositivo") check.
 Future<void> showLocalCheckResultSheet(
@@ -15,10 +16,8 @@ Future<void> showLocalCheckResultSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  builder: (context) => _LocalCheckResultSheet(
-    monitor: monitor,
-    result: result,
-  ),
+  builder: (context) =>
+      _LocalCheckResultSheet(monitor: monitor, result: result),
 );
 
 class _LocalCheckResultSheet extends StatelessWidget {
@@ -47,7 +46,7 @@ class _LocalCheckResultSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Resultado desde tu dispositivo',
+                    context.l10n.localResultTitle,
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
@@ -55,7 +54,7 @@ class _LocalCheckResultSheet extends StatelessWidget {
               ],
             ),
             Text(
-              '${code == null ? 'Sin respuesta HTTP' : 'HTTP $code'} · '
+              '${code == null ? context.l10n.noHttpResponse : 'HTTP $code'} · '
               '${formatMs(result.totalMs)}',
               style: AppTheme.mono(theme.textTheme.titleSmall),
             ),
@@ -85,9 +84,7 @@ class _LocalCheckResultSheet extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Este monitor tiene cabeceras o cuerpo cifrados en '
-                          'el servidor que no se guardan en el dispositivo; '
-                          'la prueba local se ejecutó sin ellos.',
+                          context.l10n.localCheckWithoutSecrets,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -98,7 +95,10 @@ class _LocalCheckResultSheet extends StatelessWidget {
                 ),
               ),
             if (result.assertions.isNotEmpty) ...[
-              Text('Aserciones', style: theme.textTheme.titleSmall),
+              Text(
+                context.l10n.assertionsSection,
+                style: theme.textTheme.titleSmall,
+              ),
               for (final outcome in result.assertions)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,7 +126,7 @@ class _LocalCheckResultSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            describeAssertion(outcome.assertion),
+                            describeAssertion(context.l10n, outcome.assertion),
                             style: theme.textTheme.bodyMedium,
                           ),
                           Text(
@@ -144,7 +144,7 @@ class _LocalCheckResultSheet extends StatelessWidget {
             const SizedBox(height: 4),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cerrar'),
+              child: Text(context.l10n.close),
             ),
           ],
         ),

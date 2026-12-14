@@ -8,6 +8,7 @@ import 'package:yuzuy/features/teams/presentation/create_team_dialog.dart';
 import 'package:yuzuy/features/teams/presentation/team_labels.dart';
 import 'package:yuzuy/features/teams/presentation/team_projects.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// Teams, the members of the current one, and pending invitations.
 class TeamsScreen extends ConsumerWidget {
@@ -18,12 +19,12 @@ class TeamsScreen extends ConsumerWidget {
     final me = ref.watch(meProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Equipos e invitaciones')),
+      appBar: AppBar(title: Text(context.l10n.teamsTitle)),
       floatingActionButton: me.hasValue
           ? FloatingActionButton.extended(
               onPressed: () => showCreateTeamDialog(context),
               icon: const Icon(Icons.group_add),
-              label: const Text('Crear equipo'),
+              label: Text(context.l10n.createTeam),
             )
           : null,
       body: SafeArea(
@@ -62,16 +63,16 @@ class _TeamsBody extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (me.invitations.isNotEmpty) ...[
-              const SectionTitle('Invitaciones pendientes'),
+              SectionTitle(context.l10n.pendingInvitations),
               for (final invitation in me.invitations)
                 _InvitationCard(
                   key: ValueKey(invitation.invitationId),
                   invitation: invitation,
                 ),
             ],
-            const SectionTitle('Tus equipos'),
+            SectionTitle(context.l10n.yourTeams),
             if (me.teams.isEmpty)
-              const Text('Todavía no perteneces a ningún equipo.')
+              Text(context.l10n.noTeamsYet)
             else
               Card(
                 child: Column(
@@ -85,9 +86,9 @@ class _TeamsBody extends ConsumerWidget {
                 ),
               ),
             if (active != null) ...[
-              SectionTitle('Miembros de ${active.name}'),
+              SectionTitle(context.l10n.teamMembers(active.name)),
               _Members(teamId: active.teamId, myUserId: me.userId),
-              SectionTitle('Proyectos de ${active.name}'),
+              SectionTitle(context.l10n.teamProjects(active.name)),
               TeamProjects(teamId: active.teamId),
             ],
           ],
@@ -113,21 +114,25 @@ class _InvitationCardState extends ConsumerState<_InvitationCard> {
     setState(() => _busy = true);
     // The card disappears on success, so keep the messenger.
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await action();
     } on Object catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(errorMessage(l10n, error))),
+      );
     }
     if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _accept() {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final me = ref.read(meProvider.notifier);
     return _run(() async {
       final team = await me.accept(widget.invitation.invitationId);
       messenger.showSnackBar(
-        SnackBar(content: Text('Te has unido a ${team.name}.')),
+        SnackBar(content: Text(l10n.joinedTeam(team.name))),
       );
     });
   }
@@ -136,18 +141,18 @@ class _InvitationCardState extends ConsumerState<_InvitationCard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('¿Rechazar «${widget.invitation.team.name}»?'),
-        content: const Text(
-          'La invitación se elimina. Tendrán que volver a invitarte.',
+        title: Text(
+          context.l10n.declineInvitationTitle(widget.invitation.team.name),
         ),
+        content: Text(context.l10n.declineInvitationBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Rechazar invitación'),
+            child: Text(context.l10n.declineInvitation),
           ),
         ],
       ),
@@ -173,8 +178,10 @@ class _InvitationCardState extends ConsumerState<_InvitationCard> {
               Text(invitation.team.name, style: theme.textTheme.titleMedium),
               const SizedBox(height: 2),
               Text(
-                'Invitación de ${invitation.invitedBy ?? 'Alguien'} · '
-                'caduca el ${formatDate(invitation.expiresAt)}',
+                context.l10n.invitationFrom(
+                  invitation.invitedBy ?? context.l10n.someone,
+                  formatDate(context.l10n, invitation.expiresAt),
+                ),
               ),
               const SizedBox(height: 8),
               Align(
@@ -187,11 +194,11 @@ class _InvitationCardState extends ConsumerState<_InvitationCard> {
                       style: TextButton.styleFrom(
                         foregroundColor: theme.colorScheme.onSecondaryContainer,
                       ),
-                      child: const Text('Rechazar'),
+                      child: Text(context.l10n.decline),
                     ),
                     FilledButton(
                       onPressed: _busy ? null : _accept,
-                      child: const Text('Aceptar'),
+                      child: Text(context.l10n.accept),
                     ),
                   ],
                 ),
@@ -219,7 +226,8 @@ class _TeamTile extends ConsumerWidget {
     ),
     title: Text(team.name),
     subtitle: Text(
-      '${roleLabel(team.role)} · ${memberCountLabel(team.memberCount)}',
+      '${roleLabel(context.l10n, team.role)} · '
+      '${memberCountLabel(context.l10n, team.memberCount)}',
     ),
     onTap: () => ref.read(selectedTeamIdProvider.notifier).select(team.teamId),
   );
@@ -248,10 +256,10 @@ class _Members extends ConsumerWidget {
       AsyncValue(isLoading: true) => const LoadingView(),
       AsyncValue(:final error?) => Column(
         children: [
-          Text(errorMessage(error)),
+          Text(errorMessage(context.l10n, error)),
           TextButton(
             onPressed: () => ref.invalidate(provider),
-            child: const Text('Reintentar'),
+            child: Text(context.l10n.retry),
           ),
         ],
       ),
@@ -268,7 +276,7 @@ class _MemberTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = member.displayName ?? member.email ?? 'Sin nombre';
+    final name = member.displayName ?? member.email ?? context.l10n.noName;
     final email = member.email;
     return ListTile(
       leading: CircleAvatar(
@@ -277,9 +285,9 @@ class _MemberTile extends StatelessWidget {
       title: Text(name),
       subtitle: email == null && !isMe
           ? null
-          : Text([if (isMe) 'Tú', ?email].join(' · ')),
+          : Text([if (isMe) context.l10n.you, ?email].join(' · ')),
       trailing: Text(
-        roleLabel(member.role),
+        roleLabel(context.l10n, member.role),
         style: Theme.of(context).textTheme.labelMedium,
       ),
     );

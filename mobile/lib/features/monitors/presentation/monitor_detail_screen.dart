@@ -18,6 +18,7 @@ import 'package:yuzuy/features/monitors/presentation/latency_breakdown.dart';
 import 'package:yuzuy/features/monitors/presentation/local_check_sheet.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
 import 'package:yuzuy/features/monitors/presentation/ssl_card.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 class MonitorDetailScreen extends ConsumerStatefulWidget {
   const MonitorDetailScreen({
@@ -97,12 +98,14 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
       if (mounted) {
         showMessage(
           context,
-          'Comprobación completada: ${statusLabel(result.status)} en '
-          '${formatMs(result.totalMs)}.',
+          context.l10n.checkCompleted(
+            statusLabel(context.l10n, result.status),
+            formatMs(result.totalMs),
+          ),
         );
       }
     } on Object catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
+      if (mounted) showMessage(context, errorMessage(context.l10n, error));
     }
     if (mounted) setState(() => _checking = false);
   }
@@ -121,7 +124,7 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
     } on Object catch (error) {
       if (mounted) {
         setState(() => _checkingLocally = false);
-        showMessage(context, errorMessage(error));
+        showMessage(context, errorMessage(context.l10n, error));
       }
     }
   }
@@ -131,7 +134,7 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
     try {
       await _actions.update(_key, MonitorPatch.pause(!active));
     } on Object catch (error) {
-      if (mounted) showMessage(context, errorMessage(error));
+      if (mounted) showMessage(context, errorMessage(context.l10n, error));
     }
     if (mounted) setState(() => _toggling = false);
   }
@@ -140,21 +143,19 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Eliminar el monitor?'),
-        content: Text(
-          'Se borrarán «${monitor.name}» y su historial. No se puede deshacer.',
-        ),
+        title: Text(context.l10n.deleteMonitorTitle),
+        content: Text(context.l10n.deleteMonitorBody(monitor.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Eliminar'),
+            child: Text(context.l10n.delete),
           ),
         ],
       ),
@@ -168,7 +169,7 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      showMessage(context, errorMessage(error));
+      showMessage(context, errorMessage(context.l10n, error));
     }
   }
 
@@ -185,29 +186,30 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final monitor = ref.watch(monitorDetailProvider(_key));
     final value = monitor.value;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(value?.name ?? 'Monitor'),
+        title: Text(value?.name ?? l10n.monitor),
         actions: value == null
             ? null
             : [
                 IconButton(
-                  tooltip: 'Editar',
+                  tooltip: l10n.edit,
                   onPressed: () => context.push(
                     Routes.editMonitor(widget.teamId, widget.monitorId),
                   ),
                   icon: const Icon(Icons.edit),
                 ),
                 PopupMenuButton<void>(
-                  tooltip: 'Más opciones',
+                  tooltip: l10n.moreOptions,
                   enabled: !_deleting,
                   itemBuilder: (context) => [
                     PopupMenuItem(
                       onTap: () => _delete(value),
-                      child: const Text('Eliminar monitor'),
+                      child: Text(l10n.deleteMonitor),
                     ),
                   ],
                 ),
@@ -235,7 +237,7 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.play_arrow),
-                    label: const Text('Probar ahora'),
+                    label: Text(l10n.checkNow),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
@@ -248,7 +250,7 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.smartphone),
-                    label: const Text('Probar desde mi dispositivo'),
+                    label: Text(l10n.checkFromDevice),
                   ),
                   const SizedBox(height: 4),
                   TextButton.icon(
@@ -259,18 +261,18 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.notifications_active_outlined),
-                    label: const Text('Ver incidentes de este monitor'),
+                    label: Text(l10n.monitorIncidents),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Monitorización activa'),
+                    title: Text(l10n.monitoringActive),
                     value: !data.isPaused,
                     onChanged: _toggling ? null : _setActive,
                   ),
                   _History(monitorKey: _key),
-                  const SectionTitle('Certificado SSL'),
+                  SectionTitle(l10n.sslCertificate),
                   SslCard(monitor: data),
-                  const SectionTitle('Aserciones'),
+                  SectionTitle(l10n.assertionsSection),
                   _Assertions(assertions: data.assertions),
                   if (data.headerNames.isNotEmpty || data.hasBody)
                     ..._secrets(data),
@@ -284,15 +286,15 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
   }
 
   List<Widget> _secrets(MonitorDetail monitor) => [
-    const SectionTitle('Petición'),
+    SectionTitle(context.l10n.requestSection),
     if (monitor.headerNames.isNotEmpty) ...[
-      const Text('Cabeceras guardadas cifradas'),
+      Text(context.l10n.headersStoredEncrypted),
       Text(
         monitor.headerNames.join(', '),
         style: AppTheme.mono(Theme.of(context).textTheme.bodyMedium),
       ),
     ],
-    if (monitor.hasBody) const Text('Cuerpo guardado cifrado'),
+    if (monitor.hasBody) Text(context.l10n.bodyStoredEncrypted),
   ];
 }
 
@@ -319,18 +321,25 @@ class _Header extends ConsumerWidget {
           style: AppTheme.mono(theme.textTheme.bodyLarge),
         ),
         Text(
-          '${monitor.httpMethod} · cada '
-          '${formatSeconds(monitor.intervalSeconds)} · uptime 24 h '
-          '${formatPercent(monitor.uptime24hPercent)}',
+          context.l10n.monitorSummary(
+            monitor.httpMethod,
+            formatSeconds(monitor.intervalSeconds),
+            formatPercent(context.l10n, monitor.uptime24hPercent),
+          ),
           style: muted,
         ),
         Text(
           lastCheck == null
               ? monitor.status == MonitorStatus.pending
-                    ? 'Esperando la primera comprobación…'
-                    : 'Sin comprobar todavía'
-              : 'Última comprobación '
-                    '${formatRelative(lastCheck, ref.watch(clockProvider)())}',
+                    ? context.l10n.waitingFirstCheck
+                    : context.l10n.notCheckedYet
+              : context.l10n.lastCheck(
+                  formatRelative(
+                    context.l10n,
+                    lastCheck,
+                    ref.watch(clockProvider)(),
+                  ),
+                ),
           style: muted,
         ),
       ],
@@ -359,19 +368,19 @@ class _HistoryState extends ConsumerState<_History> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Historial reciente'),
+        SectionTitle(context.l10n.recentHistory),
         switch (checks) {
-          AsyncValue(:final value?) when value.isEmpty => const Text(
-            'Todavía no hay comprobaciones.',
+          AsyncValue(:final value?) when value.isEmpty => Text(
+            context.l10n.noChecksYet,
           ),
           AsyncValue(:final value?) => _content(value),
           AsyncValue(isLoading: true) => const LoadingView(),
           AsyncValue(:final error?) => Column(
             children: [
-              Text(errorMessage(error)),
+              Text(errorMessage(context.l10n, error)),
               TextButton(
                 onPressed: () => ref.invalidate(provider),
-                child: const Text('Reintentar'),
+                child: Text(context.l10n.retry),
               ),
             ],
           ),
@@ -408,15 +417,15 @@ class _HistoryState extends ConsumerState<_History> {
             Icon(
               statusIcon(check.status),
               size: 18,
-              semanticLabel: statusLabel(check.status),
+              semanticLabel: statusLabel(context.l10n, check.status),
               color: StatusColors.from(context).of(check.status).text,
             ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${code == null ? 'Sin respuesta' : 'HTTP $code'} · '
+                '${code == null ? context.l10n.noResponse : 'HTTP $code'} · '
                 '${formatMs(check.totalMs)} · '
-                '${formatRelative(check.executedAt, ref.watch(clockProvider)())}',
+                '${formatRelative(context.l10n, check.executedAt, ref.watch(clockProvider)())}',
                 style: theme.textTheme.titleSmall,
               ),
             ),
@@ -431,7 +440,7 @@ class _HistoryState extends ConsumerState<_History> {
             ),
           ),
         ],
-        const SectionTitle('Latencia'),
+        SectionTitle(context.l10n.latency),
         LatencyBreakdown(check: check),
       ],
     );
@@ -445,7 +454,7 @@ class _Assertions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (assertions.isEmpty) return const Text('Sin aserciones.');
+    if (assertions.isEmpty) return Text(context.l10n.noAssertions);
     final colors = StatusColors.from(context);
 
     return Column(
@@ -463,13 +472,16 @@ class _Assertions extends StatelessWidget {
                         : Icons.warning_amber_rounded,
                     size: 20,
                     semanticLabel:
-                        'Si falla: ${severityLabel(assertion.severity)}',
+                        '${context.l10n.ifItFails} '
+                        '${severityLabel(context.l10n, assertion.severity)}',
                     color: assertion.severity == AssertionSeverity.down
                         ? colors.down.text
                         : colors.degraded.text,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(describeAssertion(assertion))),
+                  Expanded(
+                    child: Text(describeAssertion(context.l10n, assertion)),
+                  ),
                 ],
               ),
             ),

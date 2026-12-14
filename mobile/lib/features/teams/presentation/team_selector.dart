@@ -6,6 +6,7 @@ import 'package:yuzuy/features/teams/data/team_models.dart';
 import 'package:yuzuy/features/teams/presentation/create_team_dialog.dart';
 import 'package:yuzuy/features/teams/presentation/team_labels.dart';
 import 'package:yuzuy/features/teams/presentation/teams_providers.dart';
+import 'package:yuzuy/l10n/l10n.dart';
 
 /// The current team, as an app bar title that opens the team list.
 class TeamSelectorButton extends ConsumerWidget {
@@ -33,7 +34,7 @@ class TeamSelectorButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Tooltip(
-    message: 'Cambiar de equipo',
+    message: context.l10n.switchTeam,
     child: TextButton(
       key: const Key('team-selector'),
       style: TextButton.styleFrom(
@@ -77,8 +78,8 @@ class _TeamSheet extends ConsumerWidget {
             ListTile(
               title: Text(team.name),
               subtitle: Text(
-                '${roleLabel(team.role)} · '
-                '${memberCountLabel(team.memberCount)}',
+                '${roleLabel(context.l10n, team.role)} · '
+                '${memberCountLabel(context.l10n, team.memberCount)}',
               ),
               selected: team.teamId == active?.teamId,
               trailing: team.teamId == active?.teamId
@@ -92,12 +93,12 @@ class _TeamSheet extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.group_add),
-            title: const Text('Crear equipo'),
+            title: Text(context.l10n.createTeam),
             onTap: () => Navigator.of(context).pop(_SheetAction.create),
           ),
           ListTile(
             leading: const Icon(Icons.manage_accounts),
-            title: const Text('Gestionar equipos e invitaciones'),
+            title: Text(context.l10n.manageTeams),
             onTap: () => Navigator.of(context).pop(_SheetAction.manage),
           ),
         ],

@@ -16,10 +16,6 @@ abstract interface class ProjectsRepository {
   Future<void> deleteProject(String teamId, String projectId);
 }
 
-/// Same message as the API, for the demo repository.
-const duplicateProjectDetail =
-    'Ya existe un proyecto con ese nombre en el equipo.';
-
 class HttpProjectsRepository implements ProjectsRepository {
   HttpProjectsRepository(this._api);
 
@@ -85,7 +81,10 @@ class FakeProjectsRepository implements ProjectsRepository {
     final names = _names.putIfAbsent(teamId, () => {});
     final trimmed = name.trim();
     if (names.values.any((n) => n.toLowerCase() == trimmed.toLowerCase())) {
-      throw const ApiException(statusCode: 409, detail: duplicateProjectDetail);
+      throw ApiException(
+        statusCode: 409,
+        detail: _monitors.texts().demoDuplicateProject,
+      );
     }
     final projectId = 'demo-project-${++_nextProject}';
     names[projectId] = trimmed;

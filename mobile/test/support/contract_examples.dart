@@ -11,7 +11,9 @@ const meJson = <String, Object?>{
   'userId': '6b1d2c8e-5f0a-4c1e-9a7b-2d3e4f5a6b7c',
   'displayName': 'Ada Lovelace',
   'email': 'ada@getyuzuy.com',
+  'language': 'es',
   'timeZone': 'Europe/Madrid',
+  'timeZoneChosen': true,
   'quietHoursStart': '23:00',
   'quietHoursEnd': '07:30',
   'teams': [
