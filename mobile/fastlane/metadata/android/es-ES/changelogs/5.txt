@@ -1,0 +1,5 @@
+Novedades de Yuzuy 0.1.4:
+• La app ya está en inglés y en español. Empieza en el idioma de tu móvil y puedes cambiarlo en Ajustes.
+• Las notificaciones push y los emails de alertas llegan en tu idioma.
+• Nuevo selector de tema en Ajustes: Sistema, Claro u Oscuro.
+• La zona horaria de tu perfil se toma del móvil la primera vez, para que las horas de silencio cuadren.

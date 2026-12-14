@@ -1,0 +1,25 @@
+Yuzuy is the mobile API and web service monitoring app for developers and small teams who want to know what is happening in production without carrying heavy suites around.
+
+MORE THAN A SIMPLE 200 OK PING
+• Contract assertions: check the HTTP status, JSONPath expressions, regex on the body, response headers, maximum latency and minimum SSL validity days.
+• Detect empty responses and errors wrapped in a 200 OK.
+• DEGRADED status before a full outage, so you can act in time.
+
+REAL LATENCY, PHASE BY PHASE
+• A real breakdown of every check: DNS, TCP, TLS, TTFB and total time.
+• Check history and hourly stats to see performance trends.
+
+AUTOMATIC SSL/TLS CERTIFICATES
+• Direct inspection of the server certificate and early alerts before it expires (14, 7 and 1 day).
+
+ACTIONABLE INCIDENTS ON YOUR PHONE
+• Real-time push alerts, with quiet hours set in your time zone.
+• Side-by-side diff between the last good response and the failed one.
+• Incident acknowledgement, visible to the whole team.
+
+BUILT FOR TEAMS, PRIVATE BY DEFAULT
+• Team workspaces with email-verified invitations and admin and member roles.
+• Sensitive headers and request bodies encrypted at rest.
+• No ads and no analytics trackers.
+
+In English and Spanish. More information and the privacy policy at https://getyuzuy.com
