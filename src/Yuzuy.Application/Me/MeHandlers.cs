@@ -1,6 +1,7 @@
 using System.Globalization;
 using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Common;
+using Yuzuy.Application.Me.IdentityDeletions;
 using Yuzuy.Domain.Teams;
 using Yuzuy.Domain.Users;
 
@@ -224,13 +225,19 @@ public sealed class UnsubscribeEmailAlertsHandler(
 
 public sealed class DeleteMeHandler(
     IUserRepository users,
-    ITeamRepository teams)
+    ITeamRepository teams,
+    IIdentityDeletionQueue identityDeletions,
+    TimeProvider clock)
 {
     public async Task HandleAsync(CallerIdentity caller, CancellationToken ct)
     {
+        // The Entra user goes too (ADR 0011), even without a profile here: it may predate this rule.
+        identityDeletions.Enqueue(caller.EntraOid, clock.GetUtcNow());
+
         var user = await users.GetByEntraOidAsync(caller.EntraOid, ct);
         if (user is null)
         {
+            await users.SaveChangesAsync(ct);
             return;
         }
 

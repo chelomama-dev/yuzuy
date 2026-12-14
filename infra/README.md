@@ -135,3 +135,21 @@ Alert emails ([ADR 0009](../docs/adr/0009-email-alerts-with-acs.md)) need `getyu
 The default sending limit for a custom domain is 30 emails a minute and 100 an hour per subscription; the worker paces itself at 25 a minute. Ask for a quota increase (support request, *Service and subscription limits*) before opening the beta to more users.
 
 Before the first real email, the privacy policy has to name ACS as a processor of the email address (ADR 0009).
+
+## 7. Delete Entra users with deleted accounts (Microsoft Graph)
+
+`DELETE /api/me` queues the user's Entra External ID account, and `yuzuy-<env>-worker` deletes it for good through Microsoft Graph ([ADR 0011](../docs/adr/0011-delete-the-entra-user.md)). It uses the `yuzuy-graph` app registration in the External ID tenant, with the **application** permissions `User.ReadWrite.All` and `User.DeleteRestore.All` and admin consent. Until this is set up the rows wait in `IdentityDeletions` and nothing is lost.
+
+1. In `yuzuy-graph` → *Certificates & secrets*, create a client secret only for production (never reuse the `local-dev` one) and write down its expiry date.
+2. Store it in Key Vault:
+
+   ```bash
+   az keyvault secret set --vault-name <KEY_VAULT_NAME> --name graph-client-secret \
+     --expires <expiry date, e.g. 2027-06-14T00:00:00Z> --value "$(cat /path/to/secret-file)"
+   ```
+
+3. Redeploy with `graphClientId = '<yuzuy-graph client ID>'` and `graphClientSecretName = 'graph-client-secret'`. The worker gets `Graph__TenantId` (from `entraTenantId`), `Graph__ClientId` and `Graph__ClientSecret`, and logs a warning at startup while they are missing.
+
+Before the secret expires, create a new one, update the Key Vault secret and restart the worker revision. After five failed attempts in a row each new failure is logged as an error, so an expired secret shows up in the worker alerts.
+
+Locally, put the same three settings in the worker's user-secrets (`Graph:TenantId`, `Graph:ClientId`, `Graph:ClientSecret`).

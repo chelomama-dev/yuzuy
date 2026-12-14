@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Me;
 using Yuzuy.Application.Teams;
+using Yuzuy.Infrastructure.Persistence;
 
 namespace Yuzuy.Api.Tests;
 
@@ -230,6 +233,15 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
         // Idempotent second call
         var secondDelete = await alice.DeleteAsync("/api/me");
         Assert.Equal(HttpStatusCode.NoContent, secondDelete.StatusCode);
+
+        // Both calls queue the Entra user for deletion by the worker (ADR 0011)
+        using (var scope = fixture.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+            var queued = await db.IdentityDeletions.Where(d => d.EntraOid == "oid-delete-alice").ToListAsync();
+            Assert.Equal(2, queued.Count);
+            Assert.All(queued, d => Assert.Equal(0, d.Attempts));
+        }
 
         // Bob is now sole member and automatically promoted to admin of Shared Ops
         var sharedAfter = await bob.GetFromJsonAsync<TeamResponse>($"/api/teams/{sharedTeam.TeamId}");
