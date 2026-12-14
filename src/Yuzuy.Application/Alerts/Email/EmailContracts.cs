@@ -65,7 +65,8 @@ public sealed record ClaimedEmail(
     DateTimeOffset OccurredAtUtc,
     int Attempts,
     string? RecipientEmail,
-    string RecipientTimeZone,
+    string? RecipientTimeZone,
+    string? RecipientLanguage,
     bool RecipientWantsEmail,
     bool RecipientIsMember)
 {

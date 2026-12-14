@@ -6,7 +6,7 @@ namespace Yuzuy.Application.Projects;
 
 internal static class ProjectRules
 {
-    public static readonly AppError DuplicateName = AppError.Conflict("Ya existe un proyecto con ese nombre en el equipo.");
+    public static AppError DuplicateName() => AppError.Conflict(UserMessages.ProjectNameTaken);
 
     public static AppError NotFound(Guid projectId) => AppError.NotFound($"Project {projectId} was not found.");
 
@@ -47,7 +47,7 @@ public sealed class CreateProjectHandler(IProjectRepository projects, TimeProvid
 
         return await projects.TrySaveChangesAsync(ct)
             ? Result<ProjectResponse>.Success(new ProjectResponse(project.Id, project.Name, 0, project.CreatedAtUtc))
-            : Result<ProjectResponse>.Failure(ProjectRules.DuplicateName);
+            : Result<ProjectResponse>.Failure(ProjectRules.DuplicateName());
     }
 }
 
@@ -69,7 +69,7 @@ public sealed class RenameProjectHandler(IProjectRepository projects)
         project.Name = normalized;
         if (!await projects.TrySaveChangesAsync(ct))
         {
-            return Result<ProjectResponse>.Failure(ProjectRules.DuplicateName);
+            return Result<ProjectResponse>.Failure(ProjectRules.DuplicateName());
         }
 
         var monitorCount = await projects.CountMonitorsAsync(teamId, projectId, ct);

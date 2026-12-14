@@ -118,8 +118,8 @@ public sealed class QuietHoursAndRollupTests
 
         var repo = new InMemoryRecipientRepo(
         [
-            new TeamAlertRecipient(Guid.NewGuid(), "UTC", "23:00", "07:00", [activeDevice, staleDevice]),
-            new TeamAlertRecipient(Guid.NewGuid(), "Europe/Madrid", "23:00", "07:00", [quietDevice])
+            new TeamAlertRecipient(Guid.NewGuid(), "UTC", null, "23:00", "07:00", [activeDevice, staleDevice]),
+            new TeamAlertRecipient(Guid.NewGuid(), "Europe/Madrid", "es", "23:00", "07:00", [quietDevice])
         ]);
         var sender = new RecordingPushSender(token => token == "stale-token" ? PushSendStatus.InvalidToken : PushSendStatus.Sent);
         // 22:30 UTC -> 22:30 UTC (awake), 23:30 Europe/Madrid (quiet!)
@@ -150,12 +150,60 @@ public sealed class QuietHoursAndRollupTests
         var monitorId = Guid.NewGuid();
 
         var msg = AlertDispatcher.BuildMessage(
-            new AlertEvent(AlertEventType.SslExpiring, teamId, monitorId, "Payments API", SslDaysRemaining: 7));
+            new AlertEvent(AlertEventType.SslExpiring, teamId, monitorId, "Payments API", SslDaysRemaining: 7),
+            "en");
 
         Assert.Equal("ssl_expiring", msg.Data["type"]);
         Assert.Equal(teamId.ToString(), msg.Data["teamId"]);
         Assert.Equal(monitorId.ToString(), msg.Data["monitorId"]);
         Assert.False(msg.Data.ContainsKey("incidentId"));
+    }
+
+    [Fact]
+    public async Task AlertDispatcher_WritesEachRecipientsLanguage_AndEnglishWhenUnset()
+    {
+        var english = new RecipientDevice(Guid.NewGuid(), "android", "en-token");
+        var spanish = new RecipientDevice(Guid.NewGuid(), "android", "es-token");
+        var unset = new RecipientDevice(Guid.NewGuid(), "ios", "unset-token");
+        var repo = new InMemoryRecipientRepo(
+        [
+            new TeamAlertRecipient(Guid.NewGuid(), null, "en", null, null, [english]),
+            new TeamAlertRecipient(Guid.NewGuid(), null, "es", null, null, [spanish]),
+            new TeamAlertRecipient(Guid.NewGuid(), null, null, null, null, [unset])
+        ]);
+        var sender = new RecordingPushSender(_ => PushSendStatus.Sent);
+        var dispatcher = new AlertDispatcher(
+            repo,
+            sender,
+            new FixedTimeProvider(DateTimeOffset.UnixEpoch),
+            NullLogger<AlertDispatcher>.Instance);
+
+        await dispatcher.DispatchAsync(
+            new AlertEvent(AlertEventType.IncidentResolved, Guid.NewGuid(), Guid.NewGuid(), "Checkout API", Guid.NewGuid()),
+            CancellationToken.None);
+
+        var byToken = sender.Sent.ToDictionary(s => s.Token, s => s.Message);
+        Assert.Equal("Incident resolved: Checkout API", byToken["en-token"].Title);
+        Assert.Equal("The monitor is responding correctly again.", byToken["en-token"].Body);
+        Assert.Equal("Incidente resuelto: Checkout API", byToken["es-token"].Title);
+        Assert.Equal("Incident resolved: Checkout API", byToken["unset-token"].Title);
+    }
+
+    [Theory]
+    [InlineData("en", -1, "The SSL certificate has expired or expires today.")]
+    [InlineData("en", 1, "The SSL certificate expires in 1 day.")]
+    [InlineData("en", 7, "The SSL certificate expires in 7 days.")]
+    [InlineData("es", 0, "El certificado SSL ha caducado o caduca hoy.")]
+    [InlineData("es", 1, "El certificado SSL caduca en 1 día.")]
+    [InlineData("es", 14, "El certificado SSL caduca en 14 días.")]
+    [InlineData("fr", 14, "The SSL certificate expires in 14 days.")]
+    public void BuildMessage_SslExpiring_IsTranslated(string language, int days, string body)
+    {
+        var msg = AlertDispatcher.BuildMessage(
+            new AlertEvent(AlertEventType.SslExpiring, Guid.NewGuid(), Guid.NewGuid(), "Payments API", SslDaysRemaining: days),
+            language);
+
+        Assert.Equal(body, msg.Body);
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

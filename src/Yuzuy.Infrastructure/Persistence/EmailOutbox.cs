@@ -52,6 +52,7 @@ public sealed class EmailOutbox(YuzuyDbContext db) : IEmailOutbox
                     e.Attempts,
                     u.Email,
                     u.TimeZone,
+                    u.Language,
                     u.EmailAlertsEnabled,
                     db.TeamMembers.Any(m => m.TeamId == e.TeamId && m.UserId == e.UserId)))
             .ToListAsync(ct);

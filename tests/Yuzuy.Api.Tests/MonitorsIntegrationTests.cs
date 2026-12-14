@@ -263,7 +263,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
 
         var problem = await client.PostAsync($"/api/teams/{teamId}/monitors", ApiTestExtensions.MonitorBody(), HttpStatusCode.Conflict);
 
-        Assert.Equal("El equipo ha alcanzado el límite de 20 monitores.", problem.Id("detail"));
+        Assert.Equal("The team has reached its limit of 20 monitors.", problem.Id("detail"));
 
         // The cap is per team: another team of the same user still has room.
         await client.CreateMonitorAsync(await client.CreateTeamAsync());

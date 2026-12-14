@@ -136,7 +136,7 @@ public sealed class IncidentsAndStatsIntegrationTests(YuzuyApiFixture fixture)
 
         // 6. Acknowledging a resolved incident returns 409 Conflict with Spanish detail
         var conflict = await owner.PostAsync($"/api/teams/{teamId}/incidents/{incidentId}/acknowledge", null, HttpStatusCode.Conflict);
-        Assert.Equal("El incidente ya está resuelto.", conflict.Id("detail"));
+        Assert.Equal("The incident is already resolved.", conflict.Id("detail"));
 
         // 7. Transport error (no HTTP status) opens a new incident with null failureSnapshot
         runner.Next = new CheckOutcome { Error = "The connection timed out.", TotalMs = 10000 };

@@ -4,7 +4,9 @@ public sealed record MeResponse(
     Guid UserId,
     string? DisplayName,
     string? Email,
+    string? Language,
     string TimeZone,
+    bool TimeZoneChosen,
     string? QuietHoursStart,
     string? QuietHoursEnd,
     bool EmailAlertsEnabled,
@@ -29,6 +31,7 @@ public sealed record InvitationTeamRef(
 
 public sealed record UpdateMeRequest(
     string? TimeZone,
+    string? Language,
     string? QuietHoursStart,
     string? QuietHoursEnd,
     bool HasQuietHoursStart = false,

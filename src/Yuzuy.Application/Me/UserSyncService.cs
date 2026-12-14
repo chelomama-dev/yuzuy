@@ -19,7 +19,6 @@ public sealed class UserSyncService(IUserRepository users, TimeProvider clock)
                 EntraOid = caller.EntraOid,
                 Email = normalizedEmail,
                 DisplayName = displayName,
-                TimeZone = "UTC",
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };

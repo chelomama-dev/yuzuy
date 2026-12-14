@@ -28,7 +28,9 @@ public sealed class GetMeHandler(
             user.Id,
             user.DisplayName,
             user.Email,
-            user.TimeZone,
+            user.Language,
+            user.TimeZone ?? "UTC",
+            user.TimeZone is not null,
             user.QuietHoursStart,
             user.QuietHoursEnd,
             user.EmailAlertsEnabled,
@@ -65,6 +67,20 @@ public sealed class UpdateMeHandler(
             }
         }
 
+        var nextLanguage = user.Language;
+        if (request.Language is not null)
+        {
+            var language = request.Language.Trim().ToLowerInvariant();
+            if (!UserLanguages.IsSupported(language))
+            {
+                errors["language"] = [$"Must be one of: {string.Join(", ", UserLanguages.All)}."];
+            }
+            else
+            {
+                nextLanguage = language;
+            }
+        }
+
         var nextStart = request.HasQuietHoursStart ? request.QuietHoursStart?.Trim() : user.QuietHoursStart;
         var nextEnd = request.HasQuietHoursEnd ? request.QuietHoursEnd?.Trim() : user.QuietHoursEnd;
 
@@ -91,6 +107,7 @@ public sealed class UpdateMeHandler(
         }
 
         user.TimeZone = nextTimeZone;
+        user.Language = nextLanguage;
         user.QuietHoursStart = nextStart;
         user.QuietHoursEnd = nextEnd;
         if (request.EmailAlertsEnabled is { } emailAlertsEnabled)

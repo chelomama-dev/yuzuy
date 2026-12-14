@@ -38,7 +38,8 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.Property(u => u.Email).HasMaxLength(256);
             b.HasIndex(u => u.Email);
             b.Property(u => u.DisplayName).HasMaxLength(128);
-            b.Property(u => u.TimeZone).HasMaxLength(64).IsRequired();
+            b.Property(u => u.TimeZone).HasMaxLength(64);
+            b.Property(u => u.Language).HasMaxLength(8);
             b.Property(u => u.QuietHoursStart).HasMaxLength(5);
             b.Property(u => u.QuietHoursEnd).HasMaxLength(5);
         });

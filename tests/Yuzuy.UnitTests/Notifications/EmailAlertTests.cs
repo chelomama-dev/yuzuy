@@ -56,6 +56,20 @@ public sealed class EmailAlertTests
     }
 
     [Fact]
+    public void Composer_WritesEnglishEmail_InUtcWhenNoTimeZone()
+    {
+        var email = Claimed(language: null, timeZone: null);
+        var composed = Composer().Compose(email);
+
+        Assert.Equal("Monitor down: API Pagos", composed.Subject);
+        Assert.Contains("Date: 2026-12-09 10:00 (UTC)", composed.PlainText);
+        Assert.Contains("View in Yuzuy: https://app.example.com/incidents/", composed.PlainText);
+        Assert.Contains("Stop getting alert emails: https://app.example.com/baja?token=", composed.PlainText);
+        Assert.Contains("<html lang=\"en\">", composed.Html);
+        Assert.DoesNotContain("Recibes", composed.Html);
+    }
+
+    [Fact]
     public void Composer_SslAlertLinksToTheMonitor()
     {
         var email = Claimed(alertType: "ssl_expiring", incidentId: null, sslDays: 7);
@@ -170,7 +184,9 @@ public sealed class EmailAlertTests
         string alertType = "incident_opened",
         Guid? incidentId = default,
         string? errorSummary = "Status 500 (esperado 200)",
-        int? sslDays = null) => new(
+        int? sslDays = null,
+        string? language = "es",
+        string? timeZone = "Europe/Madrid") => new(
         Guid.NewGuid(),
         Guid.NewGuid(),
         Guid.NewGuid(),
@@ -184,7 +200,8 @@ public sealed class EmailAlertTests
         Now,
         0,
         "ada@example.com",
-        "Europe/Madrid",
+        timeZone,
+        language,
         true,
         true);
 

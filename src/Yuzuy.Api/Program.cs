@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Yuzuy.Api.Auth;
 using Yuzuy.Api.Endpoints;
 using Yuzuy.Application;
 using Yuzuy.Infrastructure;
 using Yuzuy.Infrastructure.Persistence;
+using Yuzuy.Domain.Users;
 using Yuzuy.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,8 +30,20 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(allowedCorsOrigins)
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-            .WithHeaders("Authorization", "Content-Type", "X-Dev-User-Id", "X-Dev-User-Email", "X-Dev-User-Name");
+            .WithHeaders("Authorization", "Content-Type", "Accept-Language", "X-Dev-User-Id", "X-Dev-User-Email", "X-Dev-User-Name");
     });
+});
+// User-facing error details follow Accept-Language (ADR 0010); anything else gets English.
+builder.Services.AddRequestLocalization(options =>
+{
+    string[] cultures = [.. UserLanguages.All];
+    options.SetDefaultCulture(UserLanguages.Default)
+        .AddSupportedCultures(cultures)
+        .AddSupportedUICultures(cultures);
+    options.FallBackToParentUICultures = true;
+    options.FallBackToParentCultures = true;
+    // Only the header: no culture from query strings or cookies.
+    options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
 });
 builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddApplication();
@@ -38,6 +52,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseRequestLocalization();
 // Gives ProblemDetails bodies to errors the framework returns empty (binding failures, 401, unknown routes).
 app.UseStatusCodePages();
 

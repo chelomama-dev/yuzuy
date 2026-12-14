@@ -10,7 +10,11 @@ public sealed class User
 
     public string? DisplayName { get; set; }
 
-    public string TimeZone { get; set; } = "UTC";
+    /// <summary>IANA time zone for quiet hours and email times; null until chosen, then UTC is used (ADR 0010).</summary>
+    public string? TimeZone { get; set; }
+
+    /// <summary>UI, push and email language (<see cref="UserLanguages"/>); null until chosen (ADR 0010).</summary>
+    public string? Language { get; set; }
 
     public string? QuietHoursStart { get; set; }
 
