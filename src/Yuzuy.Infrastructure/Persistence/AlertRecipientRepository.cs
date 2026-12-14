@@ -15,6 +15,7 @@ public sealed class AlertRecipientRepository(YuzuyDbContext db) : IAlertRecipien
                 {
                     m.UserId,
                     u.TimeZone,
+                    u.Language,
                     u.QuietHoursStart,
                     u.QuietHoursEnd
                 })
@@ -44,6 +45,7 @@ public sealed class AlertRecipientRepository(YuzuyDbContext db) : IAlertRecipien
             .Select(m => new TeamAlertRecipient(
                 m.UserId,
                 m.TimeZone,
+                m.Language,
                 m.QuietHoursStart,
                 m.QuietHoursEnd,
                 devicesByUser.TryGetValue(m.UserId, out var userDevices) ? userDevices : []))

@@ -154,7 +154,7 @@ public sealed class ChecksIntegrationTests(YuzuyApiFixture fixture)
 
         var problem = await client.PostAsync($"{url}/check-now", null, HttpStatusCode.TooManyRequests);
         Assert.Equal(
-            "Has alcanzado el límite de 10 comprobaciones manuales al día. Se renueva a las 00:00 UTC.",
+            "You have reached the limit of 10 manual checks per day. It resets at 00:00 UTC.",
             problem.Id("detail"));
         Assert.Equal(FreePlanLimits.MaxManualChecksPerUserPerDay, runner.Urls.Count);
 

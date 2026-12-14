@@ -53,7 +53,7 @@ public sealed class ProjectsIntegrationTests(YuzuyApiFixture fixture)
     }
 
     [Fact]
-    public async Task DuplicateName_InSameTeam_Returns409InSpanish_ButIsFineInAnotherTeam()
+    public async Task DuplicateName_InSameTeam_Returns409InTheRequestLanguage_ButIsFineInAnotherTeam()
     {
         using var client = fixture.CreateClientForNewUser();
         var teamId = await client.CreateTeamAsync();
@@ -62,7 +62,9 @@ public sealed class ProjectsIntegrationTests(YuzuyApiFixture fixture)
         var other = await client.PostAsync($"/api/teams/{teamId}/projects", new { name = "Staging" }, HttpStatusCode.Created);
 
         var duplicate = await client.PostAsync($"/api/teams/{teamId}/projects", new { name = " producción" }, HttpStatusCode.Conflict);
-        Assert.Equal("Ya existe un proyecto con ese nombre en el equipo.", duplicate.Id("detail"));
+        Assert.Equal("There is already a project with that name in the team.", duplicate.Id("detail"));
+
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("es-ES,es;q=0.9,en;q=0.8");
 
         var rename = await client.PatchAsync($"/api/teams/{teamId}/projects/{other.Id("projectId")}", new { name = "PRODUCCIÓN" }, HttpStatusCode.Conflict);
         Assert.Equal("Ya existe un proyecto con ese nombre en el equipo.", rename.Id("detail"));

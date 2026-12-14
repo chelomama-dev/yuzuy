@@ -187,7 +187,7 @@ public sealed class ChangeMemberRoleHandler(
             if (adminCount <= 1)
             {
                 return Result.Failure(
-                    AppError.Conflict("El equipo debe tener al menos un administrador."));
+                    AppError.Conflict(UserMessages.TeamNeedsAnAdmin));
             }
         }
 
@@ -238,7 +238,7 @@ public sealed class RemoveMemberHandler(
         if (target.Role == TeamRole.Admin && team.Members.Count(m => m.Role == TeamRole.Admin) <= 1)
         {
             return Result.Failure(
-                AppError.Conflict("Asigna otro administrador antes de salir del equipo."));
+                AppError.Conflict(UserMessages.AssignAdminBeforeLeaving));
         }
 
         team.Members.Remove(target);

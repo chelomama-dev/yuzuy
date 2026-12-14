@@ -9,8 +9,8 @@ internal static class MonitorRules
 
     public static AppError NotFound(Guid monitorId) => AppError.NotFound($"Monitor {monitorId} was not found.");
 
-    public static readonly AppError TeamFull =
-        AppError.Conflict($"El equipo ha alcanzado el límite de {FreePlanLimits.MaxMonitorsPerTeam} monitores.");
+    public static AppError TeamFull() =>
+        AppError.Conflict(UserMessages.TeamMonitorLimit(FreePlanLimits.MaxMonitorsPerTeam));
 }
 
 /// <summary>Builds monitor responses; the only place that decides what leaves the backend.</summary>
@@ -155,7 +155,7 @@ public sealed class CreateMonitorHandler(
         // Two creates racing at 19 can both pass and leave 21; that's fine for a cost guard.
         if (await monitors.CountAsync(teamId, ct) >= FreePlanLimits.MaxMonitorsPerTeam)
         {
-            return Result<MonitorDetail>.Failure(MonitorRules.TeamFull);
+            return Result<MonitorDetail>.Failure(MonitorRules.TeamFull());
         }
 
         secrets.SetHeaders(monitor, headers);

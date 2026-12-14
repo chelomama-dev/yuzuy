@@ -19,6 +19,35 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
     }
 
     [Fact]
+    public async Task Language_StartsUnset_IsPatchable_AndRejectsUnknownOrNull()
+    {
+        using var client = fixture.CreateClientForNewUser();
+
+        var me = await client.GetFromJsonAsync<MeResponse>("/api/me");
+        Assert.Null(me!.Language);
+
+        var patched = await client.PatchAsJsonAsync("/api/me", new { language = " ES " });
+        Assert.Equal(HttpStatusCode.OK, patched.StatusCode);
+        var spanish = await patched.Content.ReadFromJsonAsync<MeResponse>();
+        Assert.Equal("es", spanish!.Language);
+        Assert.False(spanish.TimeZoneChosen);
+
+        var kept = await client.PatchAsJsonAsync("/api/me", new { emailAlertsEnabled = false });
+        Assert.Equal("es", (await kept.Content.ReadFromJsonAsync<MeResponse>())!.Language);
+
+        foreach (var invalid in new object[] { new { language = "fr" }, new { language = (string?)null }, new { language = 1 } })
+        {
+            var rejected = await client.PatchAsJsonAsync("/api/me", invalid);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+            Assert.Contains("\"language\"", await rejected.Content.ReadAsStringAsync());
+        }
+
+        // Choosing UTC on purpose counts as chosen.
+        var utc = await client.PatchAsJsonAsync("/api/me", new { timeZone = "UTC" });
+        Assert.True((await utc.Content.ReadFromJsonAsync<MeResponse>())!.TimeZoneChosen);
+    }
+
+    [Fact]
     public async Task MeAndDevices_LifecycleAndTransferBetweenUsers()
     {
         using var ada = fixture.CreateClientForUser("oid-ada-1", "ada@getyuzuy.com", "Ada Lovelace");
@@ -30,6 +59,8 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Equal("ada@getyuzuy.com", me.Email);
         Assert.Equal("Ada Lovelace", me.DisplayName);
         Assert.Equal("UTC", me.TimeZone);
+        Assert.False(me.TimeZoneChosen);
+        Assert.Null(me.Language);
 
         // PATCH /api/me updates time zone and quiet hours
         var patchResponse = await ada.PatchAsJsonAsync("/api/me", new
@@ -42,6 +73,7 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
         var updatedMe = await patchResponse.Content.ReadFromJsonAsync<MeResponse>();
         Assert.NotNull(updatedMe);
         Assert.Equal("Europe/Madrid", updatedMe.TimeZone);
+        Assert.True(updatedMe.TimeZoneChosen);
         Assert.Equal("23:00", updatedMe.QuietHoursStart);
         Assert.Equal("07:30", updatedMe.QuietHoursEnd);
 

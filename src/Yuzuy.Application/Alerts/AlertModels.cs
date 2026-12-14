@@ -46,7 +46,8 @@ public sealed record RecipientDevice(Guid InstallationId, string Platform, strin
 
 public sealed record TeamAlertRecipient(
     Guid UserId,
-    string TimeZone,
+    string? TimeZone,
+    string? Language,
     string? QuietHoursStart,
     string? QuietHoursEnd,
     IReadOnlyList<RecipientDevice> Devices);

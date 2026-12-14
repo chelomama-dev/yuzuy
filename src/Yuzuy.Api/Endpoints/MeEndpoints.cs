@@ -25,6 +25,7 @@ public static class MeEndpoints
             CancellationToken ct) =>
         {
             string? timeZone = null;
+            string? language = null;
             string? quietStart = null;
             string? quietEnd = null;
             var hasStart = false;
@@ -36,6 +37,12 @@ public static class MeEndpoints
                 if (body.TryGetProperty("timeZone", out var tzEl) && tzEl.ValueKind == JsonValueKind.String)
                 {
                     timeZone = tzEl.GetString();
+                }
+
+                if (body.TryGetProperty("language", out var languageEl))
+                {
+                    // Anything but a string (null included) is rejected: a language can't be unset.
+                    language = languageEl.ValueKind == JsonValueKind.String ? languageEl.GetString() : string.Empty;
                 }
 
                 if (body.TryGetProperty("quietHoursStart", out var startEl))
@@ -59,7 +66,7 @@ public static class MeEndpoints
 
             var result = await handler.HandleAsync(
                 user.GetCallerIdentity(),
-                new UpdateMeRequest(timeZone, quietStart, quietEnd, hasStart, hasEnd, emailAlertsEnabled),
+                new UpdateMeRequest(timeZone, language, quietStart, quietEnd, hasStart, hasEnd, emailAlertsEnabled),
                 ct);
 
             return result.IsSuccess

@@ -1,4 +1,5 @@
 using Yuzuy.Application.Me;
+using Yuzuy.Application.Common;
 
 namespace Yuzuy.Api.Endpoints;
 
@@ -19,7 +20,7 @@ public static class EmailEndpoints
                 : Results.Problem(
                     statusCode: StatusCodes.Status400BadRequest,
                     title: "Invalid unsubscribe link",
-                    detail: "El enlace para darte de baja no es válido."))
+                    detail: UserMessages.InvalidUnsubscribeLink))
             .AllowAnonymous()
             .DisableAntiforgery();
 

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Yuzuy.Domain.Monitors;
+using Yuzuy.Domain.Users;
 
 namespace Yuzuy.Application.Alerts;
 
@@ -18,7 +19,8 @@ public sealed class AlertDispatcher(
         }
 
         var nowUtc = clock.GetUtcNow();
-        var message = BuildMessage(alert);
+        // One message per language, built on first use.
+        var messages = new Dictionary<string, PushNotificationMessage>(StringComparer.Ordinal);
         var invalidInstallations = new List<Guid>();
 
         foreach (var recipient in teamRecipients)
@@ -31,6 +33,13 @@ public sealed class AlertDispatcher(
             if (QuietHoursEvaluator.IsInQuietHours(nowUtc, recipient.TimeZone, recipient.QuietHoursStart, recipient.QuietHoursEnd))
             {
                 continue;
+            }
+
+            var language = UserLanguages.Resolve(recipient.Language);
+            if (!messages.TryGetValue(language, out var message))
+            {
+                message = BuildMessage(alert, language);
+                messages[language] = message;
             }
 
             foreach (var device in recipient.Devices)
@@ -64,7 +73,8 @@ public sealed class AlertDispatcher(
         }
     }
 
-    public static PushNotificationMessage BuildMessage(AlertEvent alert)
+    /// <summary>The push notification for <paramref name="alert"/> in <paramref name="language"/> (English when unknown).</summary>
+    public static PushNotificationMessage BuildMessage(AlertEvent alert, string? language)
     {
         var data = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -78,28 +88,7 @@ public sealed class AlertDispatcher(
             data["incidentId"] = incidentId.ToString();
         }
 
-        var (title, body) = alert.Type switch
-        {
-            AlertEventType.IncidentOpened => (
-                alert.Severity == MonitorStatus.Degraded
-                    ? $"Monitor degradado: {alert.MonitorName}"
-                    : $"Monitor caído: {alert.MonitorName}",
-                alert.ErrorSummary ?? "Se detectó un fallo en el monitor."),
-            AlertEventType.IncidentEscalated => (
-                $"Incidente escalado a caído: {alert.MonitorName}",
-                alert.ErrorSummary ?? "El monitor pasó de degradado a caído."),
-            AlertEventType.IncidentResolved => (
-                $"Incidente resuelto: {alert.MonitorName}",
-                "El monitor vuelve a responder correctamente."),
-            AlertEventType.SslExpiring => (
-                $"Certificado SSL próximo a caducar: {alert.MonitorName}",
-                alert.SslDaysRemaining is <= 0
-                    ? "El certificado SSL ha caducado o caduca hoy."
-                    : alert.SslDaysRemaining == 1
-                        ? "El certificado SSL caduca en 1 día."
-                        : $"El certificado SSL caduca en {alert.SslDaysRemaining} días."),
-            _ => throw new ArgumentOutOfRangeException(nameof(alert), alert.Type, null)
-        };
+        var (title, body) = AlertTexts.For(language).Push(alert);
 
         return new PushNotificationMessage(title, body, data);
     }

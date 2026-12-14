@@ -52,6 +52,8 @@ public sealed class EmailAlertsIntegrationTests(YuzuyApiFixture fixture)
         var invite = await owner.PostAsync($"/api/teams/{teamId}/invitations", new { email = memberEmail }, HttpStatusCode.Created);
         await member.PostAsync($"/api/invitations/{invite.Id("invitationId")}/accept", null, HttpStatusCode.OK);
         await member.PatchAsync("/api/me", new { emailAlertsEnabled = false }, HttpStatusCode.OK);
+        // The language travels from the profile to the email (ADR 0010).
+        await owner.PatchAsync("/api/me", new { language = "es" }, HttpStatusCode.OK);
 
         var monitorId = (await owner.CreateMonitorAsync(
             teamId,

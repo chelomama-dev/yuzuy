@@ -29,9 +29,8 @@ public sealed class CheckNowHandler(
     IUserRepository users,
     TimeProvider clock)
 {
-    public static readonly AppError DailyLimitReached = AppError.TooManyRequests(
-        $"Has alcanzado el límite de {FreePlanLimits.MaxManualChecksPerUserPerDay} comprobaciones manuales al día. " +
-        "Se renueva a las 00:00 UTC.");
+    public static AppError DailyLimitReached() =>
+        AppError.TooManyRequests(UserMessages.ManualCheckDailyLimit(FreePlanLimits.MaxManualChecksPerUserPerDay));
 
     public async Task<Result<CheckResultResponse>> HandleAsync(
         CallerIdentity caller,
@@ -49,7 +48,7 @@ public sealed class CheckNowHandler(
         var todayUtc = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         if (!await users.TryUseManualCheckAsync(user.Id, todayUtc, FreePlanLimits.MaxManualChecksPerUserPerDay, ct))
         {
-            return Result<CheckResultResponse>.Failure(DailyLimitReached);
+            return Result<CheckResultResponse>.Failure(DailyLimitReached());
         }
 
         var result = await executor.CheckNowAsync(new MonitorRef(teamId, monitorId), ct);

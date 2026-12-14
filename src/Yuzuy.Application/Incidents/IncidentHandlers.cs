@@ -88,7 +88,7 @@ public sealed class AcknowledgeIncidentHandler(
         if (!incident.TryAcknowledge(user.Id, clock.GetUtcNow()))
         {
             return Result<IncidentDetailResponse>.Failure(
-                AppError.Conflict("El incidente ya está resuelto."));
+                AppError.Conflict(UserMessages.IncidentAlreadyResolved));
         }
 
         if (!wasAlreadyAcknowledged)

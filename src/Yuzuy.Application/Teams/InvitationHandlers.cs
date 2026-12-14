@@ -79,7 +79,7 @@ public sealed class CreateInvitationHandler(
         if (team.Members.Any(m => string.Equals(m.User?.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase)))
         {
             return Result<TeamInvitationDto>.Failure(
-                AppError.Conflict("Esa persona ya forma parte del equipo."));
+                AppError.Conflict(UserMessages.AlreadyTeamMember));
         }
 
         var now = clock.GetUtcNow();
@@ -91,7 +91,7 @@ public sealed class CreateInvitationHandler(
             if (existing.ExpiresAtUtc > now)
             {
                 return Result<TeamInvitationDto>.Failure(
-                    AppError.Conflict("Ya existe una invitación pendiente para ese correo."));
+                    AppError.Conflict(UserMessages.InvitationAlreadyPending));
             }
 
             // Replace expired invitation for the same (TeamId, Email)

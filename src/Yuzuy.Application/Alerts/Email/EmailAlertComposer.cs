@@ -1,60 +1,58 @@
-using System.Globalization;
 using System.Net;
 using Yuzuy.Domain.Monitors;
 
 namespace Yuzuy.Application.Alerts.Email;
 
 /// <summary>
-/// Builds the Spanish alert email. It uses the same title and text as the push notification and, on purpose, never
+/// Builds the alert email in the recipient's language (ADR 0010). It uses the same title and text as the push notification and, on purpose, never
 /// the monitor URL, headers or response bodies: they can carry secrets (ADR 0009).
 /// </summary>
 public sealed class EmailAlertComposer(EmailOptions settings, IEmailUnsubscribeTokens tokens)
 {
-    private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-ES");
-
     public OutgoingEmail Compose(ClaimedEmail email)
     {
         var webBase = settings.WebAppBaseUrl.TrimEnd('/');
         var apiBase = settings.ApiBaseUrl.TrimEnd('/');
 
-        var push = AlertDispatcher.BuildMessage(ToAlertEvent(email));
+        var texts = AlertTexts.For(email.RecipientLanguage);
+        var push = AlertDispatcher.BuildMessage(ToAlertEvent(email), email.RecipientLanguage);
         var token = Uri.EscapeDataString(tokens.Create(email.UserId));
         var viewUrl = email.IncidentId is { } incidentId && email.AlertType != "ssl_expiring"
             ? $"{webBase}/incidents/{incidentId}?teamId={email.TeamId}"
             : $"{webBase}/monitors/{email.MonitorId}?teamId={email.TeamId}";
         var unsubscribePageUrl = $"{webBase}/baja?token={token}";
         var oneClickUrl = $"{apiBase}/api/email/unsubscribe?token={token}";
-        var when = FormatLocalTime(email.OccurredAtUtc, email.RecipientTimeZone);
+        var when = FormatLocalTime(email.OccurredAtUtc, email.RecipientTimeZone, texts);
 
         var text = $"""
             {push.Body}
 
-            Monitor: {email.MonitorName}
-            Fecha: {when}
+            {texts.MonitorLabel}: {email.MonitorName}
+            {texts.DateLabel}: {when}
 
-            Ver en Yuzuy: {viewUrl}
+            {texts.ViewInYuzuy}: {viewUrl}
 
             --
-            Recibes este email porque eres miembro de un equipo en Yuzuy.
-            Dejar de recibir alertas por email: {unsubscribePageUrl}
+            {texts.WhyYouGetThis}
+            {texts.Unsubscribe}: {unsubscribePageUrl}
             """;
 
         var html = $"""
             <!doctype html>
-            <html lang="es">
+            <html lang="{texts.HtmlLang}">
             <body style="margin:0;padding:24px;background:#f6f6f4;font-family:Arial,Helvetica,sans-serif;color:#1c1c1a;">
               <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e4e4df;border-radius:12px;padding:24px;">
                 <h1 style="font-size:18px;margin:0 0 12px;">{Encode(push.Title)}</h1>
                 <p style="font-size:14px;line-height:1.5;margin:0 0 16px;">{Encode(push.Body)}</p>
                 <p style="font-size:13px;line-height:1.6;margin:0 0 20px;color:#55554f;">
-                  Monitor: <strong>{Encode(email.MonitorName)}</strong><br>
-                  Fecha: {Encode(when)}
+                  {Encode(texts.MonitorLabel)}: <strong>{Encode(email.MonitorName)}</strong><br>
+                  {Encode(texts.DateLabel)}: {Encode(when)}
                 </p>
-                <a href="{Encode(viewUrl)}" style="display:inline-block;background:#1c1c1a;color:#ffffff;text-decoration:none;font-size:14px;padding:10px 16px;border-radius:8px;">Ver en Yuzuy</a>
+                <a href="{Encode(viewUrl)}" style="display:inline-block;background:#1c1c1a;color:#ffffff;text-decoration:none;font-size:14px;padding:10px 16px;border-radius:8px;">{Encode(texts.ViewInYuzuy)}</a>
               </div>
               <p style="max-width:560px;margin:16px auto 0;font-size:12px;line-height:1.5;color:#77776f;text-align:center;">
-                Recibes este email porque eres miembro de un equipo en Yuzuy.<br>
-                <a href="{Encode(unsubscribePageUrl)}" style="color:#77776f;">Dejar de recibir alertas por email</a>
+                {Encode(texts.WhyYouGetThis)}<br>
+                <a href="{Encode(unsubscribePageUrl)}" style="color:#77776f;">{Encode(texts.Unsubscribe)}</a>
               </p>
             </body>
             </html>
@@ -86,7 +84,7 @@ public sealed class EmailAlertComposer(EmailOptions settings, IEmailUnsubscribeT
         email.ErrorSummary,
         email.SslDaysRemaining);
 
-    private static string FormatLocalTime(DateTimeOffset utc, string timeZoneId)
+    private static string FormatLocalTime(DateTimeOffset utc, string? timeZoneId, AlertTexts texts)
     {
         var zone = !string.IsNullOrWhiteSpace(timeZoneId)
                    && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var found)
@@ -94,7 +92,7 @@ public sealed class EmailAlertComposer(EmailOptions settings, IEmailUnsubscribeT
             : TimeZoneInfo.Utc;
         var local = TimeZoneInfo.ConvertTime(utc, zone);
         var zoneLabel = zone == TimeZoneInfo.Utc ? "UTC" : timeZoneId;
-        return $"{local.ToString("dd/MM/yyyy HH:mm", Spanish)} ({zoneLabel})";
+        return $"{texts.FormatDate(local)} ({zoneLabel})";
     }
 
     private static string Encode(string value) => WebUtility.HtmlEncode(value);
