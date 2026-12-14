@@ -39,6 +39,12 @@ param fcmProjectId string = ''
 @description('Optional Key Vault secret name holding the Firebase service account JSON (injected into yuzuy-worker as Firebase__CredentialsJson).')
 param fcmServiceAccountSecretName string = ''
 
+@description('Client ID of the yuzuy-graph app registration in the Entra External ID tenant, used by yuzuy-worker to delete the Entra users of deleted accounts (ADR 0011). Empty disables it.')
+param graphClientId string = ''
+
+@description('Key Vault secret name holding the yuzuy-graph client secret (injected into yuzuy-worker as Graph__ClientSecret).')
+param graphClientSecretName string = ''
+
 @description('Minimum replica count for yuzuy-api (0 = scale to zero while idle; use 1 in prod to avoid cold starts).')
 @minValue(0)
 @maxValue(5)
@@ -528,6 +534,8 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   ]
 }
 
+var deleteEntraUsers = !empty(graphClientId) && !empty(graphClientSecretName)
+
 resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) {
   name: '${namePrefix}-worker'
   location: location
@@ -541,15 +549,26 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
     managedEnvironmentId: containerAppsEnv.id
     configuration: {
       activeRevisionsMode: 'Single'
-      secrets: !empty(fcmServiceAccountSecretName)
-        ? [
-            {
-              name: 'firebase-service-account'
-              keyVaultUrl: '${keyVault.properties.vaultUri}secrets/${fcmServiceAccountSecretName}'
-              identity: workerIdentity.id
-            }
-          ]
-        : []
+      secrets: concat(
+        !empty(fcmServiceAccountSecretName)
+          ? [
+              {
+                name: 'firebase-service-account'
+                keyVaultUrl: '${keyVault.properties.vaultUri}secrets/${fcmServiceAccountSecretName}'
+                identity: workerIdentity.id
+              }
+            ]
+          : [],
+        deleteEntraUsers
+          ? [
+              {
+                name: 'graph-client-secret'
+                keyVaultUrl: '${keyVault.properties.vaultUri}secrets/${graphClientSecretName}'
+                identity: workerIdentity.id
+              }
+            ]
+          : []
+      )
     }
     template: {
       containers: [
@@ -609,6 +628,23 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
                   {
                     name: 'Firebase__CredentialsJson'
                     secretRef: 'firebase-service-account'
+                  }
+                ]
+              : [],
+            // Without Graph__* the worker keeps deleted accounts' Entra users queued (ADR 0011).
+            deleteEntraUsers
+              ? [
+                  {
+                    name: 'Graph__TenantId'
+                    value: entraTenantId
+                  }
+                  {
+                    name: 'Graph__ClientId'
+                    value: graphClientId
+                  }
+                  {
+                    name: 'Graph__ClientSecret'
+                    secretRef: 'graph-client-secret'
                   }
                 ]
               : []

@@ -14,6 +14,7 @@ builder.Services.AddSingleton<CheckActivity>();
 builder.Services.AddHostedService<CheckSchedulerWorker>();
 builder.Services.AddHostedService<RollupAndRetentionWorker>();
 builder.Services.AddHostedService<EmailDispatchWorker>();
+builder.Services.AddHostedService<IdentityDeletionWorker>();
 
 var host = builder.Build();
 host.Run();
