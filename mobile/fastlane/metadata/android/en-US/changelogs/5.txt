@@ -1,0 +1,5 @@
+What's new in Yuzuy 0.1.4:
+• The app now speaks English and Spanish. It starts in your phone's language, and you can switch it in Settings.
+• Push notifications and alert emails arrive in your language.
+• New theme choice in Settings: System, Light or Dark.
+• Your profile time zone now comes from your phone the first time, so quiet hours line up.
