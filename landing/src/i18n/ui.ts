@@ -1,0 +1,67 @@
+/**
+ * The landing is in Spanish at the root (the URLs Google Play and the app already link to) and in English under
+ * /en/ (ADR 0010). Visitors land on their browser's language; the switcher stores an explicit choice.
+ */
+export type Lang = 'es' | 'en';
+
+export const LANGS: Lang[] = ['es', 'en'];
+
+/** Same key as the web app, so a choice made in one place reads the same in the other (different origins, though). */
+export const LANGUAGE_STORAGE_KEY = 'yuzuy.language';
+
+/** `/privacy` → `/privacy` (es) or `/en/privacy` (en). Paths are written once, without the language. */
+export function localizedPath(lang: Lang, path: string): string {
+  if (lang === 'es') return path;
+  return path === '/' ? '/en/' : `/en${path}`;
+}
+
+export const ui = {
+  es: {
+    htmlLang: 'es',
+    ogLocale: 'es_ES',
+    skipToContent: 'Ir al contenido principal',
+    mainNav: 'Navegación principal',
+    nav: {
+      features: 'Capacidades',
+      security: 'Seguridad',
+      privacy: 'Privacidad',
+      deleteAccount: 'Eliminar cuenta',
+      openWebApp: 'Abrir app web',
+    },
+    featuresAnchor: 'capacidades',
+    securityAnchor: 'seguridad',
+    contentAnchor: 'contenido',
+    switchLabel: 'English',
+    switchTitle: 'Read this page in English',
+    footerTagline: 'Monitorización de APIs y servicios',
+    footer: {
+      privacy: 'Política de privacidad',
+      terms: 'Términos de servicio',
+      deleteAccount: 'Eliminar cuenta',
+    },
+  },
+  en: {
+    htmlLang: 'en',
+    ogLocale: 'en_US',
+    skipToContent: 'Skip to main content',
+    mainNav: 'Main navigation',
+    nav: {
+      features: 'Features',
+      security: 'Security',
+      privacy: 'Privacy',
+      deleteAccount: 'Delete account',
+      openWebApp: 'Open web app',
+    },
+    featuresAnchor: 'features',
+    securityAnchor: 'security',
+    contentAnchor: 'content',
+    switchLabel: 'Español',
+    switchTitle: 'Leer esta página en español',
+    footerTagline: 'API and service monitoring',
+    footer: {
+      privacy: 'Privacy policy',
+      terms: 'Terms of service',
+      deleteAccount: 'Delete account',
+    },
+  },
+} as const;

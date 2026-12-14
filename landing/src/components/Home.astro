@@ -1,0 +1,295 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { localizedPath, ui, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const anchors = ui[lang];
+const testersUrl = 'https://groups.google.com/g/yuzuy-testers';
+const githubUrl = 'https://github.com/chelomama-dev/yuzuy';
+
+const copy = {
+  es: {
+    title: 'Yuzuy — Monitorización de APIs y servicios desde la web y el móvil',
+    description:
+      'Monitorización 24/7 de APIs, contratos JSONPath, latencia real DNS/TCP/TLS/TTFB, certificados SSL y diffs de incidencias en la web y en el móvil.',
+    eyebrow: 'Monitorización 24/7 · Web y Android',
+    heading: 'Monitoriza tus APIs más allá del 200 OK.',
+    lead: 'Yuzuy detecta regresiones de contrato, degradaciones de latencia antes de una caída, certificados SSL próximos a caducar y te muestra el diff exacto de la incidencia, en el navegador o en tu móvil.',
+    startWeb: 'Empezar en la web',
+    joinBeta: 'Unirse a la beta en Android',
+    viewCode: 'Ver código en GitHub',
+    meta: 'Sin anuncios · Sin rastreadores · Código abierto',
+    previewLabel: 'Vista previa de una comprobación de Yuzuy',
+    latencyTitle: 'Desglose de latencia',
+    diffTitle: 'Diff móvil · Último OK vs. Fallo',
+    featuresTitle: 'Diseñada para desarrolladores y equipos pequeños',
+    featuresLead: 'Señal técnica clara en segundos desde el teléfono, sin paneles sobrecargados ni suites empresariales.',
+    features: [
+      {
+        kicker: 'Contratos',
+        title: 'Aserciones combinables',
+        text: 'Valida código HTTP, expresiones JSONPath, regex en el cuerpo, cabeceras, latencia máxima y días de validez SSL. Detecta errores envueltos en un 200 OK.',
+      },
+      {
+        kicker: 'Telemetría real',
+        title: 'DNS, TCP, TLS y TTFB',
+        text: 'Cada comprobación mide fase a fase dónde está el cuello de botella y marca el monitor como DEGRADED antes de que caiga del todo.',
+      },
+      {
+        kicker: 'Certificados',
+        title: 'Vigilancia SSL automática',
+        text: 'Inspección directa del certificado X.509 del servidor con avisos anticipados a 14, 7 y 1 día de su caducidad.',
+      },
+      {
+        kicker: 'Alertas',
+        title: 'Push y email al caer y al recuperarse',
+        text: 'Te avisamos con una notificación push y un email cuando un monitor falla y otra vez cuando se recupera. Desde la alerta ves el diff entre la última respuesta correcta y la fallida, y confirmas la incidencia para que tu equipo sepa quién la atiende.',
+      },
+      {
+        kicker: 'Equipos',
+        title: 'Multi-equipo y horas de silencio',
+        text: 'Organiza monitores por equipo y proyecto con invitaciones verificadas por correo, roles y horas de silencio personales en tu zona horaria.',
+      },
+      {
+        kicker: 'Productividad',
+        title: 'Importación desde cURL',
+        text: 'Pega un comando cURL para rellenar método, URL, cabeceras y cuerpo en segundos, o ejecuta una comprobación inmediata desde Azure o tu dispositivo.',
+      },
+    ],
+    securityTitle: 'Privacidad y seguridad por defecto',
+    securityLead: 'Construida sobre .NET 10, Azure y Flutter con el principio de mínimos datos y máxima transparencia.',
+    trust: [
+      {
+        title: 'Secretos de monitores cifrados en reposo',
+        text: 'Las cabeceras sensibles (Authorization, X-API-Key) y los cuerpos de petición se cifran con Azure Key Vault y nunca se devuelven en texto plano.',
+      },
+      {
+        title: 'Protección SSRF a nivel de socket',
+        text: 'El worker valida cada dirección IP resuelta antes de abrir la conexión, bloqueando rangos privados, loopback y metadatos cloud incluso tras redirecciones.',
+      },
+      {
+        title: 'Aislamiento estricto por equipo',
+        text: 'Cada recurso pertenece a un equipo y exige pertenencia verificada. Los usuarios ajenos siempre reciben 404 para evitar enumeración de identificadores.',
+      },
+      {
+        title: 'Sin anuncios ni analítica de terceros',
+        text: 'Firebase se utiliza exclusivamente para entregar notificaciones push. Puedes eliminar tu cuenta y todos tus datos desde Ajustes o desde esta web.',
+      },
+    ],
+    betaTitle: 'Versión 0.1 en Android',
+    betaLeadBefore:
+      'Yuzuy está preparando su publicación inicial en Google Play. Si quieres participar en la prueba cerrada, únete al grupo de testers; para soporte, escríbenos a ',
+    joinTesters: 'Unirse al grupo de testers',
+    readPrivacy: 'Leer política de privacidad',
+  },
+  en: {
+    title: 'Yuzuy — API and service monitoring on the web and on your phone',
+    description:
+      '24/7 monitoring of APIs, JSONPath contracts, real DNS/TCP/TLS/TTFB latency, SSL certificates and incident diffs on the web and on your phone.',
+    eyebrow: '24/7 monitoring · Web and Android',
+    heading: 'Monitor your APIs beyond 200 OK.',
+    lead: 'Yuzuy catches contract regressions, latency that degrades before an outage and SSL certificates about to expire, and shows you the exact diff of the incident, in your browser or on your phone.',
+    startWeb: 'Start on the web',
+    joinBeta: 'Join the Android beta',
+    viewCode: 'View the code on GitHub',
+    meta: 'No ads · No trackers · Open source',
+    previewLabel: 'Preview of a Yuzuy check',
+    latencyTitle: 'Latency breakdown',
+    diffTitle: 'Mobile diff · Last OK vs. failure',
+    featuresTitle: 'Built for developers and small teams',
+    featuresLead: 'A clear technical signal in seconds from your phone, without cluttered dashboards or enterprise suites.',
+    features: [
+      {
+        kicker: 'Contracts',
+        title: 'Combinable assertions',
+        text: 'Check the HTTP status, JSONPath expressions, regex on the body, headers, maximum latency and days of SSL validity. Catches errors wrapped in a 200 OK.',
+      },
+      {
+        kicker: 'Real telemetry',
+        title: 'DNS, TCP, TLS and TTFB',
+        text: 'Every check measures each phase to find the bottleneck, and marks the monitor DEGRADED before it goes down completely.',
+      },
+      {
+        kicker: 'Certificates',
+        title: 'Automatic SSL watch',
+        text: "Direct inspection of the server's X.509 certificate, with early warnings 14, 7 and 1 day before it expires.",
+      },
+      {
+        kicker: 'Alerts',
+        title: 'Push and email when it fails and recovers',
+        text: 'You get a push notification and an email when a monitor fails, and again when it recovers. From the alert you see the diff between the last good response and the failed one, and you acknowledge the incident so your team knows who is on it.',
+      },
+      {
+        kicker: 'Teams',
+        title: 'Multiple teams and quiet hours',
+        text: 'Organize monitors by team and project, with email-verified invitations, roles and personal quiet hours in your time zone.',
+      },
+      {
+        kicker: 'Productivity',
+        title: 'Import from cURL',
+        text: 'Paste a cURL command to fill in the method, URL, headers and body in seconds, or run a check right away from Azure or from your device.',
+      },
+    ],
+    securityTitle: 'Private and secure by default',
+    securityLead: 'Built on .NET 10, Azure and Flutter, collecting as little data as possible and being open about it.',
+    trust: [
+      {
+        title: 'Monitor secrets encrypted at rest',
+        text: 'Sensitive headers (Authorization, X-API-Key) and request bodies are encrypted with Azure Key Vault and are never returned in plain text.',
+      },
+      {
+        title: 'Socket-level SSRF protection',
+        text: 'The worker checks every resolved IP address before opening the connection, blocking private ranges, loopback and cloud metadata, even after redirects.',
+      },
+      {
+        title: 'Strict team isolation',
+        text: 'Every resource belongs to a team and requires verified membership. Outsiders always get a 404, so IDs cannot be probed.',
+      },
+      {
+        title: 'No ads and no third-party analytics',
+        text: 'Firebase is used only to deliver push notifications. You can delete your account and all your data from Settings or from this website.',
+      },
+    ],
+    betaTitle: 'Version 0.1 on Android',
+    betaLeadBefore:
+      'Yuzuy is getting ready for its first release on Google Play. To join the closed test, join the testers group; for support, write to ',
+    joinTesters: 'Join the testers group',
+    readPrivacy: 'Read the privacy policy',
+  },
+}[lang];
+---
+
+<BaseLayout lang={lang} title={copy.title} description={copy.description} path="/">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          {copy.eyebrow}
+        </p>
+        <h1>{copy.heading}</h1>
+        <p class="hero-lead">{copy.lead}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://app.getyuzuy.com">{copy.startWeb}</a>
+          <a class="btn btn-secondary" href={testersUrl} rel="noopener noreferrer" target="_blank">{copy.joinBeta}</a>
+          <a class="btn btn-secondary" href={githubUrl} rel="noopener noreferrer" target="_blank">{copy.viewCode}</a>
+        </div>
+        <p class="hero-meta">{copy.meta}</p>
+      </div>
+
+      <aside class="telemetry-panel" aria-label={copy.previewLabel}>
+        <div class="telemetry-head">
+          <div class="endpoint-label mono">
+            <span class="method-pill">POST</span>
+            <span>api.acme.dev/v1/checkout</span>
+          </div>
+          <span class="status-pill status-degraded mono">DEGRADED · 612 ms</span>
+        </div>
+
+        <div class="telemetry-body">
+          <div>
+            <p class="timing-block-title mono">{copy.latencyTitle}</p>
+            <div class="waterfall mono">
+              <div class="waterfall-row">
+                <span>DNS</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-dns"></span></div>
+                <span>14 ms</span>
+              </div>
+              <div class="waterfall-row">
+                <span>TCP</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-tcp"></span></div>
+                <span>28 ms</span>
+              </div>
+              <div class="waterfall-row">
+                <span>TLS</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-tls"></span></div>
+                <span>49 ms</span>
+              </div>
+              <div class="waterfall-row">
+                <span>TTFB</span>
+                <div class="waterfall-track"><span class="waterfall-bar bar-ttfb"></span></div>
+                <span>521 ms</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p class="timing-block-title mono">{copy.diffTitle}</p>
+            <div class="diff-box mono">
+              <span class="diff-line diff-ok">- &#123; "status": "ok", "gateway": "ready" &#125;</span>
+              <span class="diff-line diff-fail">+ &#123; "status": "error", "code": "UPSTREAM_TIMEOUT" &#125;</span>
+            </div>
+          </div>
+
+          <div class="assertion-row mono">
+            <span class="assertion-tag">HTTP 200</span>
+            <span class="assertion-tag">$.status == "ok"</span>
+            <span class="assertion-tag">TTFB &lt; 500ms</span>
+            <span class="assertion-tag">SSL &gt; 14d (42d)</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id={anchors.featuresAnchor} class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>{copy.featuresTitle}</h2>
+        <p class="section-lead">{copy.featuresLead}</p>
+      </div>
+
+      <div class="feature-grid">
+        {
+          copy.features.map((f) => (
+            <article class="feature-card">
+              <span class="feature-kicker">{f.kicker}</span>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id={anchors.securityAnchor} class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>{copy.securityTitle}</h2>
+        <p class="section-lead">{copy.securityLead}</p>
+      </div>
+
+      <div class="trust-grid">
+        {
+          copy.trust.map((item) => (
+            <div class="trust-item">
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="beta" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>{copy.betaTitle}</h2>
+        <p class="section-lead">
+          {copy.betaLeadBefore}<a href="mailto:hola@getyuzuy.com">hola@getyuzuy.com</a>.
+        </p>
+      </div>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" href={testersUrl} rel="noopener noreferrer" target="_blank">{copy.joinTesters}</a>
+        <a class="btn btn-secondary" href={localizedPath(lang, '/privacy')}>{copy.readPrivacy}</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

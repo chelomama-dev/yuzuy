@@ -44,4 +44,10 @@ Push notifications and alert emails are written by the server (`Yuzuy.Worker`), 
 - Every UI string in `web/` and `mobile/` moves to translation files; new UI text goes into both languages.
 - `AGENTS.md`, `README.md` and `PRODUCT.md` stop saying the UI is Spanish only.
 - New mobile packages: `shared_preferences` (theme and the local language copy) and `flutter_timezone` (device time zone).
-- Out of scope for now: translating the landing site and the store listings, and deleting the user from Entra on `DELETE /api/me` (separate change).
+- Out of scope at first: translating the landing site and the store listings, and deleting the user from Entra on `DELETE /api/me`. All three followed on 2026-12-14 (Entra deletion in [ADR 0011](0011-delete-the-entra-user.md)).
+
+## Addendum (2026-12-14): the landing site
+
+- `getyuzuy.com` is in Spanish at the root (`/`, `/privacy`, `/terms`, `/delete-account`, the URLs Google Play and the app already link to) and in English under `/en/` (`/en/privacy`, …).
+- On a first visit a small inline script sends the visitor to their browser language, with the same rule as the web app: Spanish for `es-*`, English for anything else. The header switcher saves an explicit choice in `localStorage` (`yuzuy.language`), and that choice wins. Crawlers are not redirected; `hreflang` links and the sitemap tie each page to its translation, with English as `x-default`.
+- The Spanish legal texts prevail; the English pages say so.

@@ -3,6 +3,15 @@
 Static landing page and Google Play legal pages (`/privacy`, `/delete-account`,
 `/terms`) built with Astro and deployed as Cloudflare Workers static assets.
 
+## Languages
+
+Spanish lives at the root (`src/pages/*.astro`) and English under `/en/`
+(`src/pages/en/*.astro`); the shared header, footer and switcher strings are in
+`src/i18n/ui.ts`, and the home page copy for both languages is in
+`src/components/Home.astro`. A first visit follows the browser language and the
+switcher's choice is remembered (ADR 0010). Every text change goes into both
+languages; for the legal pages the Spanish text prevails.
+
 ## Commands (from `landing/`)
 
 ```bash

@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  lang="en"
+  title="Terms of service — Yuzuy"
+  description="Terms of use of the Yuzuy app and monitoring services."
+  path="/terms"
+>
+  <article class="prose-page">
+    <div class="container prose">
+      <h1>Yuzuy terms of service</h1>
+      <p class="prose-meta">
+        Last updated: December 2, 2026 · getyuzuy.com · This is a translation of the
+        <a href="/terms" hreflang="es" lang="es" data-lang-switch="es">Spanish version</a>, which prevails if they differ.
+      </p>
+
+      <h2>1. The service</h2>
+      <p>
+        <strong>Yuzuy</strong> offers a mobile app and a service that periodically monitors APIs, HTTP endpoints
+        and SSL/TLS certificates for developers and engineering teams. By creating an account or using the app,
+        you accept these terms.
+      </p>
+
+      <h2>2. Acceptable use</h2>
+      <p>You agree to use Yuzuy only on systems, domains and APIs that you own or are expressly authorized to monitor. You may not:</p>
+      <ul>
+        <li>Use monitors for denial-of-service attacks, unauthorized scans or abusive load testing.</li>
+        <li>Try to bypass the network protections (SSRF) or access other teams' resources.</li>
+        <li>Store unlawful content or infringe the rights of others.</li>
+      </ul>
+
+      <h2>3. Account and security</h2>
+      <p>
+        You are responsible for keeping access to your email address secure, and the credentials or headers you
+        set up in your monitors. You can close your account at any time from the app or from
+        <a href="/en/delete-account">getyuzuy.com/en/delete-account</a>.
+      </p>
+
+      <h2>4. Availability and limitation of liability</h2>
+      <p>
+        Yuzuy is provided "as is" and "as available", especially during its beta. While we work to provide
+        reliable checks and timely alerts, we do not guarantee uninterrupted availability and accept no liability
+        for indirect damages, lost profits or outages of the monitored services.
+      </p>
+
+      <h2>5. Privacy</h2>
+      <p>
+        The processing of your personal data is governed by our <a href="/en/privacy">Privacy policy</a>.
+      </p>
+
+      <h2>6. Contact</h2>
+      <p>
+        For any question about these terms or the service, write to <a href="mailto:hola@getyuzuy.com">hola@getyuzuy.com</a>.
+      </p>
+    </div>
+  </article>
+</BaseLayout>

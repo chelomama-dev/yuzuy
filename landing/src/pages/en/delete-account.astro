@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  lang="en"
+  title="Delete account — Yuzuy"
+  description="How to permanently delete your Yuzuy account and all your personal data from the app or from the web."
+  path="/delete-account"
+>
+  <article class="prose-page">
+    <div class="container prose">
+      <h1>Delete your Yuzuy account</h1>
+      <p class="prose-meta">App: Yuzuy (dev.chelomama.yuzuy) · Permanent deletion of the account and its data</p>
+
+      <p>
+        You can delete your <strong>Yuzuy</strong> account and the personal data tied to it at any time, either
+        directly from the Android app or by email if you have already uninstalled it.
+      </p>
+
+      <h2>Option 1: Delete it right away from the app (recommended)</h2>
+      <ol>
+        <li>Open the <strong>Yuzuy</strong> app and sign in to your account.</li>
+        <li>Tap the <strong>Settings</strong> icon in the top bar.</li>
+        <li>Scroll down to the <strong>Privacy and account</strong> section.</li>
+        <li>Tap <strong>Delete account</strong> and confirm in the dialog.</li>
+      </ol>
+      <p>
+        The deletion runs immediately against our API (<span class="mono">DELETE /api/me</span>) and signs you out
+        on the device.
+      </p>
+
+      <h2>Option 2: Request by email (if you already uninstalled the app)</h2>
+      <p>
+        Email <a href="mailto:privacidad@getyuzuy.com?subject=Yuzuy%20account%20deletion%20request">privacidad@getyuzuy.com</a> from the address of your Yuzuy account with the subject <strong>"Yuzuy account deletion request"</strong>. We will verify that you own the address and complete the permanent deletion within <strong>7 days</strong>.
+      </p>
+
+      <h2>What gets deleted and what happens to your teams</h2>
+      <ul>
+        <li>
+          <strong>Deleted permanently:</strong> your user profile (email address, display name, user ID,
+          language, time zone and quiet hours), all your registered devices and FCM push tokens, your team
+          memberships and the pending invitations you sent.
+        </li>
+        <li>
+          <strong>Your sign-in account:</strong> the Microsoft Entra External ID account you sign in with (email and
+          password) is also deleted permanently, a few minutes later.
+        </li>
+        <li>
+          <strong>Teams where you are the only member:</strong> deleted completely, with all their projects,
+          monitors, check history and incidents.
+        </li>
+        <li>
+          <strong>Teams shared with other members:</strong> the team stays active for everyone else; if you were
+          the only admin, the longest-standing member becomes admin automatically. Past incidents you acknowledged
+          keep the team's technical record but are unlinked from your user ID
+          (<span class="mono">acknowledgedByUserId = null</span>).
+        </li>
+      </ul>
+
+      <div class="callout">
+        <p>
+          <strong>Note:</strong> This cannot be undone. If you sign up again with the same email in the future, a
+          new, empty account is created.
+        </p>
+      </div>
+
+      <p>
+        See all the details on how we handle data in our <a href="/en/privacy">Privacy policy</a>.
+      </p>
+    </div>
+  </article>
+</BaseLayout>
