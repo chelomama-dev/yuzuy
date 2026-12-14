@@ -9,6 +9,7 @@ import 'package:yuzuy/app/router.dart';
 import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/config/app_config.dart';
+import 'package:yuzuy/core/preferences/theme_mode_provider.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 
@@ -83,7 +84,7 @@ class _YuzuyAppState extends ConsumerState<YuzuyApp> {
     return MaterialApp.router(
       title: 'Yuzuy',
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(themeModeProvider),
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       locale: const Locale('es', 'ES'),

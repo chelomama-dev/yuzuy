@@ -5,6 +5,7 @@ import 'package:yuzuy/app/theme.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/config/app_config.dart';
 import 'package:yuzuy/core/links/link_opener.dart';
+import 'package:yuzuy/core/preferences/theme_mode_provider.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/settings/data/me_repository.dart';
@@ -195,6 +196,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               ? 'Modo desarrollo'
               : null,
         ),
+        const SectionTitle('Apariencia'),
+        const _ThemeModeSelector(),
         const SectionTitle('Zona horaria'),
         DropdownButtonFormField<String>(
           key: const Key('timezone-dropdown'),
@@ -357,6 +360,40 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       ],
     );
   }
+}
+
+/// Applied and stored on the device at once: it is not part of the profile.
+class _ThemeModeSelector extends ConsumerWidget {
+  const _ThemeModeSelector();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SizedBox(
+    width: double.infinity,
+    child: SegmentedButton<ThemeMode>(
+      key: const Key('theme-mode-selector'),
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(
+          value: ThemeMode.system,
+          icon: Icon(Icons.brightness_auto_outlined),
+          label: Text('Sistema'),
+        ),
+        ButtonSegment(
+          value: ThemeMode.light,
+          icon: Icon(Icons.light_mode_outlined),
+          label: Text('Claro'),
+        ),
+        ButtonSegment(
+          value: ThemeMode.dark,
+          icon: Icon(Icons.dark_mode_outlined),
+          label: Text('Oscuro'),
+        ),
+      ],
+      selected: {ref.watch(themeModeProvider)},
+      onSelectionChanged: (selection) =>
+          ref.read(themeModeProvider.notifier).select(selection.single),
+    ),
+  );
 }
 
 class _ProfileCard extends StatelessWidget {
