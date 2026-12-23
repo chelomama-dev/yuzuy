@@ -6,11 +6,12 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 
 ## What `main.bicep` provisions
 
-- **Log Analytics Workspace** + **Application Insights** for container logs and OpenTelemetry (`APPLICATIONINSIGHTS_CONNECTION_STRING`).
+- **Log Analytics Workspace** + **Application Insights** for container logs, and for the requests, dependencies and warnings the apps send with OpenTelemetry (`APPLICATIONINSIGHTS_CONNECTION_STRING`). Traces are capped at one every two seconds per replica, so the request counts in the workbook are partial under load; the `Requests` platform metric counts them all.
+- **Metric alerts** by email (with `alertEmail`): API 5xx, rejected (4xx) requests, restarts, and SQL DTU.
 - **Two User-Assigned Managed Identities** (`yuzuy-<env>-api-id`, `yuzuy-<env>-worker-id`) — zero connection-string passwords or storage keys.
 - **Azure Key Vault** (RBAC-enabled, soft delete, optional purge protection) + RSA 2048 **`dataprotection`** key for wrapping ASP.NET Core Data Protection keys (`DataProtection__KeyVaultKeyId`).
 - **Azure SQL Server** (Entra-only authentication) + **database `yuzuydb` on the Basic DTU tier** (5 DTU, 2 GB, fixed price; `sqlSkuName` scales it to `S0`/`S1`). See [ADR 0006](../docs/adr/0006-basic-sql-and-free-plan-limits.md).
-- **Azure Storage Account** (Shared Key access disabled) + **`alerts` queue** with `Storage Queue Data Contributor` RBAC assignments.
+- **Azure Storage Account** (Shared Key access disabled) + **`alerts` queue**, reserved for Phase 3. Nothing uses it, so no identity has access to it.
 - **Azure Communication Services Email** (`emailDomainName`, default `getyuzuy.com`): an Email Communication Service with the customer-managed domain and sender `alertas@`, engagement tracking off, data in Europe, and a Communication Service the worker identity can send through (*Communication and Email Service Owner* on that resource only). See [ADR 0009](../docs/adr/0009-email-alerts-with-acs.md).
 - **Azure Container Apps Environment** running:
   - **`yuzuy-<env>-api`**: external HTTPS ingress on port `8080`, `/alive` + `/health` probes, Entra JWT auth.

@@ -119,7 +119,6 @@ var namePrefix = '${baseName}-${environmentName}'
 var keyVaultCryptoUserRoleId = '12338af0-0e69-4776-bea7-57ae8d297424'
 var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 var keyVaultSecretsOfficerRoleId = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
-var storageQueueDataContributorRoleId = '974c5e8b-45b9-4653-ba55-5f855dd0fb88'
 // Communication and Email Service Owner: the role Microsoft documents for sending with Entra ID (ADR 0009).
 var communicationEmailServiceOwnerRoleId = '09976791-48a7-449e-bb21-39d1a415f350'
 
@@ -241,16 +240,6 @@ resource workerKvCryptoRole 'Microsoft.Authorization/roleAssignments@2022-04-01'
   }
 }
 
-resource apiKvSecretsRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(keyVault.id, apiIdentity.id, keyVaultSecretsUserRoleId)
-  scope: keyVault
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRoleId)
-    principalId: apiIdentity.properties.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
 resource ownerKvSecretsOfficerRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(keyVaultOwnerObjectId)) {
   name: guid(keyVault.id, keyVaultOwnerObjectId, keyVaultSecretsOfficerRoleId)
   scope: keyVault
@@ -318,7 +307,9 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
 }
 
 // ---------------------------------------------------------------------------
-// Azure Storage Account + Queue Service (Managed Identity only, no shared keys)
+// Azure Storage Account + Queue Service (no shared keys)
+// Reserved for Phase 3 (ADR 0009). Nothing uses the queue yet, so no identity has a role on it: grant
+// Storage Queue Data Contributor to the one that needs it when it does.
 // ---------------------------------------------------------------------------
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' = {
@@ -345,32 +336,6 @@ resource queueService 'Microsoft.Storage/storageAccounts/queueServices@2023-05-0
 resource alertsQueue 'Microsoft.Storage/storageAccounts/queueServices/queues@2023-05-01' = {
   parent: queueService
   name: 'alerts'
-}
-
-resource apiQueueRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storageAccount.id, apiIdentity.id, storageQueueDataContributorRoleId)
-  scope: storageAccount
-  properties: {
-    roleDefinitionId: subscriptionResourceId(
-      'Microsoft.Authorization/roleDefinitions',
-      storageQueueDataContributorRoleId
-    )
-    principalId: apiIdentity.properties.principalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-resource workerQueueRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(storageAccount.id, workerIdentity.id, storageQueueDataContributorRoleId)
-  scope: storageAccount
-  properties: {
-    roleDefinitionId: subscriptionResourceId(
-      'Microsoft.Authorization/roleDefinitions',
-      storageQueueDataContributorRoleId
-    )
-    principalId: workerIdentity.properties.principalId
-    principalType: 'ServicePrincipal'
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -568,8 +533,6 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
   }
   dependsOn: [
     apiKvCryptoRole
-    apiKvSecretsRole
-    apiQueueRole
   ]
 }
 
@@ -699,7 +662,6 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
   dependsOn: [
     workerKvCryptoRole
     workerKvSecretsRole
-    workerQueueRole
     workerEmailRole
   ]
 }
