@@ -47,12 +47,14 @@ builder.Services.AddRequestLocalization(options =>
     options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
 });
 builder.AddRequestLimits();
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseRequestLocalization();
 // Gives ProblemDetails bodies to errors the framework returns empty (binding failures, 401, unknown routes).
