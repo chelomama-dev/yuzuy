@@ -67,6 +67,8 @@ The HTTP contract between the backend (`src/Yuzuy.Api`) and the Flutter app (`mo
   ```
   - Validation errors (`400`) include an `errors` map (`field -> string[]`).
   - Business rule errors (`409 Conflict`) and free-plan rate limits (`429 Too Many Requests`) include a user-facing `detail` ready to display in the UI, in the language of the request's `Accept-Language` header (`en` or `es`; English otherwise). Clients send their current UI language in that header on every request.
+- **Request rate** ([ADR 0012](adr/0012-account-and-request-limits.md)): each user can send a burst of 60 requests, refilled at 2 per second, with at most 10 in progress at once. Beyond that, any `/api` endpoint returns `429 Too Many Requests` with a `Retry-After` header (seconds) and a localized `detail` (`"Demasiadas peticiones. Espera unos segundos y vuelve a intentarlo."`).
+- **Request size:** bodies over 1 MB return `413 Content Too Large`.
 
 ---
 
@@ -206,6 +208,7 @@ Request:
   ]
 }
 ```
+- `409 Conflict`: the caller is already in 5 teams, whatever their role (`"Has alcanzado el límite de 5 equipos. Sal de uno para crear o unirte a otro."`).
 
 ### `GET /api/teams/{teamId}`
 Returns the team details and its members (ordered by `role` desc, then `displayName` / `email`).
@@ -273,7 +276,7 @@ Request:
 }
 ```
 - `201 Created`: returns the created invitation object.
-- `409 Conflict`: user with that email is already a member (`"Esa persona ya forma parte del equipo."`) or an open invitation already exists (`"Ya existe una invitación pendiente para ese correo."`).
+- `409 Conflict`: user with that email is already a member (`"Esa persona ya forma parte del equipo."`) or an open invitation already exists (`"Ya existe una invitación pendiente para ese correo."`), or the team already has 20 members and open invitations (`"El equipo ha alcanzado el límite de 20 miembros, contando las invitaciones pendientes."`).
 
 ### `DELETE /api/teams/{teamId}/invitations/{invitationId}` (*admin*)
 Cancels an open invitation.
@@ -286,6 +289,7 @@ Accepts an open invitation whose `email` matches the caller's verified email, ad
 
 - `200 OK`: returns the joined team (`GET /api/teams/{teamId}` shape).
 - `404 Not Found`: invitation does not exist, belongs to another email, or is expired.
+- `409 Conflict`: the caller is already in 5 teams (`"Has alcanzado el límite de 5 equipos. Sal de uno para crear o unirte a otro."`). The invitation stays open.
 
 ### `POST /api/invitations/{invitationId}/decline`
 Declines and deletes an open invitation matching the caller's verified email.
@@ -325,7 +329,7 @@ Request:
 ```
 - `name`: required, trimmed, 1–80 characters, unique within the team (case-insensitive).
 - `201 Created` (`Location: /api/teams/{teamId}/projects/{projectId}`): returns the created project object.
-- `409 Conflict`: `"Ya existe un proyecto con ese nombre en el equipo."`
+- `409 Conflict`: `"Ya existe un proyecto con ese nombre en el equipo."`, or the team already has 20 projects (`"El equipo ha alcanzado el límite de 20 proyectos."`).
 
 ### `PATCH /api/teams/{teamId}/projects/{projectId}`
 Renames a project (`name`, 1–80 characters).
@@ -711,6 +715,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
+- **2026-12-23:** Account and request limits ([ADR 0012](adr/0012-account-and-request-limits.md)): at most 5 teams per user (`409` on create and on accepting an invitation), 20 members plus open invitations per team and 20 projects per team (`409`), a request rate per user (`429` with `Retry-After` on any endpoint) and a 1 MB body limit (`413`). Nobody loses what they already have.
 - **2026-12-14:** `DELETE /api/me` also deletes the user from Microsoft Entra External ID, permanently, through Microsoft Graph from the worker ([ADR 0011](adr/0011-delete-the-entra-user.md)). The response is unchanged.
 - **2026-12-14:** `timeZone` stays a non-null string in `GET /api/me` (`"UTC"` until set) because released app versions cannot read `null`; the new `timeZoneChosen` boolean says whether the user has set one ([ADR 0010](adr/0010-language-and-device-defaults.md)).
 - **2026-12-14:** Language and device defaults ([ADR 0010](adr/0010-language-and-device-defaults.md)): user-facing `409`/`429` `detail` messages follow `Accept-Language` (`en`/`es`) instead of always being Spanish; nullable `language` (`"en"`/`"es"`) in `GET /api/me` and optional in `PATCH /api/me`; `timeZone` is now nullable (new users start with `null` instead of `"UTC"`, and existing `"UTC"` users are reset to `null`) and the client sends the device value once while it is `null`. Push notifications and alert emails follow `language`.
