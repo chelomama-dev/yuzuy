@@ -55,7 +55,8 @@ describe('CheckHistoryTable', () => {
     const [, okRow, failRow] = screen.getAllByRole('row');
 
     const okBadge = within(okRow).getByText('OK');
-    expect(okBadge).toHaveStyle({ color: 'var(--up-ink)' });
+    // The inline value: computed styles resolve var(), and the stylesheet isn't loaded here.
+    expect(okBadge.style.color).toBe('var(--up-ink)');
     expect(within(failRow).getByText('Status 500 (esperado 200)')).toHaveClass('text-[var(--down-ink)]');
   });
 });

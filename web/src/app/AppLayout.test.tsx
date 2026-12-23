@@ -19,6 +19,12 @@ describe('AppLayout theme toggle', () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
+    // A dark system theme, whatever the test DOM reports by default.
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('dark') }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('follows the system theme until the user picks one', () => {
