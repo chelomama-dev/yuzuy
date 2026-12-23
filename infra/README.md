@@ -13,6 +13,7 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 - **Azure SQL Server** (Entra-only authentication) + **database `yuzuydb` on the Basic DTU tier** (5 DTU, 2 GB, fixed price; `sqlSkuName` scales it to `S0`/`S1`). See [ADR 0006](../docs/adr/0006-basic-sql-and-free-plan-limits.md).
 - **Azure Storage Account** (Shared Key access disabled) + **`alerts` queue**, reserved for Phase 3. Nothing uses it, so no identity has access to it.
 - **Azure Communication Services Email** (`emailDomainName`, default `getyuzuy.com`): an Email Communication Service with the customer-managed domain and sender `alertas@`, engagement tracking off, data in Europe, and a Communication Service the worker identity can send through (*Communication and Email Service Owner* on that resource only). See [ADR 0009](../docs/adr/0009-email-alerts-with-acs.md).
+- **Delete locks** on the database and the Key Vault.
 - **Azure Container Apps Environment** running:
   - **`yuzuy-<env>-api`**: external HTTPS ingress on port `8080`, `/alive` + `/health` probes, Entra JWT auth.
   - **`yuzuy-<env>-worker`**: background check engine (`workerMinReplicas`), no public ingress. Skipped entirely when `deployWorker = false`.
@@ -40,6 +41,19 @@ az deployment group create \
   --template-file infra/main.bicep \
   --parameters infra/main.prod.bicepparam
 ```
+
+### Deploy a new version
+
+Every merge that touches `src/` publishes both images tagged `sha-<first 7 characters of the commit>`. Production runs one of those tags, not `:latest`, so what runs is always known and going back is choosing the previous tag. Nothing is deployed until you do it:
+
+1. Set `apiImage` and `workerImage` in your parameter file to the new tag. A later deployment with an old tag there would bring the old version back.
+2. Update the API first, because it runs the database migrations when it starts, and then the worker:
+
+   ```bash
+   TAG=sha-1234567
+   az containerapp update -g rg-yuzuy -n yuzuy-prod-api --image ghcr.io/chelomama-dev/yuzuy-api:$TAG
+   az containerapp update -g rg-yuzuy -n yuzuy-prod-worker --image ghcr.io/chelomama-dev/yuzuy-worker:$TAG
+   ```
 
 ### Current state
 
@@ -110,9 +124,12 @@ Do it in this order ([ADR 0013](../docs/adr/0013-edge-protection-and-cost-cutoff
      --certificate-file origin.pfx --certificate-name api-origin
    ```
 
-3. In Cloudflare, set the SSL/TLS mode for `api.getyuzuy.com` to **Full (strict)**.
-4. Deploy with `apiCustomDomainCertificateType = 'uploaded'` and `apiCustomDomainCertificateName = 'api-origin'`, and **straight away** turn the `api` record to **Proxied** (orange cloud): browsers and the app only trust the Origin CA certificate through Cloudflare.
-5. Once `curl -sI https://api.getyuzuy.com/alive` answers with `server: cloudflare`, deploy with `restrictApiToCloudflare = true`. The `azurecontainerapps.io` name must then answer `403`.
+3. In Cloudflare, set the SSL/TLS mode to **Full (strict)** and add the rules:
+   - **Rate limiting:** 100 requests per IP address in 10 seconds, blocked for 10 seconds. The free plan allows one rule, so it covers every host.
+   - **Configuration rule** for `api.getyuzuy.com`: *Browser Integrity Check* off and *Security Level* essentially off. The mobile app and mail clients can't solve a browser challenge.
+4. Turn the `api` record to **Proxied** (orange cloud). The managed certificate is still valid behind Cloudflare, so nothing breaks. Once `curl -sI https://api.getyuzuy.com/alive` answers with `server: cloudflare`, wait at least five minutes for the old DNS answer to expire.
+5. Deploy with `apiCustomDomainCertificateType = 'uploaded'` and `apiCustomDomainCertificateName = 'api-origin'`. From here only Cloudflare trusts the certificate.
+6. Deploy with `restrictApiToCloudflare = true`. The `azurecontainerapps.io` name must then answer `403`.
 
 ## The API stopped by itself
 

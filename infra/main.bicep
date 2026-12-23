@@ -260,6 +260,17 @@ resource workerKvSecretsRole 'Microsoft.Authorization/roleAssignments@2022-04-01
   }
 }
 
+// Without the key in this vault, the encrypted monitor secrets can't be read. The lock also covers role assignments
+// on the vault: remove it first to delete one.
+resource keyVaultLock 'Microsoft.Authorization/locks@2020-05-01' = {
+  name: 'keep-key-vault'
+  scope: keyVault
+  properties: {
+    level: 'CanNotDelete'
+    notes: 'Holds the key that encrypts monitor secrets.'
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Azure SQL Server (Entra-only auth) + DTU Database (yuzuydb, ADR 0006)
 // ---------------------------------------------------------------------------
@@ -303,6 +314,16 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2023-08-01' = {
     maxSizeBytes: sqlSkuName == 'Basic' ? 2147483648 : 268435456000 // 2 GiB is the Basic maximum; 250 GiB is included in S0/S1
     zoneRedundant: false
     requestedBackupStorageRedundancy: 'Local'
+  }
+}
+
+// All user data. The lock stops anyone, owner included, from deleting it before removing the lock on purpose.
+resource sqlDatabaseLock 'Microsoft.Authorization/locks@2020-05-01' = {
+  name: 'keep-database'
+  scope: sqlDatabase
+  properties: {
+    level: 'CanNotDelete'
+    notes: 'All user data. Remove this lock only to delete the database on purpose.'
   }
 }
 
