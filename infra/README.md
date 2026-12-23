@@ -89,6 +89,43 @@ The app's `API_BASE_URL` is `https://api.getyuzuy.com`, so it never changes when
 
 3. Set `apiCustomDomainName = 'api.getyuzuy.com'` and `apiCustomDomainCertificateName = '<certificate name>'` in the parameter file, so later deployments keep the binding instead of removing it.
 
+### Put Cloudflare in front of the API
+
+Do it in this order ([ADR 0013](../docs/adr/0013-edge-protection-and-cost-cutoff.md)); each step keeps the API reachable. Managed certificates don't renew behind a proxy, so the certificate changes first.
+
+1. Create the private key and CSR on your machine, sign the CSR in Cloudflare (**SSL/TLS → Origin Server → Create certificate → Use my private key and CSR**) and save the result as `origin.pem`:
+
+   ```bash
+   umask 077
+   openssl req -new -newkey rsa:2048 -nodes -keyout origin.key -out origin.csr \
+     -subj '/CN=api.getyuzuy.com' -addext 'subjectAltName=DNS:api.getyuzuy.com'
+   ```
+
+2. Upload it, then delete the local key and PFX:
+
+   ```bash
+   openssl pkcs12 -export -inkey origin.key -in origin.pem -out origin.pfx -passout pass:
+   az containerapp env certificate upload -g rg-yuzuy -n <CONTAINER_APPS_ENV_NAME> \
+     --certificate-file origin.pfx --certificate-name api-origin
+   ```
+
+3. In Cloudflare, set the SSL/TLS mode for `api.getyuzuy.com` to **Full (strict)**.
+4. Deploy with `apiCustomDomainCertificateType = 'uploaded'` and `apiCustomDomainCertificateName = 'api-origin'`, and **straight away** turn the `api` record to **Proxied** (orange cloud): browsers and the app only trust the Origin CA certificate through Cloudflare.
+5. Once `curl -sI https://api.getyuzuy.com/alive` answers with `server: cloudflare`, deploy with `restrictApiToCloudflare = true`. The `azurecontainerapps.io` name must then answer `403`.
+
+## The API stopped by itself
+
+With `alertEmail` set, too many requests or 150% of the budget stop `yuzuy-api` ([ADR 0013](../docs/adr/0013-edge-protection-and-cost-cutoff.md)). You get an email from the `yuzuy-<env>-cutoff-ag` action group. The worker keeps checking monitors and sending alerts.
+
+1. See where the traffic comes from: **Security → Events** and **Analytics** in Cloudflare. Block it there first.
+2. Start the API again:
+
+   ```bash
+   az rest --method post --url "$(az containerapp show -g rg-yuzuy -n yuzuy-prod-api --query id -o tsv)/start?api-version=2024-03-01"
+   ```
+
+3. If the traffic was legitimate, raise `cutoffRequestsPer15Minutes` or `cutoffRequestsPerDay`.
+
 ## 5. Optional: Enable FCM push notifications via Key Vault
 
 Upload the Firebase service account JSON as a Key Vault secret and re-deploy with `fcmServiceAccountSecretName = 'firebase-service-account'`:
