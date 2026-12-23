@@ -25,7 +25,7 @@ export function uiLocale(): string {
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-function formatter(kind: 'dateTime' | 'date' | 'hour'): Intl.DateTimeFormat {
+function formatter(kind: 'dateTime' | 'date' | 'day' | 'hour'): Intl.DateTimeFormat {
   const locale = uiLocale();
   const key = `${locale}:${kind}`;
   let cached = formatters.get(key);
@@ -35,7 +35,9 @@ function formatter(kind: 'dateTime' | 'date' | 'hour'): Intl.DateTimeFormat {
         ? { dateStyle: 'short', timeStyle: 'medium' }
         : kind === 'date'
           ? { dateStyle: 'medium' }
-          : { hour: '2-digit', minute: '2-digit' };
+          : kind === 'day'
+            ? { weekday: 'short', day: 'numeric', month: 'short' }
+            : { hour: '2-digit', minute: '2-digit' };
     cached = new Intl.DateTimeFormat(locale, options);
     formatters.set(key, cached);
   }
@@ -56,6 +58,11 @@ export function formatLocalDateTime(iso: string | null | undefined): string {
 export function formatLocalDate(iso: string | null | undefined): string {
   const date = parse(iso);
   return date ? formatter('date').format(date) : '—';
+}
+
+export function formatLocalDay(iso: string): string {
+  const date = parse(iso);
+  return date ? formatter('day').format(date) : '';
 }
 
 export function formatLocalHour(iso: string): string {

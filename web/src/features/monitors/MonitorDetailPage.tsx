@@ -5,11 +5,13 @@ import { ArrowLeft, Lock, Pause, Pencil, Play, ShieldAlert, ShieldCheck, Trash2 
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../core/auth/AuthContext';
 import { CheckHistoryTable } from './CheckHistoryTable';
+import { barSizeFor, groupBuckets, type BarSize } from './latencyBars';
 import type { CheckResult, HourlyStatBucket, MonitorAssertion } from '../../core/api/types';
 import {
   formatInterval,
   formatLocalDate,
   formatLocalDateTime,
+  formatLocalDay,
   formatLocalHour,
   monitorStatusMeta,
 } from '../../core/formatters';
@@ -238,7 +240,7 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
           <LatencyBreakdownCard latestCheck={latestCheck} />
-          <HourlyLatencyChart
+          <LatencyChart
             buckets={buckets}
             hours={hours}
             onChangeHours={setHours}
@@ -396,7 +398,15 @@ function LatencyBreakdownCard({ latestCheck }: { latestCheck: CheckResult | null
   );
 }
 
-function HourlyLatencyChart({
+function formatBarPeriod(start: string, size: BarSize): string {
+  if (size === 'hour') return formatLocalHour(start);
+  if (size === 'day') return formatLocalDay(start);
+  const end = new Date(start);
+  end.setHours(end.getHours() + 6);
+  return `${formatLocalDay(start)}, ${formatLocalHour(start)}–${formatLocalHour(end.toISOString())}`;
+}
+
+function LatencyChart({
   buckets,
   hours,
   onChangeHours,
@@ -408,13 +418,16 @@ function HourlyLatencyChart({
   isLoading: boolean;
 }) {
   const { t } = useTranslation();
-  const maxMs = Math.max(100, ...buckets.map((b) => b.p95TotalMs));
+  const size = barSizeFor(hours);
+  const bars = groupBuckets(buckets, size);
+  const formatEdge = size === 'hour' ? formatLocalHour : formatLocalDay;
+  const maxMs = Math.max(100, ...bars.map((b) => b.p95TotalMs));
 
   return (
     <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-semibold text-sm">{t('monitorDetail.hourlyTitle')}</h2>
+          <h2 className="font-semibold text-sm">{t(`monitorDetail.latencyTitle.${size}`)}</h2>
           <p className="text-xs text-[var(--ink-muted)] mt-0.5">
             {t('monitorDetail.hourlyHint')}
           </p>
@@ -445,18 +458,18 @@ function HourlyLatencyChart({
         <div className="h-36 flex items-center justify-center text-xs text-[var(--ink-muted)]">
           {t('monitorDetail.loadingStats')}
         </div>
-      ) : buckets.length === 0 ? (
+      ) : bars.length === 0 ? (
         <div className="h-36 flex items-center justify-center text-xs text-[var(--ink-muted)]">
           {t('monitorDetail.noStats')}
         </div>
       ) : (
         <div className="space-y-2">
           <div
-            className="h-40 flex items-end gap-1.5 pt-2"
+            className="h-40 flex items-end gap-0.5 sm:gap-1.5 pt-2"
             role="img"
-            aria-label={t('monitorDetail.chartLabel')}
+            aria-label={t(`monitorDetail.latencyTitle.${size}`)}
           >
-            {buckets.map((b) => {
+            {bars.map((b) => {
               const p95Pct = Math.max(6, Math.round((b.p95TotalMs / maxMs) * 100));
               const avgPct = Math.max(4, Math.round((b.avgTotalMs / maxMs) * 100));
               const barColor =
@@ -469,9 +482,9 @@ function HourlyLatencyChart({
               return (
                 <div
                   key={b.bucketStart}
-                  className="flex-1 h-full flex flex-col justify-end group relative"
+                  className="flex-1 min-w-0 h-full flex flex-col justify-end group relative"
                   title={t('monitorDetail.barTooltip', {
-                    hour: formatLocalHour(b.bucketStart),
+                    period: formatBarPeriod(b.bucketStart, size),
                     avg: b.avgTotalMs,
                     p95: b.p95TotalMs,
                     uptime: b.uptimePercent.toFixed(1),
@@ -491,9 +504,9 @@ function HourlyLatencyChart({
             })}
           </div>
           <div className="flex justify-between text-[11px] font-mono text-[var(--ink-subtle)]">
-            <span>{formatLocalHour(buckets[0].bucketStart)}</span>
+            <span>{formatEdge(bars[0].bucketStart)}</span>
             <span>{t('monitorDetail.slowest', { ms: maxMs })}</span>
-            <span>{formatLocalHour(buckets[buckets.length - 1].bucketStart)}</span>
+            <span>{formatEdge(bars[bars.length - 1].bucketStart)}</span>
           </div>
         </div>
       )}
