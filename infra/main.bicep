@@ -74,8 +74,21 @@ param keyVaultOwnerObjectId string = ''
 @description('Custom domain for yuzuy-api (e.g. api.getyuzuy.com). Leave empty until the DNS records exist and the managed certificate is bound (see infra/README.md).')
 param apiCustomDomainName string = ''
 
-@description('Name of the Container Apps managed certificate bound to apiCustomDomainName (az containerapp env certificate list).')
+@description('Name of the Container Apps certificate bound to apiCustomDomainName (az containerapp env certificate list).')
 param apiCustomDomainCertificateName string = ''
+
+@description('managed: free Azure certificate, needs a DNS-only record. uploaded: Cloudflare Origin CA certificate, needed once Cloudflare proxies the record (ADR 0013).')
+@allowed(['managed', 'uploaded'])
+param apiCustomDomainCertificateType string = 'managed'
+
+@description('Accept API requests only from Cloudflare (ADR 0013). Turn on only after Cloudflare proxies the custom domain, or nobody can reach the API.')
+param restrictApiToCloudflare bool = false
+
+@description('Requests in 15 minutes that stop yuzuy-api (ADR 0013).')
+param cutoffRequestsPer15Minutes int = 30000
+
+@description('Requests in 24 hours that stop yuzuy-api (ADR 0013).')
+param cutoffRequestsPerDay int = 500000
 
 @description('Comma-separated allowed CORS origins for the web SPA (e.g. https://app.getyuzuy.com).')
 param corsAllowedOrigins string = 'https://app.getyuzuy.com'
@@ -109,6 +122,25 @@ var keyVaultSecretsOfficerRoleId = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
 var storageQueueDataContributorRoleId = '974c5e8b-45b9-4653-ba55-5f855dd0fb88'
 // Communication and Email Service Owner: the role Microsoft documents for sending with Entra ID (ADR 0009).
 var communicationEmailServiceOwnerRoleId = '09976791-48a7-449e-bb21-39d1a415f350'
+
+// https://www.cloudflare.com/ips-v4, checked 2026-12-23. The API has no IPv6 ingress.
+var cloudflareIpRanges = [
+  '173.245.48.0/20'
+  '103.21.244.0/22'
+  '103.22.200.0/22'
+  '103.31.4.0/22'
+  '141.101.64.0/18'
+  '108.162.192.0/18'
+  '190.93.240.0/20'
+  '188.114.96.0/20'
+  '197.234.240.0/22'
+  '198.41.128.0/17'
+  '162.158.0.0/15'
+  '104.16.0.0/13'
+  '104.24.0.0/14'
+  '172.64.0.0/13'
+  '131.0.72.0/22'
+]
 
 var deployEmail = !empty(emailDomainName)
 var sendEmail = deployEmail && emailDomainVerified
@@ -435,12 +467,19 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
         targetPort: 8080
         transport: 'auto'
         allowInsecure: false
+        ipSecurityRestrictions: restrictApiToCloudflare
+          ? map(range(0, length(cloudflareIpRanges)), i => {
+              name: 'cloudflare-${i}'
+              action: 'Allow'
+              ipAddressRange: cloudflareIpRanges[i]
+            })
+          : []
         customDomains: !empty(apiCustomDomainName)
           ? [
               {
                 name: apiCustomDomainName
                 bindingType: 'SniEnabled'
-                certificateId: '${containerAppsEnv.id}/managedCertificates/${apiCustomDomainCertificateName}'
+                certificateId: '${containerAppsEnv.id}/${apiCustomDomainCertificateType == 'managed' ? 'managedCertificates' : 'certificates'}/${apiCustomDomainCertificateName}'
               }
             ]
           : []
@@ -513,7 +552,7 @@ resource apiApp 'Microsoft.App/containerApps@2024-03-01' = {
       ]
       scale: {
         minReplicas: apiMinReplicas
-        maxReplicas: 3
+        maxReplicas: 2
         rules: [
           {
             name: 'http-scaling'
@@ -669,6 +708,18 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
 // Observability Panel, Resource-Group Budget & Alerts
 // ---------------------------------------------------------------------------
 
+module costCutoff './cost-cutoff.bicep' = if (!empty(alertEmail)) {
+  name: '${namePrefix}-cost-cutoff'
+  params: {
+    location: location
+    namePrefix: namePrefix
+    apiAppName: apiApp.name
+    alertEmail: alertEmail
+    maxRequestsPer15Minutes: cutoffRequestsPer15Minutes
+    maxRequestsPerDay: cutoffRequestsPerDay
+  }
+}
+
 module observability './observability.bicep' = {
   name: '${namePrefix}-observability'
   params: {
@@ -682,6 +733,7 @@ module observability './observability.bicep' = {
     apiAppId: apiApp.id
     workerAppId: deployWorker ? workerApp.id : ''
     alertEmail: alertEmail
+    cutoffActionGroupId: !empty(alertEmail) ? costCutoff!.outputs.actionGroupId : ''
     monthlyBudgetAmount: monthlyBudgetAmount
     budgetStartDate: budgetStartDate
   }
