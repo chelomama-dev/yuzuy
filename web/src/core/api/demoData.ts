@@ -418,11 +418,10 @@ export const demoChecksByMonitor: Record<string, CheckResult[]> = {
 };
 
 export function buildDemoStatsBuckets(monitorId: string, hours: number): HourlyStatBucket[] {
-  const count = Math.min(hours, 24);
   const baseMs = monitorId === 'm-3' ? 420 : monitorId === 'm-2' ? 520 : 135;
   const buckets: HourlyStatBucket[] = [];
 
-  for (let i = count - 1; i >= 0; i--) {
+  for (let i = hours - 1; i >= 0; i--) {
     const jitter = ((i * 37) % 90) - 30;
     const isIncidentBucket = monitorId === 'm-3' && i === 0;
     const isDegradedBucket = monitorId === 'm-2' && i <= 1;
