@@ -32,7 +32,8 @@ const securityHeaders = {
       for (const file of await readdir(dir, { recursive: true })) {
         if (!file.endsWith('.html')) continue;
         const html = await readFile(new URL(file, dir), 'utf8');
-        for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+        for (const [, attributes, script] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
+          if (/\ssrc\s*=/i.test(attributes)) continue;
           hashes.add(`'sha256-${createHash('sha256').update(script).digest('base64')}'`);
         }
       }
