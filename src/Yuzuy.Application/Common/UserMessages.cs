@@ -17,6 +17,22 @@ public static class UserMessages
         ? $"El equipo ha alcanzado el límite de {max} monitores."
         : $"The team has reached its limit of {max} monitors.";
 
+    public static string UserTeamLimit(int max) => IsSpanish
+        ? $"Has alcanzado el límite de {max} equipos. Sal de uno para crear o unirte a otro."
+        : $"You have reached the limit of {max} teams. Leave one to create or join another.";
+
+    public static string TeamMemberLimit(int max) => IsSpanish
+        ? $"El equipo ha alcanzado el límite de {max} miembros, contando las invitaciones pendientes."
+        : $"The team has reached its limit of {max} members, counting pending invitations.";
+
+    public static string TeamProjectLimit(int max) => IsSpanish
+        ? $"El equipo ha alcanzado el límite de {max} proyectos."
+        : $"The team has reached its limit of {max} projects.";
+
+    public static string TooManyRequests => IsSpanish
+        ? "Demasiadas peticiones. Espera unos segundos y vuelve a intentarlo."
+        : "Too many requests. Wait a few seconds and try again.";
+
     public static string ProjectNameTaken => IsSpanish
         ? "Ya existe un proyecto con ese nombre en el equipo."
         : "There is already a project with that name in the team.";

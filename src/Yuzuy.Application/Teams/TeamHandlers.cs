@@ -1,5 +1,6 @@
 using Yuzuy.Application.Common;
 using Yuzuy.Application.Me;
+using Yuzuy.Application.Monitors;
 using Yuzuy.Domain.Teams;
 
 namespace Yuzuy.Application.Teams;
@@ -43,9 +44,16 @@ internal static class TeamMappings
     }
 }
 
+internal static class TeamRules
+{
+    public static AppError TooManyTeams() =>
+        AppError.Conflict(UserMessages.UserTeamLimit(FreePlanLimits.MaxTeamsPerUser));
+}
+
 public sealed class CreateTeamHandler(
     UserSyncService userSync,
     ITeamRepository teams,
+    ILimitLock limitLock,
     TimeProvider clock)
 {
     public async Task<Result<TeamResponse>> HandleAsync(
@@ -79,10 +87,18 @@ public sealed class CreateTeamHandler(
             ]
         };
 
-        await teams.AddTeamAsync(team, ct);
-        await teams.SaveChangesAsync(ct);
+        return await limitLock.RunAsync(user.Id, async () =>
+        {
+            if (await teams.CountTeamsForUserAsync(user.Id, ct) >= FreePlanLimits.MaxTeamsPerUser)
+            {
+                return Result<TeamResponse>.Failure(TeamRules.TooManyTeams());
+            }
 
-        return Result<TeamResponse>.Success(TeamMappings.ToResponse(team));
+            await teams.AddTeamAsync(team, ct);
+            await teams.SaveChangesAsync(ct);
+
+            return Result<TeamResponse>.Success(TeamMappings.ToResponse(team));
+        }, ct);
     }
 }
 

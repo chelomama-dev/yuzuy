@@ -55,6 +55,9 @@ public sealed class TeamRepository(YuzuyDbContext db) : ITeamRepository
         return rows;
     }
 
+    public Task<int> CountTeamsForUserAsync(Guid userId, CancellationToken ct) =>
+        db.TeamMembers.CountAsync(m => m.UserId == userId, ct);
+
     public Task<bool> IsMemberAsync(Guid teamId, Guid userId, CancellationToken ct) =>
         db.TeamMembers.AnyAsync(m => m.TeamId == teamId && m.UserId == userId, ct);
 

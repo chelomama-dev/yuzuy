@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Yuzuy.Api;
 using Yuzuy.Api.Auth;
 using Yuzuy.Api.Endpoints;
 using Yuzuy.Application;
@@ -45,6 +46,7 @@ builder.Services.AddRequestLocalization(options =>
     // Only the header: no culture from query strings or cookies.
     options.RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()];
 });
+builder.AddRequestLimits();
 builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -70,6 +72,8 @@ if (!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("yuzuydb"))
 
 app.UseCors("YuzuyWeb");
 app.UseAuthentication();
+// After authentication, because the limit is per user; after CORS, so the web app can read the 429.
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();

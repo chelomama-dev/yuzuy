@@ -118,6 +118,7 @@ public sealed class CreateMonitorHandler(
     IProjectRepository projects,
     MonitorSecrets secrets,
     MonitorPresenter presenter,
+    ILimitLock limitLock,
     TimeProvider clock)
 {
     public async Task<Result<MonitorDetail>> HandleAsync(Guid teamId, CreateMonitorRequest request, CancellationToken ct)
@@ -152,18 +153,22 @@ public sealed class CreateMonitorHandler(
             return Result<MonitorDetail>.Failure(validator.ToError());
         }
 
-        // Two creates racing at 19 can both pass and leave 21; that's fine for a cost guard.
-        if (await monitors.CountAsync(teamId, ct) >= FreePlanLimits.MaxMonitorsPerTeam)
-        {
-            return Result<MonitorDetail>.Failure(MonitorRules.TeamFull());
-        }
-
+        // Before the lock: encrypting may call Key Vault.
         secrets.SetHeaders(monitor, headers);
         secrets.SetBody(monitor, body);
-        monitors.Add(monitor);
-        await monitors.SaveChangesAsync(ct);
 
-        return Result<MonitorDetail>.Success(await presenter.ToDetailAsync(monitor, ct));
+        return await limitLock.RunAsync(teamId, async () =>
+        {
+            if (await monitors.CountAsync(teamId, ct) >= FreePlanLimits.MaxMonitorsPerTeam)
+            {
+                return Result<MonitorDetail>.Failure(MonitorRules.TeamFull());
+            }
+
+            monitors.Add(monitor);
+            await monitors.SaveChangesAsync(ct);
+
+            return Result<MonitorDetail>.Success(await presenter.ToDetailAsync(monitor, ct));
+        }, ct);
     }
 }
 

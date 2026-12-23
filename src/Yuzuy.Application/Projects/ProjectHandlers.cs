@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Yuzuy.Application.Common;
+using Yuzuy.Application.Monitors;
 using Yuzuy.Domain.Projects;
 
 namespace Yuzuy.Application.Projects;
@@ -33,7 +34,7 @@ public sealed class ListProjectsHandler(IProjectRepository projects)
         new(await projects.ListAsync(teamId, ct));
 }
 
-public sealed class CreateProjectHandler(IProjectRepository projects, TimeProvider clock)
+public sealed class CreateProjectHandler(IProjectRepository projects, ILimitLock limitLock, TimeProvider clock)
 {
     public async Task<Result<ProjectResponse>> HandleAsync(Guid teamId, string? name, CancellationToken ct)
     {
@@ -42,12 +43,21 @@ public sealed class CreateProjectHandler(IProjectRepository projects, TimeProvid
             return Result<ProjectResponse>.Failure(error);
         }
 
-        var project = new Project { TeamId = teamId, Name = normalized, CreatedAtUtc = clock.GetUtcNow() };
-        projects.Add(project);
+        return await limitLock.RunAsync(teamId, async () =>
+        {
+            if (await projects.CountAsync(teamId, ct) >= FreePlanLimits.MaxProjectsPerTeam)
+            {
+                return Result<ProjectResponse>.Failure(
+                    AppError.Conflict(UserMessages.TeamProjectLimit(FreePlanLimits.MaxProjectsPerTeam)));
+            }
 
-        return await projects.TrySaveChangesAsync(ct)
-            ? Result<ProjectResponse>.Success(new ProjectResponse(project.Id, project.Name, 0, project.CreatedAtUtc))
-            : Result<ProjectResponse>.Failure(ProjectRules.DuplicateName());
+            var project = new Project { TeamId = teamId, Name = normalized, CreatedAtUtc = clock.GetUtcNow() };
+            projects.Add(project);
+
+            return await projects.TrySaveChangesAsync(ct)
+                ? Result<ProjectResponse>.Success(new ProjectResponse(project.Id, project.Name, 0, project.CreatedAtUtc))
+                : Result<ProjectResponse>.Failure(ProjectRules.DuplicateName());
+        }, ct);
     }
 }
 

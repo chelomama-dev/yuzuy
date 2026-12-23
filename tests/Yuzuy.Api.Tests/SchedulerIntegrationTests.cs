@@ -26,7 +26,9 @@ public sealed class SchedulerIntegrationTests(YuzuyApiFixture fixture) : IAsyncL
     {
         _factory = fixture.Factory.WithWebHostBuilder(b =>
             b.ConfigureTestServices(s => s.AddSingleton<ICheckRunner>(_runner)));
-        _client = YuzuyApiFixture.CreateClientForUser(_factory, "oid-scheduler", "scheduler@getyuzuy.com", "Scheduler");
+        // A new user per test: each one creates teams, and a user can only be in five.
+        var id = Guid.NewGuid().ToString("N");
+        _client = YuzuyApiFixture.CreateClientForUser(_factory, $"oid-{id}", $"{id}@getyuzuy.com", "Scheduler");
         _teamId = await _client.CreateTeamAsync();
 
         // Claims are global, so start from a clean table (the collection runs its tests one at a time).
