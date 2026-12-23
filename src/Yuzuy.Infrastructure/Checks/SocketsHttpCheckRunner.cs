@@ -62,7 +62,8 @@ public sealed class SocketsHttpCheckRunner(ICheckAddressPolicy addressPolicy) : 
         UseCookies = false,
         // Redirects are followed by hand, so secret headers never reach another origin.
         AllowAutoRedirect = false,
-        // Don't leak our trace context to monitored sites.
+        // Don't leak our trace context to monitored sites. It also keeps their URLs out of our telemetry: without a
+        // propagator, .NET creates no activity for the request.
         ActivityHeadersPropagator = null,
         ConnectCallback = probe.ConnectAsync
     };

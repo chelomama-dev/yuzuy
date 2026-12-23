@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using Yuzuy.Application.Checks;
 using Yuzuy.Infrastructure.Checks;
@@ -47,6 +49,33 @@ public sealed class SocketsHttpCheckRunnerTests
         Assert.Null(outcome.HttpStatusCode);
         Assert.Contains("Blocked", outcome.Error);
         Assert.DoesNotContain("127.0.0.1", outcome.Error);
+    }
+
+    [Fact]
+    public async Task RunAsync_LeavesNoTraceOfTheMonitoredUrl()
+    {
+        await using var server = new LoopbackServer(_ => LoopbackServer.Response(200));
+        var urls = new ConcurrentBag<string>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name.StartsWith("System.Net.Http", StringComparison.Ordinal),
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => urls.Add(activity.GetTagItem("url.full")?.ToString() ?? "")
+        };
+        ActivitySource.AddActivityListener(listener);
+        var root = server.Url.TrimEnd('/');
+
+        // The control request proves the listener would have seen the check.
+        using (var client = new HttpClient())
+        {
+            await client.GetAsync($"{root}/control");
+        }
+
+        var outcome = await _runner.RunAsync(Request($"{root}/hooks/secret-path"), CancellationToken.None);
+
+        Assert.Equal(200, outcome.HttpStatusCode);
+        Assert.Contains(urls, url => url.EndsWith("/control", StringComparison.Ordinal));
+        Assert.DoesNotContain(urls, url => url.Contains("secret-path", StringComparison.Ordinal));
     }
 
     [Fact]
