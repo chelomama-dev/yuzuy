@@ -11,6 +11,8 @@ public interface IProjectRepository
 
     Task<bool> ExistsAsync(Guid teamId, Guid projectId, CancellationToken ct);
 
+    Task<int> CountAsync(Guid teamId, CancellationToken ct);
+
     Task<int> CountMonitorsAsync(Guid teamId, Guid projectId, CancellationToken ct);
 
     void Add(Project project);

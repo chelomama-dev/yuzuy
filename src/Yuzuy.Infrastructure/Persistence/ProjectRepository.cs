@@ -26,6 +26,9 @@ public sealed class ProjectRepository(YuzuyDbContext db) : IProjectRepository
     public Task<bool> ExistsAsync(Guid teamId, Guid projectId, CancellationToken ct) =>
         db.Projects.AnyAsync(p => p.TeamId == teamId && p.Id == projectId, ct);
 
+    public Task<int> CountAsync(Guid teamId, CancellationToken ct) =>
+        db.Projects.CountAsync(p => p.TeamId == teamId, ct);
+
     public Task<int> CountMonitorsAsync(Guid teamId, Guid projectId, CancellationToken ct) =>
         db.Monitors.CountAsync(m => m.TeamId == teamId && m.ProjectId == projectId, ct);
 
