@@ -183,15 +183,17 @@ resource monthlyBudget 'Microsoft.Consumption/budgets@2023-11-01' = if (alertsEn
 // Low-cost Metric Alerts (API failures, SQL DTU saturation, container restarts)
 // ---------------------------------------------------------------------------
 
-resource apiFailedRequestsAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
-  name: '${namePrefix}-api-failed-requests'
+// Both use the platform metric, which counts every request even when Application Insights gets no data or
+// samples it.
+resource apiServerErrorsAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
+  name: '${namePrefix}-api-server-errors'
   location: 'global'
   properties: {
-    description: 'Triggers when yuzuy-api records >= 10 failed requests in 5 minutes.'
+    description: 'Triggers when yuzuy-api answers >= 10 requests with a 5xx in 5 minutes.'
     severity: 2
     enabled: true
     scopes: [
-      appInsightsId
+      apiAppId
     ]
     evaluationFrequency: 'PT5M'
     windowSize: 'PT5M'
@@ -199,12 +201,64 @@ resource apiFailedRequestsAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = i
       'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
       allOf: [
         {
-          name: 'FailedRequests'
-          metricName: 'requests/failed'
-          metricNamespace: 'microsoft.insights/components'
+          name: 'ServerErrors'
+          metricName: 'Requests'
+          metricNamespace: 'Microsoft.App/containerApps'
+          dimensions: [
+            {
+              name: 'statusCodeCategory'
+              operator: 'Include'
+              values: [
+                '5xx'
+              ]
+            }
+          ]
           operator: 'GreaterThanOrEqual'
           threshold: 10
-          timeAggregation: 'Count'
+          timeAggregation: 'Total'
+          criterionType: 'StaticThresholdCriterion'
+        }
+      ]
+    }
+    actions: [
+      {
+        actionGroupId: opsActionGroup.id
+      }
+    ]
+  }
+}
+
+resource apiRejectedRequestsAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
+  name: '${namePrefix}-api-rejected-requests'
+  location: 'global'
+  properties: {
+    description: 'Triggers when yuzuy-api rejects >= 300 requests (401, 404, 429...) in 15 minutes: someone probing it or a broken client.'
+    severity: 2
+    enabled: true
+    scopes: [
+      apiAppId
+    ]
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT15M'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          name: 'RejectedRequests'
+          metricName: 'Requests'
+          metricNamespace: 'Microsoft.App/containerApps'
+          dimensions: [
+            {
+              name: 'statusCodeCategory'
+              operator: 'Include'
+              values: [
+                '4xx'
+              ]
+            }
+          ]
+          operator: 'GreaterThanOrEqual'
+          threshold: 300
+          timeAggregation: 'Total'
           criterionType: 'StaticThresholdCriterion'
         }
       ]
@@ -553,7 +607,7 @@ var workbookContent = {
           {
             type: 1
             content: {
-              json: '### Costes y previsiones del Resource Group `${rgName}`\nLos datos de facturación y previsión mensual se consultan en **Cost Analysis** y en el **Dashboard principal de Azure Portal** (`${namePrefix}-dashboard`).\n- Presupuesto configurado para este Resource Group: **${monthlyBudgetAmount} / mes** (alertas al 25 %, 50 %, 80 %, 100 % real y 100 % previsto).\n- Los primeros **5 GB/mes** de ingesta en Log Analytics son gratuitos por cuenta de facturación.'
+              json: '### Costes y previsiones del Resource Group `${rgName}`\nLos datos de facturación y previsión mensual se consultan en **Cost Analysis** y en el **Dashboard principal de Azure Portal** (`${namePrefix}-dashboard`).\n- Presupuesto configurado para este Resource Group: **${monthlyBudgetAmount} / mes** (alertas al 50 %, 80 %, 100 % y 150 % real, y 100 % previsto).\n- Los primeros **5 GB/mes** de ingesta en Log Analytics son gratuitos por cuenta de facturación.'
             }
             name: 'cost-info'
           }
