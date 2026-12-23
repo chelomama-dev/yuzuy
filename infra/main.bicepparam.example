@@ -4,8 +4,9 @@ param location = 'francecentral'
 param environmentName = 'prod'
 param baseName = 'yuzuy'
 
-param apiImage = 'ghcr.io/chelomama-dev/yuzuy-api:latest'
-param workerImage = 'ghcr.io/chelomama-dev/yuzuy-worker:latest'
+// The version in production. Change both to deploy another one (see infra/README.md); never :latest.
+param apiImage = 'ghcr.io/chelomama-dev/yuzuy-api:sha-0000000'
+param workerImage = 'ghcr.io/chelomama-dev/yuzuy-worker:sha-0000000'
 
 // Replace with values from infra/scripts/bootstrap-entra-apps.sh
 param entraTenantId = '00000000-0000-0000-0000-000000000000'
