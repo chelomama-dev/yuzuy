@@ -13,16 +13,16 @@ const githubUrl = 'https://github.com/chelomama-dev/yuzuy';
 
 const copy = {
   es: {
-    title: 'Yuzuy — Monitorización de APIs y servicios desde la web y el móvil',
+    title: 'Yuzuy — Monitorización de APIs, webs y SSL open source',
     description:
-      'Monitorización 24/7 de APIs, contratos JSONPath, latencia real DNS/TCP/TLS/TTFB, certificados SSL y diffs de incidencias en la web y en el móvil.',
+      'Monitoriza gratis tus APIs y webs 24/7: caídas, errores ocultos tras un 200 OK, latencia y certificados SSL. Open source, en la web y en Android.',
     eyebrow: 'Monitorización 24/7 · Web y Android',
     heading: 'Monitoriza tus APIs más allá del 200 OK.',
-    lead: 'Yuzuy detecta regresiones de contrato, degradaciones de latencia antes de una caída, certificados SSL próximos a caducar y te muestra el diff exacto de la incidencia, en el navegador o en tu móvil.',
+    lead: 'Yuzuy es una herramienta open source de monitorización de APIs y webs. Detecta regresiones de contrato, degradaciones de latencia antes de una caída, certificados SSL próximos a caducar y te muestra el diff exacto de la incidencia, en el navegador o en tu móvil.',
     startWeb: 'Empezar en la web',
     joinBeta: 'Unirse a la beta en Android',
     viewCode: 'Ver código en GitHub',
-    meta: 'Sin anuncios · Sin rastreadores · Código abierto',
+    meta: 'Gratis · Sin rastreadores · Código abierto (AGPL-3.0)',
     previewLabel: 'Vista previa de una comprobación de Yuzuy',
     latencyTitle: 'Desglose de latencia',
     diffTitle: 'Diff móvil · Último OK vs. Fallo',
@@ -80,6 +80,14 @@ const copy = {
         text: 'Firebase se utiliza exclusivamente para entregar notificaciones push. Puedes eliminar tu cuenta y todos tus datos desde Ajustes o desde esta web.',
       },
     ],
+    planTitle: 'Gratis para tus proyectos y tu equipo',
+    planLead: 'Hoy Yuzuy tiene un único plan, y es gratuito. No pedimos tarjeta.',
+    plan: [
+      { title: '20 monitores por equipo', text: 'APIs, webs y certificados SSL, con todas las aserciones.' },
+      { title: 'Comprobaciones desde cada 5 minutos', text: 'Las 24 horas, y con reintentos de confirmación antes de avisarte.' },
+      { title: '10 comprobaciones manuales al día', text: 'Por persona, desde Azure. Desde tu propio móvil no hay límite.' },
+      { title: 'Alertas y equipos incluidos', text: 'Email, push en Android, incidencias con diff e invitaciones a tu equipo.' },
+    ],
     betaTitle: 'Versión 0.1 en Android',
     betaLeadBefore:
       'Yuzuy está preparando su publicación inicial en Google Play. Si quieres participar en la prueba cerrada, únete al grupo de testers; para soporte, escríbenos a ',
@@ -87,16 +95,16 @@ const copy = {
     readPrivacy: 'Leer política de privacidad',
   },
   en: {
-    title: 'Yuzuy — API and service monitoring on the web and on your phone',
+    title: 'Yuzuy — Open source API, website and SSL monitoring',
     description:
-      '24/7 monitoring of APIs, JSONPath contracts, real DNS/TCP/TLS/TTFB latency, SSL certificates and incident diffs on the web and on your phone.',
+      'Free 24/7 monitoring for your APIs and websites: outages, errors hidden behind a 200 OK, latency and SSL certificates. Open source, on the web and Android.',
     eyebrow: '24/7 monitoring · Web and Android',
     heading: 'Monitor your APIs beyond 200 OK.',
-    lead: 'Yuzuy catches contract regressions, latency that degrades before an outage and SSL certificates about to expire, and shows you the exact diff of the incident, in your browser or on your phone.',
+    lead: 'Yuzuy is an open source monitoring tool for APIs and websites. It catches contract regressions, latency that degrades before an outage and SSL certificates about to expire, and shows you the exact diff of the incident, in your browser or on your phone.',
     startWeb: 'Start on the web',
     joinBeta: 'Join the Android beta',
     viewCode: 'View the code on GitHub',
-    meta: 'No ads · No trackers · Open source',
+    meta: 'Free · No trackers · Open source (AGPL-3.0)',
     previewLabel: 'Preview of a Yuzuy check',
     latencyTitle: 'Latency breakdown',
     diffTitle: 'Mobile diff · Last OK vs. failure',
@@ -154,6 +162,14 @@ const copy = {
         text: 'Firebase is used only to deliver push notifications. You can delete your account and all your data from Settings or from this website.',
       },
     ],
+    planTitle: 'Free for your projects and your team',
+    planLead: 'Yuzuy has a single plan today, and it is free. No card required.',
+    plan: [
+      { title: '20 monitors per team', text: 'APIs, websites and SSL certificates, with every kind of assertion.' },
+      { title: 'Checks as often as every 5 minutes', text: 'Around the clock, with confirmation retries before you get an alert.' },
+      { title: '10 manual checks a day', text: 'Per person, from Azure. From your own phone there is no limit.' },
+      { title: 'Alerts and teams included', text: 'Email, push on Android, incidents with a diff and team invitations.' },
+    ],
     betaTitle: 'Version 0.1 on Android',
     betaLeadBefore:
       'Yuzuy is getting ready for its first release on Google Play. To join the closed test, join the testers group; for support, write to ',
@@ -161,9 +177,46 @@ const copy = {
     readPrivacy: 'Read the privacy policy',
   },
 }[lang];
+
+const site = Astro.site ?? new URL('https://getyuzuy.com');
+const organizationId = new URL('/#organization', site).toString();
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': organizationId,
+      name: 'Yuzuy',
+      url: site.toString(),
+      logo: new URL('/icon-512.png', site).toString(),
+      email: 'hola@getyuzuy.com',
+      sameAs: [githubUrl],
+    },
+    {
+      '@type': 'WebSite',
+      name: 'Yuzuy',
+      url: site.toString(),
+      inLanguage: ['es', 'en'],
+      publisher: { '@id': organizationId },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Yuzuy',
+      description: copy.description,
+      url: new URL(localizedPath(lang, '/'), site).toString(),
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Web, Android',
+      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' },
+      featureList: copy.features.map((f) => f.title),
+      publisher: { '@id': organizationId },
+    },
+  ],
+};
 ---
 
-<BaseLayout lang={lang} title={copy.title} description={copy.description} path="/">
+<BaseLayout lang={lang} title={copy.title} description={copy.description} path="/" structuredData={structuredData}>
   <section class="hero">
     <div class="container hero-grid">
       <div>
@@ -267,6 +320,26 @@ const copy = {
       <div class="trust-grid">
         {
           copy.trust.map((item) => (
+            <div class="trust-item">
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="plan" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>{copy.planTitle}</h2>
+        <p class="section-lead">{copy.planLead}</p>
+      </div>
+
+      <div class="trust-grid">
+        {
+          copy.plan.map((item) => (
             <div class="trust-item">
               <h3>{item.title}</h3>
               <p>{item.text}</p>
