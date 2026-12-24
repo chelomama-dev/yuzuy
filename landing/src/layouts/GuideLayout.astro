@@ -1,0 +1,88 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { guideIds, guides, type GuideId } from '../i18n/guides';
+import { localizedPath, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  guide: GuideId;
+  /** The page's <title>; the heading can be longer. */
+  title: string;
+  heading: string;
+  description: string;
+  /** Last time the facts were checked, as YYYY-MM-DD. */
+  updated: string;
+}
+
+const { lang, guide, title, heading, description, updated } = Astro.props;
+const copy = {
+  es: {
+    updated: 'Actualizado el',
+    ctaTitle: 'Pruébalo con una de tus APIs',
+    ctaText: 'Gratis y sin tarjeta: 20 monitores por equipo, comprobados cada 5 minutos.',
+    ctaButton: 'Crear mi primer monitor',
+    code: 'Ver código en GitHub',
+    related: 'Sigue leyendo',
+  },
+  en: {
+    updated: 'Updated on',
+    ctaTitle: 'Try it on one of your APIs',
+    ctaText: 'Free, no card required: 20 monitors per team, checked every 5 minutes.',
+    ctaButton: 'Create my first monitor',
+    code: 'View the code on GitHub',
+    related: 'Keep reading',
+  },
+}[lang];
+const { paths } = guides[guide];
+const site = Astro.site ?? new URL('https://getyuzuy.com');
+const updatedText = new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-US', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+}).format(new Date(updated));
+const publisher = { '@type': 'Organization', name: 'Yuzuy', url: site.toString() };
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: heading,
+  description,
+  inLanguage: lang,
+  dateModified: updated,
+  mainEntityOfPage: new URL(localizedPath(lang, paths[lang]), site).toString(),
+  image: new URL(`/og-${lang}.png`, site).toString(),
+  author: publisher,
+  publisher,
+};
+---
+
+<BaseLayout lang={lang} title={title} description={description} path={paths} structuredData={structuredData}>
+  <article class="prose-page">
+    <div class="container prose">
+      <h1>{heading}</h1>
+      <p class="prose-meta">{copy.updated} <time datetime={updated}>{updatedText}</time></p>
+
+      <slot />
+
+      <aside class="guide-cta">
+        <h2>{copy.ctaTitle}</h2>
+        <p>{copy.ctaText}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://app.getyuzuy.com">{copy.ctaButton}</a>
+          <a class="btn btn-secondary" href="https://github.com/chelomama-dev/yuzuy" rel="noopener noreferrer" target="_blank">{copy.code}</a>
+        </div>
+      </aside>
+
+      <h2>{copy.related}</h2>
+      <ul>
+        {
+          guideIds
+            .filter((id) => id !== guide)
+            .map((id) => (
+              <li>
+                <a href={localizedPath(lang, guides[id].paths)}>{guides[id].title[lang]}</a>: {guides[id].summary[lang]}
+              </li>
+            ))
+        }
+      </ul>
+    </div>
+  </article>
+</BaseLayout>

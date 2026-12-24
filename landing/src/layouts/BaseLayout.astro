@@ -1,13 +1,14 @@
 ---
 import '../styles/global.css';
-import { LANGUAGE_STORAGE_KEY, LANGS, localizedPath, ui, type Lang } from '../i18n/ui';
+import { LANGUAGE_STORAGE_KEY, LANGS, localizedPath, ui, type Lang, type PagePath } from '../i18n/ui';
+import { guideIds, guides } from '../i18n/guides';
 
 interface Props {
   lang: Lang;
   title: string;
   description: string;
   /** The page's path without the language, such as `/privacy`. Omit on pages with no counterpart (404). */
-  path?: string;
+  path?: PagePath;
   /** schema.org data for search engines, as a JSON-LD object. */
   structuredData?: Record<string, unknown>;
 }
@@ -124,6 +125,9 @@ const current = (p: string) => (currentPath === href(p) ? 'page' : undefined);
     <footer class="site-footer">
       <div class="container footer-inner">
         <span>© {new Date().getFullYear()} Yuzuy · {t.footerTagline}</span>
+        <nav class="footer-links" aria-label={t.guides}>
+          {guideIds.map((id) => <a href={localizedPath(lang, guides[id].paths)}>{guides[id].title[lang]}</a>)}
+        </nav>
         <div class="footer-links">
           <a href={href('/privacy')}>{t.footer.privacy}</a>
           <a href={href('/terms')}>{t.footer.terms}</a>

@@ -9,12 +9,16 @@ export const LANGS: Lang[] = ['es', 'en'];
 /** Same key as the web app, so a choice made in one place reads the same in the other (different origins, though). */
 export const LANGUAGE_STORAGE_KEY = 'yuzuy.language';
 
+/** A path without the language: the same in both, or one per language. */
+export type PagePath = string | Record<Lang, string>;
+
 /**
  * `/privacy` → `/privacy/` (es) or `/en/privacy/` (en). Paths are written once, without the language. The final
  * slash matters: Cloudflare redirects to it, and canonical URLs must not point at a redirect.
  */
-export function localizedPath(lang: Lang, path: string): string {
-  const withSlash = path.endsWith('/') ? path : `${path}/`;
+export function localizedPath(lang: Lang, path: PagePath): string {
+  const own = typeof path === 'string' ? path : path[lang];
+  const withSlash = own.endsWith('/') ? own : `${own}/`;
   return lang === 'es' ? withSlash : `/en${withSlash}`;
 }
 
@@ -37,6 +41,7 @@ export const ui = {
     contentAnchor: 'contenido',
     switchLabel: 'English',
     switchTitle: 'Read this page in English',
+    guides: 'Guías',
     footerTagline: 'Monitorización de APIs y servicios',
     footer: {
       privacy: 'Política de privacidad',
@@ -62,6 +67,7 @@ export const ui = {
     contentAnchor: 'content',
     switchLabel: 'Español',
     switchTitle: 'Leer esta página en español',
+    guides: 'Guides',
     footerTagline: 'API and service monitoring',
     footer: {
       privacy: 'Privacy policy',

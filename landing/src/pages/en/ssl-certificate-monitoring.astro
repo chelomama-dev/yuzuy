@@ -1,0 +1,77 @@
+---
+import GuideLayout from '../../layouts/GuideLayout.astro';
+---
+
+<GuideLayout
+  lang="en"
+  guide="ssl"
+  title="Free SSL certificate expiry monitoring — Yuzuy"
+  heading="How to monitor SSL certificates before they expire"
+  description="Check when an SSL certificate expires with one command, and get free alerts 14, 7 and 1 day before. Includes the new validity limits up to 2029."
+  updated="2026-12-24"
+>
+  <p>
+    <strong>To monitor an SSL certificate, connect to the server regularly, read the expiry date of the certificate it
+    serves and raise an alert with days to spare.</strong> You can do it with a script or with a service like Yuzuy,
+    which alerts you for free by email and push when 14, 7 and 1 day are left.
+  </p>
+
+  <h2>Check when a certificate expires</h2>
+  <p>With OpenSSL, from Linux, macOS or WSL (replace <code>example.com</code> with your domain):</p>
+  <pre tabindex="0"><code>openssl s_client -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null \
+  | openssl x509 -noout -enddate -issuer</code></pre>
+  <p>
+    <code>notAfter</code> is the expiry date. The <code>-servername</code> option matters: when several domains share a
+    server, you may end up looking at someone else's certificate without it.
+  </p>
+
+  <h2>Why automatic renewal is not enough</h2>
+  <p>Automatic renewal fails silently, and usually because of something other than the certificate:</p>
+  <ul>
+    <li>The file is renewed, but nobody reloads Nginx or IIS and the server keeps serving the old one.</li>
+    <li>A DNS or firewall change breaks domain validation.</li>
+    <li>One server is renewed and another one behind the same load balancer is forgotten.</li>
+    <li>The scheduled job lived on a machine that no longer exists.</li>
+  </ul>
+  <p>
+    That is why you should look at <strong>the certificate your users receive</strong>, not at the file on disk or the
+    Certbot log.
+  </p>
+
+  <h2>Certificates last less and less</h2>
+  <p>
+    The CA/Browser Forum, where browsers and issuers agree on the rules, has voted to <a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/" rel="noopener noreferrer" target="_blank">cut the maximum validity</a> of public certificates:
+  </p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Maximum certificate validity">
+    <table>
+      <thead><tr><th scope="col">Issued from</th><th scope="col">Maximum validity</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">March 15, 2026</th><td>200 days</td></tr>
+        <tr><th scope="row">March 15, 2027</th><td>100 days</td></tr>
+        <tr><th scope="row">March 15, 2029</th><td>47 days</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Let's Encrypt is moving faster: it will <a href="https://letsencrypt.org/2025/12/02/from-90-to-45.html" rel="noopener noreferrer" target="_blank">go from 90 to 64 days</a> on February 10, 2027, and to 45 on February 16, 2028. It also <a href="https://letsencrypt.org/2025/06/26/expiration-notification-service-has-ended.html" rel="noopener noreferrer" target="_blank">no longer sends emails</a> when a certificate is about to expire. More renewals and fewer warnings: if one fails, it is up to you to notice.
+  </p>
+
+  <h2>How Yuzuy does it</h2>
+  <ol>
+    <li>You create a monitor with the <code>https://</code> URL of your website or API. There is nothing else to turn on.</li>
+    <li>On every check, Yuzuy reads the certificate the server presents and stores its expiry date and issuer.</li>
+    <li>Your team gets an email and a push notification on Android when 14, 7 and 1 day are left.</li>
+    <li>If the certificate is no longer valid, because it expired or belongs to another domain, the monitor goes down and an incident opens.</li>
+  </ol>
+  <p>
+    Need more time? Add a minimum days assertion, such as 30, and choose whether the monitor becomes degraded or down
+    below that.
+  </p>
+
+  <h2>What it doesn't cover</h2>
+  <p>
+    Yuzuy only checks HTTPS addresses that are reachable from the internet. It doesn't check mail, database or internal
+    network certificates, or when your domain name expires. For an internal server, run the command above in a
+    scheduled job.
+  </p>
+</GuideLayout>

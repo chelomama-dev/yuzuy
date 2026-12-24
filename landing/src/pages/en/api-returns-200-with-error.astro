@@ -1,0 +1,81 @@
+---
+import GuideLayout from '../../layouts/GuideLayout.astro';
+---
+
+<GuideLayout
+  lang="en"
+  guide="hiddenErrors"
+  title="Your API returns 200 OK with an error: how to catch it — Yuzuy"
+  heading="Your API returns 200 OK but it is failing: how to catch it"
+  description="A 200 OK doesn't mean your API works. What to check in the response with JSONPath, regex and headers, with curl and jq examples."
+  updated="2026-12-24"
+>
+  <p>
+    <strong>A 200 OK only says that the server answered, not that the answer was right.</strong> To catch these failures,
+    check the content too: that the data you need exists, that it has the value you expect and that the response is of
+    the right type.
+  </p>
+
+  <h2>The failure your monitor misses</h2>
+  <p>A payment gateway stops responding, and this is how your API reports it:</p>
+  <pre tabindex="0"><code>HTTP/1.1 200 OK
+Content-Type: application/json
+
+&#123;"status": "error", "code": "UPSTREAM_TIMEOUT"&#125;</code></pre>
+  <p>
+    Nobody can pay, but a monitor that only looks at the HTTP status shows green. It happens more than you would think:
+  </p>
+  <ul>
+    <li><strong>Swallowed errors:</strong> a catch-all handler returns the error with a 200.</li>
+    <li><strong>GraphQL:</strong> it commonly answers 200 even when the query fails, with the details in <code>errors</code>.</li>
+    <li><strong>Empty lists:</strong> the query works, but returns <code>[]</code> where there is always data.</li>
+    <li><strong>HTML instead of JSON:</strong> a proxy or an SPA answers with its page on a route that no longer exists.</li>
+  </ul>
+
+  <h2>Check it from the terminal</h2>
+  <p><code>curl -f</code> fails on 4xx and 5xx codes, but not on a 200. You have to look at the body, for example with <code>jq</code>:</p>
+  <pre tabindex="0"><code>curl -fsS https://api.example.com/health | jq -e '.status == "ok"'</code></pre>
+  <p>
+    With <code>-e</code>, <code>jq</code> exits with an error when the result is <code>false</code> or <code>null</code>, so
+    the command works in a pipeline right after a deployment.
+  </p>
+
+  <h2>What to check in each case</h2>
+  <p>These are the assertions you would add to a Yuzuy monitor:</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Assertions for each kind of failure">
+    <table>
+      <thead><tr><th scope="col">Failure</th><th scope="col">Assertion</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Error inside the JSON</th><td>JSONPath <code>$.status</code> equals <code>ok</code></td></tr>
+        <tr><th scope="row">GraphQL with errors</th><td>JSONPath <code>$.data.user.id</code> exists</td></tr>
+        <tr><th scope="row">Empty list</th><td>JSONPath <code>$.items[0].id</code> exists</td></tr>
+        <tr><th scope="row">HTML instead of JSON</th><td>Header <code>Content-Type</code> contains <code>application/json</code></td></tr>
+        <tr><th scope="row">Error message in the text</th><td>The body doesn't match the regex <code>UPSTREAM_TIMEOUT</code></td></tr>
+        <tr><th scope="row">It answers, but very slowly</th><td>Maximum latency of <code>1000</code> ms</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    You choose the severity of each one: <strong>down</strong> if the service is no use like that, or <strong>degraded</strong> if it works but you want to know.
+  </p>
+
+  <h2>Three tips to avoid noisy alerts</h2>
+  <ul>
+    <li><strong>Check what your client uses, not the whole JSON.</strong> If you compare the entire response, any new field shows up as a failure.</li>
+    <li><strong>Avoid values that change by themselves,</strong> such as dates or counters. Check that they exist or are above a minimum.</li>
+    <li><strong>Use a real, read-only request.</strong> A <code>/health</code> that always answers <code>ok</code> doesn't prove the database responds.</li>
+  </ul>
+
+  <h2>And if you can, fix the API</h2>
+  <p>
+    If the API is yours, return a 4xx or 5xx code when something fails. Clients, caches and retries depend on it. Watching
+    the content is still worth it for empty lists, contract changes and third-party APIs.
+  </p>
+
+  <h2>What you see when it fails</h2>
+  <p>
+    If a check fails, Yuzuy repeats it a few seconds later before calling it down. It then opens an incident, alerts your
+    team by email and push on Android, and shows you the last good response next to the one that failed. In the gateway
+    example, you would see <code>UPSTREAM_TIMEOUT</code> straight away.
+  </p>
+</GuideLayout>
