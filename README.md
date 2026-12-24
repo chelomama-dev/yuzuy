@@ -1,6 +1,10 @@
 # Yuzuy
 
-**Yuzuy** (`getyuzuy.com`) is a mobile-first API and web monitoring app for developers and engineering teams, backed by a 24/7 .NET 10 API and check worker on Microsoft Azure.
+**Yuzuy** is an open source API and website monitoring app for developers and small teams. It checks uptime, response content, latency and SSL certificates 24/7, and shows you on the web or on your phone what changed when something breaks.
+
+**[Website](https://getyuzuy.com/en/)** · **[Open the web app](https://app.getyuzuy.com)** · **[Join the Android beta](https://groups.google.com/g/yuzuy-testers)**
+
+The hosted service is free: up to 20 monitors per team, checked every 5 minutes or less often.
 
 ## What makes Yuzuy different
 
@@ -46,3 +50,11 @@ flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 flutter run --dart-define=DEMO=true
 ```
+
+## Contributing
+
+Bug reports and ideas are welcome as [issues](https://github.com/chelomama-dev/yuzuy/issues). Please open one before writing code: outside pull requests can't be merged yet ([ADR 0014](docs/adr/0014-agpl-license.md)).
+
+## License
+
+[AGPL-3.0](LICENSE). You can use, change and share the code; if you offer a modified version as a network service, you must offer its source code to its users.
