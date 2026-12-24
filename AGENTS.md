@@ -26,6 +26,7 @@ It goes beyond basic `GET /health` pings:
 | Product name | **Yuzuy** |
 | Domain | `getyuzuy.com` |
 | GitHub repo (public) | `chelomama-dev/yuzuy` |
+| License | AGPL-3.0 (ADR 0014); don't call it self-hosted |
 | Solution file | `Yuzuy.slnx` |
 | Mobile package / bundle ID | `dev.chelomama.yuzuy` |
 | OAuth redirect URI | `dev.chelomama.yuzuy://auth` |
