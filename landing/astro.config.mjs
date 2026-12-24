@@ -33,7 +33,8 @@ const securityHeaders = {
         if (!file.endsWith('.html')) continue;
         const html = await readFile(new URL(file, dir), 'utf8');
         for (const [, attributes, script] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) {
-          if (/\ssrc\s*=/i.test(attributes)) continue;
+          // Structured data is never executed, so the policy doesn't apply to it.
+          if (/\ssrc\s*=|application\/ld\+json/i.test(attributes)) continue;
           hashes.add(`'sha256-${createHash('sha256').update(script).digest('base64')}'`);
         }
       }
@@ -69,7 +70,7 @@ export default defineConfig({
   // Spanish at the root, English under /en/ (ADR 0010); the sitemap links each page to its translation.
   integrations: [
     sitemap({
-      i18n: { defaultLocale: 'es', locales: { es: 'es-ES', en: 'en-US' } },
+      i18n: { defaultLocale: 'es', locales: { es: 'es', en: 'en' } },
       filter: (page) => !page.includes('/404'),
     }),
     englishNotFoundPage,

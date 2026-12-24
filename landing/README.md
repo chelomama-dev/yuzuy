@@ -22,6 +22,16 @@ npm run build    # outputs dist/
 npm run deploy   # astro build && wrangler deploy (manual fallback, needs `wrangler login`)
 ```
 
+## Search engines and social previews
+
+- `public/robots.txt` lets every crawler in and points to the sitemap Astro generates. Having our own file also
+  replaces the one Cloudflare serves when a site has none.
+- `src/components/Home.astro` publishes schema.org data (JSON-LD). Keep it, and the free plan limits next to it, true
+  to ADR 0006.
+- Internal links end in `/`, the URL Cloudflare serves without a redirect.
+- `public/og-es.png` and `public/og-en.png` are the previews shown when a link is shared. Their sources are in `og/`;
+  export them again at 1200×630, with the site fonts, after a change: social networks don't render SVG.
+
 ## Continuous deployment
 
 `.github/workflows/landing.yml` runs `astro check` + build on every PR that touches
