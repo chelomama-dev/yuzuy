@@ -22,6 +22,13 @@ npm run build    # outputs dist/
 npm run deploy   # astro build && wrangler deploy (manual fallback, needs `wrangler login`)
 ```
 
+## Guides
+
+Search-oriented pages (comparisons, how-tos) use `src/layouts/GuideLayout.astro`, with one file per language and a URL
+written in that language. Their paths, titles and summaries are in `src/i18n/guides.ts`, which feeds the home page, the
+footer and the links between guides. When a guide mentions another product, check its own site and move the `updated`
+date.
+
 ## Search engines and social previews
 
 - `public/robots.txt` lets every crawler in and points to the sitemap Astro generates. Having our own file also

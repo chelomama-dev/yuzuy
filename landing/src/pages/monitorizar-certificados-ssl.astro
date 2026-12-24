@@ -1,0 +1,77 @@
+---
+import GuideLayout from '../layouts/GuideLayout.astro';
+---
+
+<GuideLayout
+  lang="es"
+  guide="ssl"
+  title="Monitorizar certificados SSL y su caducidad — Yuzuy"
+  heading="Cómo monitorizar certificados SSL antes de que caduquen"
+  description="Comprueba cuándo caduca un certificado SSL con un comando y recibe avisos gratis 14, 7 y 1 día antes. Con los nuevos plazos de validez hasta 2029."
+  updated="2026-12-24"
+>
+  <p>
+    <strong>Para monitorizar un certificado SSL, conéctate al servidor cada cierto tiempo, lee la fecha de caducidad
+    del certificado que entrega y avisa con días de margen.</strong> Puedes hacerlo con un script o con un servicio
+    como Yuzuy, que avisa gratis por email y push cuando quedan 14, 7 y 1 día.
+  </p>
+
+  <h2>Ver cuándo caduca un certificado</h2>
+  <p>Con OpenSSL, desde Linux, macOS o WSL (cambia <code>example.com</code> por tu dominio):</p>
+  <pre tabindex="0"><code>openssl s_client -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null \
+  | openssl x509 -noout -enddate -issuer</code></pre>
+  <p>
+    <code>notAfter</code> es la fecha de caducidad. El parámetro <code>-servername</code> importa: si varios dominios
+    comparten servidor, sin él puedes acabar mirando el certificado de otro.
+  </p>
+
+  <h2>Por qué no basta con la renovación automática</h2>
+  <p>La renovación automática falla en silencio, y casi siempre por algo ajeno al certificado:</p>
+  <ul>
+    <li>Se renueva el fichero, pero nadie recarga Nginx o IIS y el servidor sigue entregando el antiguo.</li>
+    <li>Cambia el DNS o una regla del firewall y la validación del dominio deja de funcionar.</li>
+    <li>Se renueva en un servidor y se olvida otro que está detrás del mismo balanceador.</li>
+    <li>La tarea programada se quedó en una máquina que ya no existe.</li>
+  </ul>
+  <p>
+    Por eso conviene mirar <strong>el certificado que reciben tus usuarios</strong>, no el fichero del disco ni el
+    registro de Certbot.
+  </p>
+
+  <h2>Los certificados cada vez duran menos</h2>
+  <p>
+    El CA/Browser Forum, donde se ponen de acuerdo navegadores y emisores, ha aprobado <a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/" rel="noopener noreferrer" target="_blank">reducir la validez máxima</a> de los certificados públicos:
+  </p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Validez máxima de los certificados">
+    <table>
+      <thead><tr><th scope="col">Emitidos desde</th><th scope="col">Validez máxima</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">15 de marzo de 2026</th><td>200 días</td></tr>
+        <tr><th scope="row">15 de marzo de 2027</th><td>100 días</td></tr>
+        <tr><th scope="row">15 de marzo de 2029</th><td>47 días</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Let's Encrypt va por delante: <a href="https://letsencrypt.org/2025/12/02/from-90-to-45.html" rel="noopener noreferrer" target="_blank">pasará de 90 a 64 días</a> el 10 de febrero de 2027 y a 45 el 16 de febrero de 2028. Además, <a href="https://letsencrypt.org/2025/06/26/expiration-notification-service-has-ended.html" rel="noopener noreferrer" target="_blank">ya no envía emails</a> cuando un certificado está a punto de caducar. Más renovaciones y menos avisos: si una falla, te toca a ti enterarte.
+  </p>
+
+  <h2>Cómo lo hace Yuzuy</h2>
+  <ol>
+    <li>Creas un monitor con la URL <code>https://</code> de tu web o API. No hay que activar nada más.</li>
+    <li>En cada comprobación, Yuzuy lee el certificado que entrega el servidor y guarda su caducidad y su emisor.</li>
+    <li>Tu equipo recibe un email y una notificación push en Android cuando quedan 14, 7 y 1 día.</li>
+    <li>Si el certificado ya no es válido, porque ha caducado o es de otro dominio, el monitor pasa a caído y se abre una incidencia.</li>
+  </ol>
+  <p>
+    ¿Necesitas más margen? Añade una aserción de días mínimos, por ejemplo 30, y elige si el monitor debe quedar
+    degradado o caído al bajar de ahí.
+  </p>
+
+  <h2>Qué no cubre</h2>
+  <p>
+    Yuzuy solo comprueba direcciones HTTPS accesibles desde internet. No revisa certificados de correo, de bases de datos
+    ni de redes internas, y tampoco la caducidad del dominio. Para un servidor interno, usa el comando de arriba en
+    una tarea programada.
+  </p>
+</GuideLayout>

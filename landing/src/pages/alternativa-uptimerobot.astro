@@ -1,0 +1,79 @@
+---
+import GuideLayout from '../layouts/GuideLayout.astro';
+---
+
+<GuideLayout
+  lang="es"
+  guide="uptimerobot"
+  title="Alternativa open source a UptimeRobot — Yuzuy"
+  heading="Yuzuy, una alternativa open source a UptimeRobot"
+  description="Comparativa entre Yuzuy y UptimeRobot: monitores, APIs, SSL, equipo y precio. Qué incluye gratis cada uno y cuándo te conviene más UptimeRobot."
+  updated="2026-12-24"
+>
+  <p>
+    <strong>Yuzuy es una alternativa open source a UptimeRobot pensada para APIs.</strong> Su plan gratuito incluye
+    lo que UptimeRobot reserva a los de pago: validar la respuesta de una API, vigilar certificados SSL y avisar
+    cuando algo va lento. A cambio, UptimeRobot te da más monitores gratis, más tipos de comprobación y muchas más
+    integraciones.
+  </p>
+  <p>Yuzuy es nuestro, así que no somos neutrales. Por eso también contamos cuándo elegiríamos UptimeRobot.</p>
+
+  <h2>Qué incluye gratis cada uno</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Comparación de los planes gratuitos">
+    <table>
+      <thead>
+        <tr><th scope="col">Plan gratuito</th><th scope="col">Yuzuy</th><th scope="col">UptimeRobot</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Monitores</th><td>20 por equipo</td><td>50</td></tr>
+        <tr><th scope="row">Frecuencia máxima</th><td>Cada 5 minutos</td><td>Cada 5 minutos</td></tr>
+        <tr><th scope="row">Validar el JSON de una API</th><td>Sí, con JSONPath</td><td>No, desde Solo</td></tr>
+        <tr><th scope="row">Cabeceras propias</th><td>Sí, cifradas</td><td>No, desde Solo</td></tr>
+        <tr><th scope="row">Caducidad del certificado SSL</th><td>Sí</td><td>No, desde Solo</td></tr>
+        <tr><th scope="row">Aviso de respuesta lenta</th><td>Sí</td><td>No, desde Solo</td></tr>
+        <tr><th scope="row">Compañeros con acceso</th><td>Sí</td><td>No, desde Team</td></tr>
+        <tr><th scope="row">Ping, puertos y palabras clave</th><td>Solo HTTP(S), con regex para el texto</td><td>Sí</td></tr>
+        <tr><th scope="row">Página de estado pública</th><td>No</td><td>1 básica</td></tr>
+        <tr><th scope="row">Integraciones</th><td>Email y push en Android</td><td>5, además de sus apps para iOS y Android</td></tr>
+        <tr><th scope="row">Código abierto</th><td>Sí, AGPL-3.0</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    El plan Solo de UptimeRobot cuesta desde 9 € al mes con pago anual (10 monitores) y Team desde 35 € (100
+    monitores y 3 usuarios). Son los datos de su <a href="https://uptimerobot.com/pricing.md" rel="noopener noreferrer" target="_blank">página de precios</a> a 24 de diciembre de 2026; compruébalos allí antes de decidir. Yuzuy no tiene planes de pago por ahora.
+  </p>
+
+  <h2>Cuándo elegir UptimeRobot</h2>
+  <ul>
+    <li><strong>Necesitas comprobaciones de menos de 5 minutos.</strong> Sus planes de pago bajan hasta 15 segundos.</li>
+    <li><strong>Quieres comprobar desde varias regiones.</strong> Yuzuy comprueba desde un solo sitio, en Francia.</li>
+    <li><strong>Quieres avisos en Slack, Telegram, PagerDuty, SMS o llamada.</strong> Yuzuy solo envía email y push en Android.</li>
+    <li><strong>Vigilas algo que no es HTTP:</strong> ping, puertos, DNS o tareas programadas.</li>
+    <li><strong>Necesitas una página de estado pública</strong> o una app para iPhone.</li>
+    <li><strong>Buscas un servicio con años de recorrido.</strong> Yuzuy está empezando y su app de Android sigue en beta cerrada.</li>
+  </ul>
+
+  <h2>Cuándo elegir Yuzuy</h2>
+  <ul>
+    <li><strong>Tu API puede fallar devolviendo un 200.</strong> Compruebas el contenido con JSONPath, regex o cabeceras (<a href="/api-devuelve-200-con-error/">por qué importa</a>).</li>
+    <li><strong>Quieres saber qué ha cambiado.</strong> Cada incidencia compara la última respuesta correcta con la que falló.</li>
+    <li><strong>Quieres saber qué parte va lenta.</strong> Cada comprobación separa DNS, TCP, TLS y tiempo hasta el primer byte.</li>
+    <li><strong>Trabajáis varias personas</strong> y no queréis pagar por usuario para ver lo mismo.</li>
+    <li><strong>Prefieres poder leer el código</strong> del servicio al que le das las credenciales de tu API.</li>
+  </ul>
+
+  <h2>¿Se puede instalar Yuzuy en un servidor propio?</h2>
+  <p>
+    Hoy no de forma sencilla. El código es abierto, pero depende de servicios de Azure para el acceso y los secretos,
+    y no hay una guía de instalación. Si quieres alojarlo tú, mira <a href="https://github.com/louislam/uptime-kuma" rel="noopener noreferrer" target="_blank">Uptime Kuma</a>,
+    que está hecho para eso.
+  </p>
+
+  <h2>Cómo pasar tus monitores</h2>
+  <p>
+    No hay importador de UptimeRobot, así que se crean uno a uno. Lo más rápido es pegar el comando cURL de cada
+    petición: Yuzuy rellena el método, la URL, las cabeceras y el cuerpo. Deja los dos en marcha unos días y
+    compara los avisos antes de quitar nada.
+  </p>
+</GuideLayout>

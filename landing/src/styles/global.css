@@ -629,6 +629,75 @@ h2 {
   margin: 0;
 }
 
+/* Guides */
+.table-scroll {
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.94rem;
+}
+
+.prose th,
+.prose td {
+  padding: 0.65rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+  color: var(--ink-muted);
+}
+
+.prose tr + tr > *,
+.prose tbody tr:first-child > * {
+  border-top: 1px solid var(--border);
+}
+
+.prose thead th {
+  background: var(--surface);
+}
+
+.prose th {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.prose pre {
+  overflow-x: auto;
+  margin: 1.1rem 0;
+  padding: 1rem 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  line-height: 1.55;
+}
+
+.prose pre code {
+  overflow-wrap: normal;
+}
+
+.guide-cta {
+  margin: 2.75rem 0;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.guide-cta h2 {
+  margin-top: 0;
+}
+
 /* Footer */
 .site-footer {
   padding: 2.25rem 0;

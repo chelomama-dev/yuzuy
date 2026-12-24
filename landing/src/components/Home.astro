@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { localizedPath, ui, type Lang } from '../i18n/ui';
+import { guideIds, guides } from '../i18n/guides';
 
 interface Props {
   lang: Lang;
@@ -344,6 +345,27 @@ const structuredData = {
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="guides" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>{anchors.guides}</h2>
+      </div>
+
+      <div class="feature-grid">
+        {
+          guideIds.map((id) => (
+            <article class="feature-card">
+              <h3>
+                <a href={localizedPath(lang, guides[id].paths)}>{guides[id].title[lang]}</a>
+              </h3>
+              <p>{guides[id].summary[lang]}</p>
+            </article>
           ))
         }
       </div>
