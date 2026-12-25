@@ -35,7 +35,8 @@ function buildMsalInstance(): PublicClientApplication | null {
       authority,
       knownAuthorities: [`${tenantSubdomain}.ciamlogin.com`],
       redirectUri: `${window.location.origin}/auth/callback`,
-      postLogoutRedirectUri: window.location.origin,
+      // Not the origin: on Android, `/` opens the installed app (App Links) instead of the browser.
+      postLogoutRedirectUri: `${window.location.origin}/auth/callback`,
     },
     cache: {
       // localStorage shares the session across tabs and reloads. MSAL v4 encrypts it with a
