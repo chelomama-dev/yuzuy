@@ -5,6 +5,13 @@ abstract final class Routes {
   static const teams = '/teams';
   static const settings = '/settings';
 
+  /// Opens a web app path that doesn't say its team, in the active one.
+  static const webLink = '/open';
+
+  /// Sign-in that returns to [location] afterwards.
+  static String signInThen(String location) =>
+      Uri(path: signIn, queryParameters: {'from': location}).toString();
+
   static String newMonitor(String teamId) => '/teams/$teamId/monitors/new';
 
   static String monitor(String teamId, String monitorId) =>

@@ -1,0 +1,4 @@
+Yuzuy 1.0: first public release.
+• Watch your APIs, websites and SSL certificates around the clock, with assertions and phase-by-phase latency.
+• Push and email alerts, incidents with a diff, and teams with invitations.
+• New: links in alert emails open the incident or monitor right in the app.

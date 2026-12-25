@@ -32,6 +32,24 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- App Links: web app URLs (alert emails) open here. Verified against
+                 https://app.getyuzuy.com/.well-known/assetlinks.json (web/public).
+                 /auth/callback (web sign-in) and /baja (unsubscribe) must stay in the
+                 browser, so list paths one by one instead of claiming the whole host. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="app.getyuzuy.com"/>
+                <data android:path="/"/>
+                <data android:path="/teams"/>
+                <data android:path="/settings"/>
+                <data android:path="/monitors"/>
+                <data android:pathPrefix="/monitors/"/>
+                <data android:path="/incidents"/>
+                <data android:pathPrefix="/incidents/"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
