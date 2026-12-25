@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yuzuy/app/web_link_screen.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/routing/routes.dart';
+import 'package:yuzuy/core/routing/web_links.dart';
 import 'package:yuzuy/features/auth/presentation/sign_in_screen.dart';
 import 'package:yuzuy/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:yuzuy/features/incidents/presentation/incident_detail_screen.dart';
@@ -18,15 +20,27 @@ GoRouter createRouter({
 }) => GoRouter(
   initialLocation: initialLocation,
   refreshListenable: authListenable,
+  // Like the web app, unknown paths go home.
+  onException: (context, state, router) => router.go(Routes.dashboard),
   redirect: (context, state) {
+    final webLink = appLocationForWebLink(state.uri);
+    if (webLink != null) return webLink;
+
     if (authListenable == null) return null;
     final status = authListenable.value;
     final onSignIn = state.matchedLocation == Routes.signIn;
     if (status == AuthStatus.signedOut && !onSignIn) {
-      return Routes.signIn;
+      return _returnsAfterSignIn(state.matchedLocation)
+          ? Routes.signInThen(
+              Uri(
+                path: state.uri.path,
+                query: state.uri.hasQuery ? state.uri.query : null,
+              ).toString(),
+            )
+          : Routes.signIn;
     }
     if (status == AuthStatus.signedIn && onSignIn) {
-      return Routes.dashboard;
+      return state.uri.queryParameters['from'] ?? Routes.dashboard;
     }
     return null;
   },
@@ -39,6 +53,11 @@ GoRouter createRouter({
       path: Routes.dashboard,
       builder: (context, state) => const DashboardScreen(),
       routes: [
+        GoRoute(
+          path: 'open',
+          builder: (context, state) =>
+              WebLinkScreen(path: state.uri.queryParameters['path'] ?? ''),
+        ),
         GoRoute(
           path: 'teams',
           builder: (context, state) => const TeamsScreen(),
@@ -89,3 +108,9 @@ GoRouter createRouter({
     ),
   ],
 );
+
+/// Whether signing in should come back here: a link opened while signed out,
+/// or a session that expired mid-task. Signing out happens in Settings, and
+/// whoever signs in next starts at the dashboard.
+bool _returnsAfterSignIn(String location) =>
+    location != Routes.dashboard && location != Routes.settings;

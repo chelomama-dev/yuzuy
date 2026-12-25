@@ -48,6 +48,24 @@ lib/
 Screens read Riverpod providers, providers call repositories, and only
 repositories talk to `dio`. Each repository has an HTTP and a demo version.
 
+## App Links
+
+On Android, `https://app.getyuzuy.com` links (alert emails) open the app when
+it is installed. `lib/core/routing/web_links.dart` maps web paths to app
+routes, and the intent filter in `AndroidManifest.xml` lists the paths: keep
+`/auth/callback` and `/baja` out of it, they belong to the browser. A new web
+path needs both.
+
+Android verifies the domain at install time against
+`web/public/.well-known/assetlinks.json`, which holds the SHA-256 of the
+**Play app signing key** (not the upload key), so only installs from Play
+verify by themselves. To try links on any other build:
+
+```bash
+adb shell pm set-app-links --package dev.chelomama.yuzuy 1 app.getyuzuy.com
+adb shell pm get-app-links dev.chelomama.yuzuy    # state after a Play install
+```
+
 ## Translations
 
 Every UI string lives in `lib/l10n/app_en.arb` (the template) and
