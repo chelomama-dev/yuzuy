@@ -1,0 +1,4 @@
+Yuzuy 1.0: primera versión pública.
+• Vigila tus APIs, webs y certificados SSL las 24 horas, con aserciones y latencia fase a fase.
+• Alertas push y por email, incidencias con diff y equipos con invitaciones.
+• Nuevo: los enlaces de los emails de alerta abren la incidencia o el monitor directamente en la app.
