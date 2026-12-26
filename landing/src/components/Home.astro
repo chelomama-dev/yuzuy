@@ -9,7 +9,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const anchors = ui[lang];
-const testersUrl = 'https://groups.google.com/g/yuzuy-testers';
+const playStoreUrl = 'https://play.google.com/store/apps/details?id=dev.chelomama.yuzuy';
 const githubUrl = 'https://github.com/chelomama-dev/yuzuy';
 
 const copy = {
@@ -21,7 +21,7 @@ const copy = {
     heading: 'Monitoriza tus APIs más allá del 200 OK.',
     lead: 'Yuzuy es una herramienta open source de monitorización de APIs y webs. Detecta regresiones de contrato, degradaciones de latencia antes de una caída, certificados SSL próximos a caducar y te muestra el diff exacto de la incidencia, en el navegador o en tu móvil.',
     startWeb: 'Empezar en la web',
-    joinBeta: 'Unirse a la beta en Android',
+    getAndroid: 'Descargar para Android',
     viewCode: 'Ver código en GitHub',
     meta: 'Gratis · Sin rastreadores · Código abierto (AGPL-3.0)',
     previewLabel: 'Vista previa de una comprobación de Yuzuy',
@@ -89,10 +89,10 @@ const copy = {
       { title: '10 comprobaciones manuales al día', text: 'Por persona, desde Azure. Desde tu propio móvil no hay límite.' },
       { title: 'Alertas y equipos incluidos', text: 'Email, push en Android, incidencias con diff e invitaciones a tu equipo.' },
     ],
-    betaTitle: 'Versión 0.1 en Android',
-    betaLeadBefore:
-      'Yuzuy está preparando su publicación inicial en Google Play. Si quieres participar en la prueba cerrada, únete al grupo de testers; para soporte, escríbenos a ',
-    joinTesters: 'Unirse al grupo de testers',
+    androidTitle: 'Yuzuy 1.0.0, ya en Google Play',
+    androidLeadBefore:
+      'Instala la app de Android gratis y recibe las alertas en tu móvil. Usa la misma cuenta que en la web, con los mismos equipos y monitores. Si algo no funciona, escríbenos a ',
+    openPlayStore: 'Ver en Google Play',
     readPrivacy: 'Leer política de privacidad',
   },
   en: {
@@ -103,7 +103,7 @@ const copy = {
     heading: 'Monitor your APIs beyond 200 OK.',
     lead: 'Yuzuy is an open source monitoring tool for APIs and websites. It catches contract regressions, latency that degrades before an outage and SSL certificates about to expire, and shows you the exact diff of the incident, in your browser or on your phone.',
     startWeb: 'Start on the web',
-    joinBeta: 'Join the Android beta',
+    getAndroid: 'Get the Android app',
     viewCode: 'View the code on GitHub',
     meta: 'Free · No trackers · Open source (AGPL-3.0)',
     previewLabel: 'Preview of a Yuzuy check',
@@ -171,10 +171,10 @@ const copy = {
       { title: '10 manual checks a day', text: 'Per person, from Azure. From your own phone there is no limit.' },
       { title: 'Alerts and teams included', text: 'Email, push on Android, incidents with a diff and team invitations.' },
     ],
-    betaTitle: 'Version 0.1 on Android',
-    betaLeadBefore:
-      'Yuzuy is getting ready for its first release on Google Play. To join the closed test, join the testers group; for support, write to ',
-    joinTesters: 'Join the testers group',
+    androidTitle: 'Yuzuy 1.0.0 is out on Google Play',
+    androidLeadBefore:
+      'Install the Android app for free and get alerts on your phone. It uses the same account as the web app, with the same teams and monitors. If something does not work, write to ',
+    openPlayStore: 'View on Google Play',
     readPrivacy: 'Read the privacy policy',
   },
 }[lang];
@@ -207,6 +207,7 @@ const structuredData = {
       url: new URL(localizedPath(lang, '/'), site).toString(),
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Web, Android',
+      installUrl: playStoreUrl,
       license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' },
@@ -229,7 +230,7 @@ const structuredData = {
         <p class="hero-lead">{copy.lead}</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://app.getyuzuy.com">{copy.startWeb}</a>
-          <a class="btn btn-secondary" href={testersUrl} rel="noopener noreferrer" target="_blank">{copy.joinBeta}</a>
+          <a class="btn btn-secondary" href={playStoreUrl} rel="noopener noreferrer" target="_blank">{copy.getAndroid}</a>
           <a class="btn btn-secondary" href={githubUrl} rel="noopener noreferrer" target="_blank">{copy.viewCode}</a>
         </div>
         <p class="hero-meta">{copy.meta}</p>
@@ -372,17 +373,17 @@ const structuredData = {
     </div>
   </section>
 
-  <section id="beta" class="section">
+  <section id="android" class="section">
     <div class="container">
       <div class="section-header">
-        <h2>{copy.betaTitle}</h2>
+        <h2>{copy.androidTitle}</h2>
         <p class="section-lead">
-          {copy.betaLeadBefore}<a href="mailto:hola@getyuzuy.com">hola@getyuzuy.com</a>.
+          {copy.androidLeadBefore}<a href="mailto:hola@getyuzuy.com">hola@getyuzuy.com</a>.
         </p>
       </div>
 
       <div class="hero-actions">
-        <a class="btn btn-primary" href={testersUrl} rel="noopener noreferrer" target="_blank">{copy.joinTesters}</a>
+        <a class="btn btn-primary" href={playStoreUrl} rel="noopener noreferrer" target="_blank">{copy.openPlayStore}</a>
         <a class="btn btn-secondary" href={localizedPath(lang, '/privacy')}>{copy.readPrivacy}</a>
       </div>
     </div>

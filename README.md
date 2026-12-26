@@ -2,7 +2,9 @@
 
 **Yuzuy** is an open source API and website monitoring app for developers and small teams. It checks uptime, response content, latency and SSL certificates 24/7, and shows you on the web or on your phone what changed when something breaks.
 
-**[Website](https://getyuzuy.com/en/)** · **[Open the web app](https://app.getyuzuy.com)** · **[Join the Android beta](https://groups.google.com/g/yuzuy-testers)**
+**[Website](https://getyuzuy.com/en/)** · **[Open the web app](https://app.getyuzuy.com)** · **[Get it on Google Play](https://play.google.com/store/apps/details?id=dev.chelomama.yuzuy)**
+
+**Yuzuy 1.0.0 for Android is out on Google Play** (December 2026). It uses the same account as the web app.
 
 The hosted service is free: up to 20 monitors per team, checked every 5 minutes or less often.
 

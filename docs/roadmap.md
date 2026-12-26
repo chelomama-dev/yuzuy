@@ -32,7 +32,8 @@
 - [ ] Multi-region check workers in Azure coordinated via Azure Service Bus
 - [ ] OpenAPI / Swagger import and automatic JSON schema drift detection
 - [ ] Optional public team status pages on `getyuzuy.com`
-- [ ] Google Play and Apple App Store publication (audited with `play-policy-insights` and iOS compliance skill)
+- [x] Google Play publication (1.0.0, December 2026)
+- [ ] Apple App Store publication (audited with an iOS compliance skill)
 
 ## Explicit non-goals (for now)
 - Full browser/Playwright synthetic scripting (HTTP/TLS/JSON assertions first)
