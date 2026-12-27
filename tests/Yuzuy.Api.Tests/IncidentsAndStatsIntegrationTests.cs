@@ -7,7 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Checks;
+using Yuzuy.Application.Common;
 using Yuzuy.Application.Stats;
+using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
 using Yuzuy.Infrastructure.Persistence;
 
@@ -243,6 +245,137 @@ public sealed class IncidentsAndStatsIntegrationTests(YuzuyApiFixture fixture)
         // Validation on hours
         await client.GetAsync($"/api/teams/{teamId}/monitors/{monitorId}/stats?hours=0", HttpStatusCode.BadRequest);
         await client.GetAsync($"/api/teams/{teamId}/monitors/{monitorId}/stats?hours=721", HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task OpeningIncidents_KeepsTheNewestPerMonitorAndTheirSnapshots()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var teamId = await client.CreateTeamAsync();
+        var flapping = new MonitorRef(Guid.Parse(teamId), Guid.Parse((await client.CreateMonitorAsync(teamId)).Id("monitorId")));
+        var other = new MonitorRef(flapping.TeamId, Guid.Parse((await client.CreateMonitorAsync(teamId)).Id("monitorId")));
+        var start = DateTimeOffset.UtcNow.AddDays(-1);
+
+        await RecordAsync(other, start, MonitorStatus.Up);
+        await RecordAsync(other, start.AddMinutes(1), MonitorStatus.Down);
+        await RecordAsync(other, start.AddMinutes(2), MonitorStatus.Up);
+
+        const int opened = IncidentRetention.MaxPerMonitor + 5;
+        for (var i = 0; i < opened; i++)
+        {
+            await RecordAsync(flapping, start.AddMinutes(2 * i), MonitorStatus.Up);
+            await RecordAsync(flapping, start.AddMinutes((2 * i) + 1), MonitorStatus.Down);
+        }
+
+        using var scope = fixture.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+        var kept = await db.Incidents.AsNoTracking()
+            .Where(i => i.MonitorId == flapping.MonitorId)
+            .OrderByDescending(i => i.StartedAtUtc)
+            .ToListAsync();
+
+        Assert.Equal(IncidentRetention.MaxPerMonitor, kept.Count);
+        Assert.Equal(IncidentStatus.Open, kept[0].Status);
+        Assert.Equal(start.AddMinutes((2 * (opened - 1)) + 1), kept[0].StartedAtUtc);
+        Assert.All(kept.Take(IncidentRetention.MaxWithSnapshotsPerMonitor), i =>
+        {
+            Assert.NotNull(i.LastOkSnapshot);
+            Assert.NotNull(i.FailureSnapshot);
+        });
+        Assert.All(kept.Skip(IncidentRetention.MaxWithSnapshotsPerMonitor), i =>
+        {
+            Assert.Null(i.LastOkSnapshot);
+            Assert.Null(i.FailureSnapshot);
+            Assert.Equal("full error", i.ErrorSummary);
+        });
+
+        var untouched = await db.Incidents.AsNoTracking().SingleAsync(i => i.MonitorId == other.MonitorId);
+        Assert.NotNull(untouched.FailureSnapshot);
+    }
+
+    [Fact]
+    public async Task Retention_ClearsOldResolvedSnapshotsAndBuckets_KeepsTheIncident()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var teamId = await client.CreateTeamAsync();
+        var now = DateTimeOffset.UtcNow;
+        var monitors = new List<MonitorRef>();
+        for (var i = 0; i < 3; i++)
+        {
+            monitors.Add(new MonitorRef(Guid.Parse(teamId), Guid.Parse((await client.CreateMonitorAsync(teamId)).Id("monitorId"))));
+        }
+
+        // Resolved 31 days ago, resolved 29 days ago, and open for 40 days.
+        await RecordAsync(monitors[0], now.AddDays(-40), MonitorStatus.Up);
+        await RecordAsync(monitors[0], now.AddDays(-39), MonitorStatus.Down);
+        await RecordAsync(monitors[0], now.AddDays(-31), MonitorStatus.Up);
+        await RecordAsync(monitors[1], now.AddDays(-39), MonitorStatus.Down);
+        await RecordAsync(monitors[1], now.AddDays(-29), MonitorStatus.Up);
+        await RecordAsync(monitors[2], now.AddDays(-40), MonitorStatus.Down);
+
+        using var scope = fixture.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+        var bucketMonitor = monitors[0];
+        db.MonitorHourlyStats.AddRange(new[] { 32, 30 }.Select(days => new MonitorHourlyStat
+        {
+            TeamId = bucketMonitor.TeamId,
+            MonitorId = bucketMonitor.MonitorId,
+            BucketStartUtc = MonitorHourlyStat.TruncateToHour(now.AddDays(-days)),
+            TotalChecks = 1
+        }));
+        await db.SaveChangesAsync();
+
+        var summary = await scope.ServiceProvider.GetRequiredService<MonitorStatsRollupService>().RollupAndPruneAsync();
+
+        Assert.True(summary.SnapshotsCleared >= 2);
+        Assert.True(summary.BucketsPruned >= 1);
+        var bucket = Assert.Single(await db.MonitorHourlyStats.AsNoTracking()
+            .Where(s => s.MonitorId == bucketMonitor.MonitorId).ToListAsync());
+        Assert.Equal(MonitorHourlyStat.TruncateToHour(now.AddDays(-30)), bucket.BucketStartUtc);
+
+        var old = await DetailAsync(monitors[0]);
+        Assert.Equal("resolved", old.Id("status"));
+        Assert.Equal("full error", old.Id("errorSummary"));
+        Assert.Equal(JsonValueKind.Null, old.GetProperty("lastOkSnapshot").ValueKind);
+        Assert.Equal(JsonValueKind.Null, old.GetProperty("failureSnapshot").ValueKind);
+        Assert.Equal("body", (await DetailAsync(monitors[1])).GetProperty("failureSnapshot").Id("body"));
+        Assert.Equal("body", (await DetailAsync(monitors[2])).GetProperty("failureSnapshot").Id("body"));
+
+        async Task<JsonElement> DetailAsync(MonitorRef monitor)
+        {
+            var list = await client.GetAsync($"/api/teams/{teamId}/incidents?monitorId={monitor.MonitorId}", HttpStatusCode.OK);
+            var id = Assert.Single(list.GetProperty("incidents").EnumerateArray()).Id("incidentId");
+            return await client.GetAsync($"/api/teams/{teamId}/incidents/{id}", HttpStatusCode.OK);
+        }
+    }
+
+    [Fact]
+    public async Task LongError_IsShortInTheCheckAndFullInTheIncident()
+    {
+        var error = new string('e', 500);
+        var runner = new FakeCheckRunner { Next = new CheckOutcome { Error = error, TotalMs = 10 } };
+        await using var factory = WithTestDoubles(runner, new RecordingPushSender());
+        using var client = YuzuyApiFixture.CreateClientForUser(factory, "oid-long-error", "long-error@getyuzuy.com", "Long Error");
+        var teamId = await client.CreateTeamAsync();
+        var monitorId = (await client.CreateMonitorAsync(teamId)).Id("monitorId");
+
+        var check = await client.PostAsync($"/api/teams/{teamId}/monitors/{monitorId}/check-now", null, HttpStatusCode.OK);
+
+        Assert.Equal(new string('e', AssertionEvaluator.MaxCheckSummaryLength - 1) + "…", check.Id("errorSummary"));
+        var list = await client.GetAsync($"/api/teams/{teamId}/incidents", HttpStatusCode.OK);
+        Assert.Equal(error, Assert.Single(list.GetProperty("incidents").EnumerateArray()).Id("errorSummary"));
+    }
+
+    private async Task RecordAsync(MonitorRef monitor, DateTimeOffset at, MonitorStatus status)
+    {
+        using var scope = fixture.Factory.Services.CreateScope();
+        var recorded = await scope.ServiceProvider.GetRequiredService<ICheckStore>().TryRecordAsync(
+            new CheckResult { TeamId = monitor.TeamId, MonitorId = monitor.MonitorId, ExecutedAtUtc = at, Status = status, TotalMs = 1 },
+            new CheckOutcome { HttpStatusCode = status == MonitorStatus.Up ? 200 : 503, TotalMs = 1, ResponseBody = "body" },
+            status == MonitorStatus.Up ? null : "full error",
+            null,
+            CancellationToken.None);
+        Assert.True(recorded.Recorded);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Checks;
@@ -93,6 +92,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
     public async Task<RecordCheckResult> TryRecordAsync(
         CheckResult result,
         CheckOutcome outcome,
+        string? incidentErrorSummary,
         DateTimeOffset? nextRunAtUtc,
         CancellationToken ct)
     {
@@ -150,7 +150,8 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
 
         if (!monitorState.IsPaused)
         {
-            await ApplyIncidentAndSnapshotTransitionsAsync(result, outcome, monitorState.Name, alerts, ct);
+            await ApplyIncidentAndSnapshotTransitionsAsync(
+                result, outcome, incidentErrorSummary, monitorState.Name, alerts, ct);
             await ApplySslExpiryTransitionAsync(
                 result,
                 outcome,
@@ -165,6 +166,12 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
         await EnqueueAlertEmailsAsync(result.TeamId, result.ExecutedAtUtc, alerts, ct);
 
         await db.SaveChangesAsync(ct);
+
+        if (alerts.Any(a => a.Type == AlertEventType.IncidentOpened))
+        {
+            await TrimIncidentsAsync(result.TeamId, result.MonitorId, ct);
+        }
+
         await transaction.CommitAsync(ct);
         return new RecordCheckResult(true, alerts);
     }
@@ -181,6 +188,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
     private async Task ApplyIncidentAndSnapshotTransitionsAsync(
         CheckResult result,
         CheckOutcome outcome,
+        string? errorSummary,
         string monitorName,
         List<AlertEvent> alerts,
         CancellationToken ct)
@@ -248,7 +256,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                 result.TeamId,
                 result.MonitorId,
                 result.Status,
-                result.ErrorSummary,
+                errorSummary,
                 result.ExecutedAtUtc,
                 lastOk?.Snapshot,
                 failureSnapshot);
@@ -264,7 +272,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                 incident.ErrorSummary));
         }
         else if (result.Status == MonitorStatus.Down
-                 && openIncident.EscalateToDown(result.ErrorSummary, failureSnapshot))
+                 && openIncident.EscalateToDown(errorSummary, failureSnapshot))
         {
             alerts.Add(new AlertEvent(
                 AlertEventType.IncidentEscalated,
@@ -329,16 +337,39 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
         }
     }
 
-    private static ResponseSnapshot BuildSnapshot(DateTimeOffset executedAtUtc, CheckOutcome outcome)
-    {
-        var headersJson = outcome.ResponseHeaders.Count == 0
-            ? "{}"
-            : JsonSerializer.Serialize(outcome.ResponseHeaders);
+    private static ResponseSnapshot BuildSnapshot(DateTimeOffset executedAtUtc, CheckOutcome outcome) =>
+        ResponseSnapshot.Create(executedAtUtc, outcome.HttpStatusCode, outcome.ResponseHeaders, outcome.ResponseBody);
 
-        return ResponseSnapshot.Create(
-            executedAtUtc,
-            outcome.HttpStatusCode,
-            headersJson,
-            outcome.ResponseBody);
+    /// <summary>
+    /// Applies the per-monitor limits of ADR 0015. Runs when an incident opens, while this transaction holds the
+    /// monitor's row, so they hold at every moment without scanning other monitors.
+    /// </summary>
+    private async Task TrimIncidentsAsync(Guid teamId, Guid monitorId, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlAsync($"""
+            WITH ranked AS (
+                SELECT Status, ROW_NUMBER() OVER (ORDER BY StartedAtUtc DESC, Id DESC) AS Position
+                FROM Incidents
+                WHERE TeamId = {teamId} AND MonitorId = {monitorId}
+            )
+            DELETE FROM ranked
+            WHERE Position > {IncidentRetention.MaxPerMonitor} AND Status = 'Resolved'
+            """, ct);
+
+        await db.Database.ExecuteSqlAsync($"""
+            WITH ranked AS (
+                SELECT *, ROW_NUMBER() OVER (ORDER BY StartedAtUtc DESC, Id DESC) AS Position
+                FROM Incidents
+                WHERE TeamId = {teamId} AND MonitorId = {monitorId}
+            )
+            UPDATE ranked
+            SET LastOkCapturedAtUtc = NULL, LastOkHttpStatusCode = NULL, LastOkHeadersJson = NULL,
+                LastOkBody = NULL, LastOkBodyTruncated = NULL,
+                FailureCapturedAtUtc = NULL, FailureHttpStatusCode = NULL, FailureHeadersJson = NULL,
+                FailureBody = NULL, FailureBodyTruncated = NULL
+            WHERE Position > {IncidentRetention.MaxWithSnapshotsPerMonitor}
+                AND Status = 'Resolved'
+                AND (LastOkCapturedAtUtc IS NOT NULL OR FailureCapturedAtUtc IS NOT NULL)
+            """, ct);
     }
 }

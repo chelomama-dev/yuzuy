@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
 
@@ -61,13 +62,36 @@ public sealed class IncidentDomainTests
         Assert.Equal(emojiResult, roundTripped);
     }
 
+    private static readonly Dictionary<string, string> NoHeaders = [];
+
+    [Fact]
+    public void Create_HeadersOverTheLimit_KeepsTheOnesThatFit()
+    {
+        var headers = new Dictionary<string, string>
+        {
+            ["content-type"] = "application/json",
+            // Within the limit as text, over it once each '<' is escaped as six characters.
+            ["x-escaped"] = new string('<', 2000),
+            ["x-long"] = new string('x', ResponseSnapshot.MaxHeadersJsonLength),
+            ["x-region"] = "west\"europe"
+        };
+
+        var snapshot = ResponseSnapshot.Create(DateTimeOffset.UnixEpoch, 200, headers, null);
+
+        Assert.True(snapshot.HeadersJson.Length <= ResponseSnapshot.MaxHeadersJsonLength);
+        var stored = JsonSerializer.Deserialize<Dictionary<string, string>>(snapshot.HeadersJson)!;
+        Assert.Equal(["content-type", "x-region"], stored.Keys.Order());
+        Assert.Equal("west\"europe", stored["x-region"]);
+        Assert.Equal("{}", ResponseSnapshot.Create(DateTimeOffset.UnixEpoch, 200, NoHeaders, null).HeadersJson);
+    }
+
     [Fact]
     public void Incident_Transitions_OpenEscalateAcknowledgeResolve()
     {
         var t0 = new DateTimeOffset(2026, 12, 1, 14, 0, 0, TimeSpan.Zero);
-        var okSnap = ResponseSnapshot.Create(t0.AddMinutes(-1), 200, "{\"content-type\":\"application/json\"}", "{\"ok\":true}");
-        var degradedSnap = ResponseSnapshot.Create(t0, 200, "{}", "{\"slow\":true}");
-        var downSnap = ResponseSnapshot.Create(t0.AddMinutes(1), 503, "{}", "{\"err\":true}");
+        var okSnap = ResponseSnapshot.Create(t0.AddMinutes(-1), 200, new Dictionary<string, string> { ["content-type"] = "application/json" }, "{\"ok\":true}");
+        var degradedSnap = ResponseSnapshot.Create(t0, 200, NoHeaders, "{\"slow\":true}");
+        var downSnap = ResponseSnapshot.Create(t0.AddMinutes(1), 503, NoHeaders, "{\"err\":true}");
 
         var incident = Incident.Open(Guid.NewGuid(), Guid.NewGuid(), MonitorStatus.Degraded, "Too slow", t0, okSnap, degradedSnap);
 

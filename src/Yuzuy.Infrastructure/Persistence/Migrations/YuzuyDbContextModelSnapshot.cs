@@ -91,6 +91,12 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TeamId", "MonitorId", "StartedAtUtc");
 
+                    b.HasIndex(new[] { "ResolvedAtUtc" }, "IX_Incidents_ResolvedAtUtc_WithFailure")
+                        .HasFilter("[FailureCapturedAtUtc] IS NOT NULL");
+
+                    b.HasIndex(new[] { "ResolvedAtUtc" }, "IX_Incidents_ResolvedAtUtc_WithLastOk")
+                        .HasFilter("[LastOkCapturedAtUtc] IS NOT NULL");
+
                     b.ToTable("Incidents");
                 });
 
@@ -323,6 +329,8 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("MonitorId", "BucketStartUtc");
+
+                    b.HasIndex("BucketStartUtc");
 
                     b.HasIndex("TeamId", "MonitorId", "BucketStartUtc");
 
