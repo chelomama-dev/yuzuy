@@ -305,6 +305,40 @@ resource sqlHighDtuAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (aler
   }
 }
 
+resource sqlStorageAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
+  name: '${namePrefix}-sql-storage'
+  location: 'global'
+  properties: {
+    description: 'Triggers when Azure SQL reaches 60% of its maximum size (ADR 0015).'
+    severity: 2
+    enabled: true
+    scopes: [
+      sqlDatabaseId
+    ]
+    evaluationFrequency: 'PT1H'
+    windowSize: 'PT1H'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          name: 'StorageUsed'
+          metricName: 'storage_percent'
+          metricNamespace: 'Microsoft.Sql/servers/databases'
+          operator: 'GreaterThanOrEqual'
+          threshold: 60
+          timeAggregation: 'Maximum'
+          criterionType: 'StaticThresholdCriterion'
+        }
+      ]
+    }
+    actions: [
+      {
+        actionGroupId: opsActionGroup.id
+      }
+    ]
+  }
+}
+
 resource apiRestartAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
   name: '${namePrefix}-api-restarts'
   location: 'global'
