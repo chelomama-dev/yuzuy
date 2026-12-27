@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Common;
@@ -12,6 +13,8 @@ internal sealed class MonitorValidator
 {
     private const int MaxAssertions = 50;
     private const int MaxHeaderValueLength = 8192;
+    private const int MaxTotalHeadersLength = 16 * 1024;
+    private const int MaxBodyBytes = 64 * 1024;
 
     private static readonly string[] HttpMethods = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"];
 
@@ -98,9 +101,9 @@ internal sealed class MonitorValidator
 
     public string? Body(string? value)
     {
-        if (value?.Length > 65536)
+        if (value is not null && Encoding.UTF8.GetByteCount(value) > MaxBodyBytes)
         {
-            Fail("body", "Body must be at most 65536 characters.");
+            Fail("body", $"Body must be at most {MaxBodyBytes} bytes in UTF-8.");
         }
 
         return value;
@@ -141,6 +144,12 @@ internal sealed class MonitorValidator
             {
                 Fail("headers", $"The header '{name}' is repeated.");
             }
+        }
+
+        // Names and values are ASCII by now, so characters are bytes.
+        if (headers.Sum(h => h.Key.Length + h.Value.Length) > MaxTotalHeadersLength)
+        {
+            Fail("headers", $"Headers must be at most {MaxTotalHeadersLength} characters in total, names plus values.");
         }
 
         return headers;

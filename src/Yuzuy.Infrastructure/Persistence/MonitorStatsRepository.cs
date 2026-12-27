@@ -75,6 +75,31 @@ public sealed class MonitorStatsRepository(YuzuyDbContext db) : IMonitorStatsRep
         await transaction.CommitAsync(ct);
     }
 
+    public Task<int> DeleteBucketsOlderThanAsync(DateTimeOffset cutoffUtc, CancellationToken ct) =>
+        db.MonitorHourlyStats
+            .Where(s => s.BucketStartUtc < cutoffUtc)
+            .ExecuteDeleteAsync(ct);
+
+    public async Task<int> ClearSnapshotsResolvedBeforeAsync(DateTimeOffset cutoffUtc, CancellationToken ct)
+    {
+        // Two statements, so each one can use its own filtered index instead of scanning every incident.
+        var lastOk = await db.Database.ExecuteSqlAsync($"""
+            UPDATE Incidents
+            SET LastOkCapturedAtUtc = NULL, LastOkHttpStatusCode = NULL, LastOkHeadersJson = NULL,
+                LastOkBody = NULL, LastOkBodyTruncated = NULL
+            WHERE ResolvedAtUtc < {cutoffUtc} AND LastOkCapturedAtUtc IS NOT NULL
+            """, ct);
+
+        var failure = await db.Database.ExecuteSqlAsync($"""
+            UPDATE Incidents
+            SET FailureCapturedAtUtc = NULL, FailureHttpStatusCode = NULL, FailureHeadersJson = NULL,
+                FailureBody = NULL, FailureBodyTruncated = NULL
+            WHERE ResolvedAtUtc < {cutoffUtc} AND FailureCapturedAtUtc IS NOT NULL
+            """, ct);
+
+        return lastOk + failure;
+    }
+
     public Task<int> DeleteChecksOlderThanAsync(DateTimeOffset cutoffUtc, CancellationToken ct) =>
         db.CheckResults
             .Where(c => c.ExecutedAtUtc < cutoffUtc)

@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Yuzuy.Application.Common;
 
@@ -6,10 +7,16 @@ namespace Yuzuy.Application.Monitors;
 /// <summary>Moves headers and body in and out of their encrypted columns.</summary>
 public sealed class MonitorSecrets(ISecretProtector protector)
 {
+    // The default encoder writes characters such as '<' as six. This JSON is only ever encrypted, never put in HTML.
+    private static readonly JsonSerializerOptions CompactJson = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     public void SetHeaders(Monitor monitor, IReadOnlyDictionary<string, string> headers)
     {
         monitor.HeaderNamesJson = JsonSerializer.Serialize(headers.Keys);
-        monitor.EncryptedHeaders = headers.Count == 0 ? null : protector.Protect(JsonSerializer.Serialize(headers));
+        monitor.EncryptedHeaders = headers.Count == 0 ? null : protector.Protect(JsonSerializer.Serialize(headers, CompactJson));
     }
 
     public void SetBody(Monitor monitor, string? body)

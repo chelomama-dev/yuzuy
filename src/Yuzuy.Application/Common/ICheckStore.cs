@@ -25,11 +25,13 @@ public interface ICheckStore
     /// <summary>
     /// Saves the result, updates the monitor's current state and last OK snapshot, and drives incident/SSL transitions
     /// in one transaction. A paused monitor stays paused. When <paramref name="nextRunAtUtc"/> is set, also
-    /// reschedules the monitor and releases its lease.
+    /// reschedules the monitor and releases its lease. <paramref name="incidentErrorSummary"/> is the full error text;
+    /// the check result has a short one.
     /// </summary>
     Task<RecordCheckResult> TryRecordAsync(
         CheckResult result,
         CheckOutcome outcome,
+        string? incidentErrorSummary,
         DateTimeOffset? nextRunAtUtc,
         CancellationToken ct);
 

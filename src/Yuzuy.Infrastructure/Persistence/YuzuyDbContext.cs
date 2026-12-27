@@ -231,6 +231,11 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.HasIndex(i => new { i.TeamId, i.StartedAtUtc });
             b.HasIndex(i => new { i.TeamId, i.MonitorId, i.StartedAtUtc });
             b.HasIndex(i => i.MonitorId).HasFilter("[Status] = 'Open'").IsUnique();
+            // Only incidents that still have a snapshot, for the retention job.
+            b.HasIndex(i => i.ResolvedAtUtc, "IX_Incidents_ResolvedAtUtc_WithLastOk")
+                .HasFilter("[LastOkCapturedAtUtc] IS NOT NULL");
+            b.HasIndex(i => i.ResolvedAtUtc, "IX_Incidents_ResolvedAtUtc_WithFailure")
+                .HasFilter("[FailureCapturedAtUtc] IS NOT NULL");
 
             b.HasOne<Monitor>()
                 .WithMany()
@@ -247,6 +252,7 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
         {
             b.HasKey(s => new { s.MonitorId, s.BucketStartUtc });
             b.HasIndex(s => new { s.TeamId, s.MonitorId, s.BucketStartUtc });
+            b.HasIndex(s => s.BucketStartUtc);
             b.HasOne<Monitor>()
                 .WithMany()
                 .HasForeignKey(s => s.MonitorId)

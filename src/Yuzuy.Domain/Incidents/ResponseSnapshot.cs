@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 
 namespace Yuzuy.Domain.Incidents;
 
@@ -9,6 +10,9 @@ public sealed class ResponseSnapshot
 {
     /// <summary>Maximum UTF-8 byte length stored for response bodies (16 KiB).</summary>
     public const int MaxBodyBytes = 16 * 1024;
+
+    /// <summary>Maximum length of <see cref="HeadersJson"/>. Headers that don't fit are left out.</summary>
+    public const int MaxHeadersJsonLength = 8 * 1024;
 
     public DateTimeOffset CapturedAtUtc { get; init; }
 
@@ -24,7 +28,7 @@ public sealed class ResponseSnapshot
     public static ResponseSnapshot Create(
         DateTimeOffset capturedAtUtc,
         int? httpStatusCode,
-        string? headersJson,
+        IReadOnlyDictionary<string, string> headers,
         string? body)
     {
         var (truncatedBody, wasTruncated) = TruncateUtf8(body, MaxBodyBytes);
@@ -32,10 +36,33 @@ public sealed class ResponseSnapshot
         {
             CapturedAtUtc = capturedAtUtc,
             HttpStatusCode = httpStatusCode,
-            HeadersJson = string.IsNullOrWhiteSpace(headersJson) ? "{}" : headersJson,
+            HeadersJson = SerializeHeaders(headers),
             Body = truncatedBody,
             BodyTruncated = wasTruncated
         };
+    }
+
+    private static string SerializeHeaders(IReadOnlyDictionary<string, string> headers)
+    {
+        var json = new StringBuilder("{");
+        foreach (var (name, value) in headers)
+        {
+            // Escaping can make a value several times longer, so what counts is the serialized length.
+            var entry = $"{JsonSerializer.Serialize(name)}:{JsonSerializer.Serialize(value)}";
+            if (json.Length + entry.Length + 2 > MaxHeadersJsonLength)
+            {
+                continue;
+            }
+
+            if (json.Length > 1)
+            {
+                json.Append(',');
+            }
+
+            json.Append(entry);
+        }
+
+        return json.Append('}').ToString();
     }
 
     public ResponseSnapshot Clone() => new()

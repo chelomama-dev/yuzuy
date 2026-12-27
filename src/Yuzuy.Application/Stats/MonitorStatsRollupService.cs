@@ -1,10 +1,15 @@
 using Microsoft.Extensions.Logging;
 using Yuzuy.Application.Common;
+using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
 
 namespace Yuzuy.Application.Stats;
 
-public sealed record RollupRunSummary(int BucketsUpserted, int ChecksPruned);
+public sealed record RollupRunSummary(
+    int BucketsUpserted,
+    int ChecksPruned,
+    int BucketsPruned,
+    int SnapshotsCleared);
 
 public sealed class MonitorStatsRollupService(
     IMonitorStatsRepository stats,
@@ -14,6 +19,9 @@ public sealed class MonitorStatsRollupService(
     /// <summary>Raw check results older than this are pruned after rollup.</summary>
     public static readonly TimeSpan RetentionPeriod = TimeSpan.FromDays(30);
 
+    /// <summary>Hourly buckets older than this are pruned. The API serves at most 720 hours.</summary>
+    public static readonly TimeSpan BucketRetentionPeriod = TimeSpan.FromDays(31);
+
     /// <summary>Default lookback window for rolling up recent check results into hourly buckets.</summary>
     public static readonly TimeSpan DefaultLookback = TimeSpan.FromHours(48);
 
@@ -22,6 +30,12 @@ public sealed class MonitorStatsRollupService(
         CancellationToken ct = default)
     {
         var nowUtc = clock.GetUtcNow();
+
+        // First, so a rollup that fails (a full database, for one) cannot stop the space from being freed.
+        var pruned = await stats.DeleteChecksOlderThanAsync(nowUtc - RetentionPeriod, ct);
+        var bucketsPruned = await stats.DeleteBucketsOlderThanAsync(nowUtc - BucketRetentionPeriod, ct);
+        var snapshotsCleared = await stats.ClearSnapshotsResolvedBeforeAsync(nowUtc - IncidentRetention.SnapshotPeriod, ct);
+
         var sinceUtc = MonitorHourlyStat.TruncateToHour(nowUtc - (lookback ?? DefaultLookback));
 
         var checks = await stats.ListChecksForRollupAsync(sinceUtc, ct);
@@ -32,14 +46,15 @@ public sealed class MonitorStatsRollupService(
             await stats.UpsertBucketsAsync(buckets, ct);
         }
 
-        var pruned = await stats.DeleteChecksOlderThanAsync(nowUtc - RetentionPeriod, ct);
-
         logger.LogDebug(
-            "Hourly stats rollup finished: {Buckets} bucket(s) upserted, {Pruned} old check(s) pruned.",
+            "Hourly stats rollup finished: {Buckets} bucket(s) upserted, {Pruned} old check(s) and {BucketsPruned} old "
+            + "bucket(s) pruned, {SnapshotsCleared} incident snapshot(s) cleared.",
             buckets.Count,
-            pruned);
+            pruned,
+            bucketsPruned,
+            snapshotsCleared);
 
-        return new RollupRunSummary(buckets.Count, pruned);
+        return new RollupRunSummary(buckets.Count, pruned, bucketsPruned, snapshotsCleared);
     }
 
     public static IReadOnlyList<MonitorHourlyStat> ComputeBuckets(IEnumerable<CheckResult> checks) =>

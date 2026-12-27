@@ -401,6 +401,13 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
 
         await client.PostAsync(monitors, new { name = "M", url = "https://example.com", httpMethod = "GET", headers }, HttpStatusCode.BadRequest);
         await client.PostAsync(monitors, new { name = "M", url = "https://example.com", httpMethod = "GET", body = new string('x', 65537) }, HttpStatusCode.BadRequest);
+        await client.PostAsync(monitors, new { name = "M", url = "https://example.com", httpMethod = "GET", body = new string('€', 22000) }, HttpStatusCode.BadRequest);
+
+        // Each header is within its own limit; together they are over the total.
+        var longHeaders = Enumerable.Range(0, 3).ToDictionary(i => $"X-{i}", _ => new string('v', 6000));
+        await client.PostAsync(monitors, new { name = "M", url = "https://example.com", httpMethod = "GET", headers = longHeaders }, HttpStatusCode.BadRequest);
+        longHeaders.Remove("X-2");
+        await client.PostAsync(monitors, new { name = "M", url = "https://example.com", httpMethod = "GET", headers = longHeaders, body = new string('x', 65536) }, HttpStatusCode.Created);
         await client.PostAsync(monitors, new { name = "M", url = "https://example.com/" + new string('x', 2048), httpMethod = "GET" }, HttpStatusCode.BadRequest);
         await client.PostAsync(monitors, new { name = new string('x', 121), url = "https://example.com", httpMethod = "GET" }, HttpStatusCode.BadRequest);
         await client.PostAsync(monitors, new { }, HttpStatusCode.BadRequest);

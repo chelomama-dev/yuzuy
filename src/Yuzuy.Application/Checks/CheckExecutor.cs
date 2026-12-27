@@ -74,11 +74,11 @@ public sealed class CheckExecutor(
             TtfbMs = outcome.TtfbMs,
             TotalMs = outcome.TotalMs,
             SslDaysRemaining = Monitor.DaysUntil(outcome.SslExpiresAtUtc, executedAt),
-            ErrorSummary = evaluation.ErrorSummary
+            ErrorSummary = AssertionEvaluator.Truncate(evaluation.ErrorSummary, AssertionEvaluator.MaxCheckSummaryLength)
         };
 
         DateTimeOffset? nextRunAt = isScheduled ? startedAt.AddSeconds(monitor.IntervalSeconds) : null;
-        var recorded = await store.TryRecordAsync(result, outcome, nextRunAt, ct);
+        var recorded = await store.TryRecordAsync(result, outcome, evaluation.ErrorSummary, nextRunAt, ct);
         if (!recorded.Recorded)
         {
             return null;

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -14,7 +15,11 @@ namespace Yuzuy.Application.Checks;
 /// </summary>
 public static class AssertionEvaluator
 {
+    /// <summary>Limit of the text kept in the incident.</summary>
     public const int MaxSummaryLength = 1000;
+
+    /// <summary>Limit of the text kept in every check result, which repeats while a monitor fails (ADR 0015).</summary>
+    public const int MaxCheckSummaryLength = 120;
 
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan TotalRegexBudget = TimeSpan.FromSeconds(1);
@@ -26,7 +31,7 @@ public static class AssertionEvaluator
     {
         if (outcome.Error is not null)
         {
-            return new CheckEvaluation(MonitorStatus.Down, Truncate(outcome.Error));
+            return new CheckEvaluation(MonitorStatus.Down, Truncate(outcome.Error, MaxSummaryLength));
         }
 
         var status = MonitorStatus.Up;
@@ -61,7 +66,7 @@ public static class AssertionEvaluator
             failures.Insert(0, $"Unexpected HTTP status {outcome.HttpStatusCode}.");
         }
 
-        return new CheckEvaluation(status, failures.Count == 0 ? null : Truncate(string.Join(' ', failures)));
+        return new CheckEvaluation(status, failures.Count == 0 ? null : Truncate(string.Join(' ', failures), MaxSummaryLength));
     }
 
     /// <summary>Returns null when the assertion holds, or why it doesn't.</summary>
@@ -197,8 +202,22 @@ public static class AssertionEvaluator
         return string.Join(' ', parts.Where(p => p is not null));
     }
 
-    private static string Truncate(string text) =>
-        text.Length <= MaxSummaryLength ? text : string.Concat(text.AsSpan(0, MaxSummaryLength - 1), "…");
+    [return: NotNullIfNotNull(nameof(text))]
+    internal static string? Truncate(string? text, int maxLength)
+    {
+        if (text is null || text.Length <= maxLength)
+        {
+            return text;
+        }
+
+        var end = maxLength - 1;
+        if (char.IsHighSurrogate(text[end - 1]))
+        {
+            end--;
+        }
+
+        return string.Concat(text.AsSpan(0, end), "…");
+    }
 
     /// <summary>One evaluation: parses the body at most once and shares one regex time budget.</summary>
     private sealed class Context(CheckOutcome outcome, DateTimeOffset nowUtc)
