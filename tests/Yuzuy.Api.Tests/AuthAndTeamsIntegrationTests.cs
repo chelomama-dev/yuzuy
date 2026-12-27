@@ -225,6 +225,86 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, afterDelete.StatusCode);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RemovingOrDemotingAnAdmin_CancelsOnlyTheInvitationsTheySent(bool remove)
+    {
+        using var owner = fixture.CreateClientForNewUser();
+        using var admin = fixture.CreateClientForNewUser();
+        using var invitedByAdmin = fixture.CreateClientForNewUser();
+        using var invitedByOwner = fixture.CreateClientForNewUser();
+        var teamId = await owner.CreateTeamAsync();
+        var adminId = await JoinAsAdminAsync(owner, admin, teamId);
+        var otherTeamId = await admin.CreateTeamAsync();
+        var fromAdmin = await InviteAsync(admin, teamId, invitedByAdmin);
+        var fromOwner = await InviteAsync(owner, teamId, invitedByOwner);
+        var fromAdminElsewhere = await InviteAsync(admin, otherTeamId, invitedByAdmin);
+
+        var member = $"/api/teams/{teamId}/members/{adminId}";
+        if (remove)
+        {
+            await owner.DeleteAsync(member, HttpStatusCode.NoContent);
+        }
+        else
+        {
+            await owner.PatchAsync(member, new { role = "member" }, HttpStatusCode.NoContent);
+        }
+
+        await invitedByAdmin.PostAsync($"/api/invitations/{fromAdmin}/accept", null, HttpStatusCode.NotFound);
+        await invitedByOwner.PostAsync($"/api/invitations/{fromOwner}/accept", null, HttpStatusCode.OK);
+        await invitedByAdmin.PostAsync($"/api/invitations/{fromAdminElsewhere}/accept", null, HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task TwoAdminsSteppingDownInParallel_LeaveOneAdmin()
+    {
+        using var first = fixture.CreateClientForNewUser();
+        using var second = fixture.CreateClientForNewUser();
+        var teamId = await first.CreateTeamAsync();
+        var firstId = (await first.GetAsync("/api/me", HttpStatusCode.OK)).Id("userId");
+        var secondId = await JoinAsAdminAsync(first, second, teamId);
+
+        var responses = await Task.WhenAll(
+            first.PatchAsJsonAsync($"/api/teams/{teamId}/members/{firstId}", new { role = "member" }),
+            second.PatchAsJsonAsync($"/api/teams/{teamId}/members/{secondId}", new { role = "member" }));
+
+        Assert.Equal(
+            [HttpStatusCode.NoContent, HttpStatusCode.Conflict],
+            responses.Select(r => r.StatusCode).Order());
+        var team = await first.GetAsync($"/api/teams/{teamId}", HttpStatusCode.OK);
+        Assert.Single(team.GetProperty("members").EnumerateArray(), m => m.Id("role") == "admin");
+    }
+
+    [Fact]
+    public async Task LastMemberLeaving_DeletesATeamWithMonitorsInProjects()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var teamId = await client.CreateTeamAsync();
+        var userId = (await client.GetAsync("/api/me", HttpStatusCode.OK)).Id("userId");
+        var project = await client.PostAsync($"/api/teams/{teamId}/projects", new { name = "P" }, HttpStatusCode.Created);
+        await client.CreateMonitorAsync(teamId, ApiTestExtensions.MonitorBody(projectId: project.Id("projectId")));
+
+        await client.DeleteAsync($"/api/teams/{teamId}/members/{userId}", HttpStatusCode.NoContent);
+
+        await client.GetAsync($"/api/teams/{teamId}", HttpStatusCode.NotFound);
+    }
+
+    private static async Task<string> InviteAsync(HttpClient admin, string teamId, HttpClient guest)
+    {
+        var email = (await guest.GetAsync("/api/me", HttpStatusCode.OK)).Id("email");
+        return (await admin.PostAsync($"/api/teams/{teamId}/invitations", new { email }, HttpStatusCode.Created)).Id("invitationId");
+    }
+
+    private static async Task<string> JoinAsAdminAsync(HttpClient admin, HttpClient guest, string teamId)
+    {
+        var invitationId = await InviteAsync(admin, teamId, guest);
+        await guest.PostAsync($"/api/invitations/{invitationId}/accept", null, HttpStatusCode.OK);
+        var userId = (await guest.GetAsync("/api/me", HttpStatusCode.OK)).Id("userId");
+        await admin.PatchAsync($"/api/teams/{teamId}/members/{userId}", new { role = "admin" }, HttpStatusCode.NoContent);
+        return userId;
+    }
+
     [Fact]
     public async Task DeleteMe_DeletesSoloTeamsPromotesSharedTeamSuccessorAndIsIdempotent()
     {

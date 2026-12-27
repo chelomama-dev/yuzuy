@@ -225,6 +225,7 @@ public sealed class UpdateMonitorHandler(
 
         if (url is not null)
         {
+            // Before the headers and body below: a new server drops the stored ones, not those in this request.
             monitor.ChangeUrl(url);
         }
 

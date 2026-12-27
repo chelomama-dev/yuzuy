@@ -185,6 +185,58 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Empty(cleared.GetProperty("assertions").EnumerateArray());
     }
 
+    [Theory]
+    [InlineData("https://api.example.com/other?a=1", true)]
+    [InlineData("https://API.example.com:443/other", true)]
+    [InlineData("https://other.example.com/health", false)]
+    [InlineData("https://api.example.com:8443/health", false)]
+    [InlineData("http://api.example.com/health", false)]
+    public async Task Patch_Url_KeepsStoredSecretsOnlyOnTheSameServer(string newUrl, bool keeps)
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var teamId = await client.CreateTeamAsync();
+        var created = await client.CreateMonitorAsync(teamId, SecretsBody);
+        var url = $"/api/teams/{teamId}/monitors/{created.Id("monitorId")}";
+
+        await client.PatchAsync(url, new { url = newUrl }, HttpStatusCode.OK);
+
+        var monitor = await client.GetAsync(url, HttpStatusCode.OK);
+        Assert.Equal(newUrl, monitor.Id("url"));
+        Assert.Equal(keeps ? 1 : 0, monitor.GetProperty("headerNames").GetArrayLength());
+        Assert.Equal(keeps, monitor.GetProperty("hasBody").GetBoolean());
+
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var row = await scope.ServiceProvider.GetRequiredService<YuzuyDbContext>().Monitors
+            .SingleAsync(m => m.Id == Guid.Parse(created.Id("monitorId")));
+        Assert.Equal(keeps, row.EncryptedHeaders is not null);
+        Assert.Equal(keeps, row.EncryptedBody is not null);
+    }
+
+    [Fact]
+    public async Task Patch_NewServer_KeepsOnlyTheSecretsSentWithIt()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        var teamId = await client.CreateTeamAsync();
+        var created = await client.CreateMonitorAsync(teamId, SecretsBody);
+
+        var monitor = await client.PatchAsync(
+            $"/api/teams/{teamId}/monitors/{created.Id("monitorId")}",
+            new { url = "https://other.example.com/", headers = new Dictionary<string, string> { ["X-New"] = "v" } },
+            HttpStatusCode.OK);
+
+        Assert.Equal("X-New", Assert.Single(monitor.GetProperty("headerNames").EnumerateArray()).GetString());
+        Assert.False(monitor.GetProperty("hasBody").GetBoolean());
+    }
+
+    private static readonly object SecretsBody = new
+    {
+        name = "Secrets",
+        url = "https://api.example.com/health",
+        httpMethod = "POST",
+        headers = new Dictionary<string, string> { ["Authorization"] = "Bearer token" },
+        body = "{}"
+    };
+
     [Fact]
     public async Task Patch_ProjectId_CanBeSetAndCleared_ButOnlyToAProjectOfTheTeam()
     {
