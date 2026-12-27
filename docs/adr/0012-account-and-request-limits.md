@@ -40,3 +40,22 @@ The limits must hold against requests sent in parallel on purpose, not only agai
 - The limits are constants in `FreePlanLimits`, and further levers for paid plans.
 - A user in five teams must leave one before accepting another invitation.
 - The apps already show the `detail` of `409` and `429` responses, so they need no change.
+
+## Amendment (2026-12-27): cost of a check and of its notifications
+
+All teams share one small worker, so the work of one check and its notifications needs a ceiling too.
+
+| Limit | Value |
+|---|---|
+| Descendant segments (`..`) in a JSONPath | 1 (was 2) |
+| `@` in a JSONPath | 4 |
+| JSON values in a response evaluated with JSONPath | 20,000 |
+| Time for all the JSONPath assertions of a check | 2 seconds |
+| Push devices per user | 10, the most recently registered |
+| Time to send the notifications of one alert | 15 seconds, 10 at a time |
+
+- An evaluation can't be cancelled once started, so its cost is limited beforehand by the expression and the size of the document. The time limit applies between assertions and between matches. With one `..` a value matches at most once.
+- The values come from measuring JsonPath.Net 2.2.0: the cost grows with the number of values, their depth and the number of `@`.
+- No production monitor used an expression that is no longer accepted (checked 2026-12-27).
+- The devices over the limit are removed instead of rejecting the new one: a phone that reinstalls the app must always be able to register.
+- Notifications that don't go out within the time limit are not retried. The alert email is still sent.
