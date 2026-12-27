@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 
@@ -57,5 +57,30 @@ describe('Monitor form assertions', () => {
 
     await user.type(screen.getByLabelText('Expresión JSONPath'), '{Home}$.');
     expect(screen.queryByText('La expresión JSONPath debe empezar por «$».')).not.toBeInTheDocument();
+  });
+});
+
+describe('Monitor form stored secrets', () => {
+  it('warns when a new server would delete the stored headers', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Entrar en modo demo/i }));
+    await user.click(await screen.findByRole('link', { name: 'Monitores' }));
+    await user.click((await screen.findAllByRole('link', { name: /Auth & Token Health/ }))[0]);
+    await user.click(await screen.findByRole('link', { name: /Editar/ }));
+
+    const url = await screen.findByLabelText('URL');
+    await waitFor(() => expect(url).not.toHaveValue(''));
+    const notice = /este monitor llamará a otro servidor/;
+
+    await user.type(url, '/otra');
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
+
+    await user.clear(url);
+    await user.type(url, 'https://otro.example.com/');
+    expect(screen.getByText(notice)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cabecera' }));
+    expect(screen.queryByText(notice)).not.toBeInTheDocument();
   });
 });

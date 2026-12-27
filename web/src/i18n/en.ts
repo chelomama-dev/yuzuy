@@ -207,6 +207,7 @@ export const en = {
     operator: 'Operator',
     pickType: 'Pick a type…',
     project: 'Project',
+    newServerNotice: 'Once saved, this monitor will call another server, and any stored headers and body you don’t enter again will be deleted.',
     removeAssertion: 'Remove assertion',
     removeHeader: 'Remove header',
     saveErrors: {

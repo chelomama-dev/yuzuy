@@ -197,6 +197,7 @@
   "nameRequired": "Escribe un nombre.",
   "newMonitor": "Nuevo monitor",
   "newProject": "Nuevo proyecto",
+  "newServerNotice": "Al guardar, este monitor llamará a otro servidor y se borrarán las cabeceras y el cuerpo guardados que no vuelvas a escribir.",
   "newTeam": "Nuevo equipo",
   "noAssertions": "Sin aserciones.",
   "noAssertionsHint": "Sin aserciones solo se comprueba que el servidor responda.",

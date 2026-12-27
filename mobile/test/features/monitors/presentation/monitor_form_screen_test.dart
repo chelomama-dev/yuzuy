@@ -302,6 +302,25 @@ void main() {
     });
   });
 
+  testWidgets('warns when a new server would delete the stored secrets', (
+    tester,
+  ) async {
+    await openEdit(tester);
+    final notice = find.textContaining('este monitor llamará a otro servidor');
+    final uri = Uri.parse(textOf(tester, 'field-url'));
+
+    await type(tester, 'field-url', uri.replace(path: '/otra').toString());
+    expect(notice, findsNothing);
+
+    await type(tester, 'field-url', 'https://otro.example.com/');
+    expect(notice, findsOneWidget);
+
+    await tapVisible(tester, find.text('Reemplazar cabeceras'));
+    expect(notice, findsOneWidget);
+    await tapVisible(tester, find.text('Reemplazar cuerpo'));
+    expect(notice, findsNothing);
+  });
+
   testWidgets('supports large system text without overflowing', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

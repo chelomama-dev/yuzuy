@@ -167,6 +167,33 @@ void main() {
     expect(updated.hasBody, isTrue);
   });
 
+  test('a new server drops the secrets that are not sent again', () async {
+    final created = await repository.createMonitor(team, draft);
+
+    final updated = await repository.updateMonitor(
+      team,
+      created.monitorId,
+      MonitorPatch.diff(
+        created,
+        MonitorDraft(
+          projectId: draft.projectId,
+          name: draft.name,
+          url: 'https://other.example.com/new',
+          httpMethod: draft.httpMethod,
+          headers: const {'X-New': 'v'},
+          body: null,
+          intervalSeconds: draft.intervalSeconds,
+          timeoutMs: draft.timeoutMs,
+          assertions: draft.assertions,
+        ),
+        replaceHeaders: true,
+      ),
+    );
+
+    expect(updated.headerNames, ['X-New']);
+    expect(updated.hasBody, isFalse);
+  });
+
   test('check history is newest first and limited', () async {
     final id = (await repository.listMonitors(team)).first.monitorId;
 

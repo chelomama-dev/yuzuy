@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
+import 'package:yuzuy/core/utils/is_new_server.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/data/monitors_repository.dart';
 import 'package:yuzuy/core/demo/demo_texts.dart';
@@ -117,7 +118,14 @@ class FakeMonitorsRepository implements MonitorsRepository {
         case 'name':
           record.name = value! as String;
         case 'url':
-          record.url = value! as String;
+          final url = value! as String;
+          // Headers and body sent in the same patch come later in the map.
+          if (isNewServer(record.url, url)) {
+            record
+              ..headerNames = []
+              ..hasBody = false;
+          }
+          record.url = url;
         case 'httpMethod':
           record.httpMethod = value! as String;
         case 'headers':

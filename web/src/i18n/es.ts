@@ -209,6 +209,7 @@ export const es: Translation = {
     operator: 'Operador',
     pickType: 'Elige un tipo…',
     project: 'Proyecto',
+    newServerNotice: 'Al guardar, este monitor llamará a otro servidor y se borrarán las cabeceras y el cuerpo guardados que no vuelvas a escribir.',
     removeAssertion: 'Eliminar aserción',
     removeHeader: 'Eliminar cabecera',
     saveErrors: {
