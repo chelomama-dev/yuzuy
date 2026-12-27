@@ -171,6 +171,7 @@ Request:
 - `platform`: `"android"` or `"ios"`.
 - `204 No Content`.
 - `400 Bad Request`: invalid platform or empty `pushToken`.
+- Each user keeps the **10** most recently registered devices; registering another one removes the one unused for longest. A `pushToken` belongs to one installation: registering it again removes its earlier registration ([ADR 0012](adr/0012-account-and-request-limits.md)).
 
 ### `DELETE /api/me/devices/{installationId}`
 Unregisters a device on sign out.
@@ -362,6 +363,7 @@ All monitors belong to a `teamId`. Non-members receive `404 Not Found`.
 ```
 - `type`: `"statusCode"` | `"jsonPath"` | `"regex"` | `"header"` | `"maxLatencyMs"` | `"minSslDays"`.
 - `target`: *nullable*; required for `"jsonPath"` (JSONPath expression) and `"header"` (header name).
+  - A JSONPath has at most 512 characters, one `..` and four `@`, and no unions, root references in filters, or `match()`/`search()` (`400` otherwise). It is evaluated on responses of up to 20,000 JSON values; on a larger one the assertion fails ([ADR 0012](adr/0012-account-and-request-limits.md)).
 - `operator`: `"equals"` | `"notEquals"` | `"contains"` | `"matches"` | `"lessThanOrEqual"` | `"greaterThanOrEqual"` | `"exists"`.
 - `expectedValue`: *nullable*; omitted/null only for `"exists"`.
 - `severity`: `"degraded"` | `"down"`.
@@ -718,6 +720,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
+- **2026-12-27:** JSONPath and device limits ([ADR 0012](adr/0012-account-and-request-limits.md)): a JSONPath accepts one `..` (was two) and at most four `@`, and is evaluated on up to 20,000 JSON values; each user keeps 10 push devices and a `pushToken` belongs to one installation. No shape changes.
 - **2026-12-27:** Storage retention and size limits ([ADR 0015](adr/0015-storage-retention-and-size-limits.md)): incident snapshots become `null` 30 days after the incident is resolved or beyond the 10 newest incidents of a monitor, each monitor keeps its 100 newest incidents, `errorSummary` in check results is at most 120 characters, and monitor `headers` are limited to 16 KiB in total and `body` to 64 KiB in UTF-8 (`400`). No shape changes.
 - **2026-12-23:** Account and request limits ([ADR 0012](adr/0012-account-and-request-limits.md)): at most 5 teams per user (`409` on create and on accepting an invitation), 20 members plus open invitations per team and 20 projects per team (`409`), a request rate per user (`429` with `Retry-After` on any endpoint) and a 1 MB body limit (`413`). Nobody loses what they already have.
 - **2026-12-14:** `DELETE /api/me` also deletes the user from Microsoft Entra External ID, permanently, through Microsoft Graph from the worker ([ADR 0011](adr/0011-delete-the-entra-user.md)). The response is unchanged.
