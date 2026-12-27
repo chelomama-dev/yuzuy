@@ -239,12 +239,14 @@ Request:
   "role": "admin"
 }
 ```
+- Demoting an admin also cancels the open invitations they sent for this team.
 - `204 No Content`.
 - `409 Conflict`: cannot demote the last remaining admin of the team (`detail`: `"El equipo debe tener al menos un administrador."`).
 - `403 Forbidden` / `404 Not Found`.
 
 ### `DELETE /api/teams/{teamId}/members/{userId}`
 Removes a member (`admin` can remove anyone; a `member` can only remove themselves to leave).
+- The open invitations that person sent for this team are cancelled.
 - If the last remaining member leaves, the team and its resources are deleted.
 - If other members remain and the target is the sole `admin`, returns `409 Conflict` (`detail`: `"Asigna otro administrador antes de salir del equipo."`).
 - `204 No Content`.
@@ -478,6 +480,7 @@ Request:
 
 ### `PATCH /api/teams/{teamId}/monitors/{monitorId}`
 Partial update of `projectId`, `name`, `url`, `httpMethod`, `headers` (replaces all headers if provided; `{}` clears), `body` (replaces if provided; `null` clears), `intervalSeconds`, `timeoutMs`, `isPaused`, and `assertions` (replaces full list if provided).
+- Stored `headers` and `body` belong to the server they were written for. When `url` changes to another scheme, host or port, the ones not sent in the same request are deleted. Changing only the path or query keeps them.
 - Pausing sets `status = "paused"`; resuming sets `nextRunAtUtc = now` so the worker picks it up immediately.
 - `intervalSeconds` follows the same `300`–`86400` range as on create (`400` otherwise).
 - `200 OK`: updated `MonitorDetail`.
@@ -720,6 +723,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
+- **2026-12-27:** `PATCH .../monitors/{monitorId}` deletes the stored `headers` and `body` not sent in the same request when `url` changes to another scheme, host or port. Removing or demoting an admin cancels the open invitations they sent for the team. No shape changes.
 - **2026-12-27:** JSONPath and device limits ([ADR 0012](adr/0012-account-and-request-limits.md)): a JSONPath accepts one `..` (was two) and at most four `@`, and is evaluated on up to 20,000 JSON values; each user keeps 10 push devices and a `pushToken` belongs to one installation. No shape changes.
 - **2026-12-27:** Storage retention and size limits ([ADR 0015](adr/0015-storage-retention-and-size-limits.md)): incident snapshots become `null` 30 days after the incident is resolved or beyond the 10 newest incidents of a monitor, each monitor keeps its 100 newest incidents, `errorSummary` in check results is at most 120 characters, and monitor `headers` are limited to 16 KiB in total and `body` to 64 KiB in UTF-8 (`400`). No shape changes.
 - **2026-12-23:** Account and request limits ([ADR 0012](adr/0012-account-and-request-limits.md)): at most 5 teams per user (`409` on create and on accepting an invitation), 20 members plus open invitations per team and 20 projects per team (`409`), a request rate per user (`429` with `Retry-After` on any endpoint) and a 1 MB body limit (`413`). Nobody loses what they already have.
