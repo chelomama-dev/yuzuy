@@ -120,7 +120,7 @@ export const en = {
     loadingOne: 'Loading incident...',
     noErrorDetail: 'No error detail',
     noHeaders: '(none)',
-    noSnapshot: 'No snapshot available (the error came before an HTTP response, or there was no earlier OK).',
+    noSnapshot: 'No snapshot available (the error came before an HTTP response, there was no earlier OK, or it was deleted because of its age).',
     notAcknowledged: 'Not acknowledged yet',
     resolvedAt: 'Resolved: {{date}}',
     responseBody: 'Response body',

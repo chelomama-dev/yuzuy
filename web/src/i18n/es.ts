@@ -122,7 +122,7 @@ export const es: Translation = {
     loadingOne: 'Cargando incidente...',
     noErrorDetail: 'Sin detalle de error',
     noHeaders: '(ninguna)',
-    noSnapshot: 'No hay snapshot disponible (error antes de recibir respuesta HTTP o sin OK previo).',
+    noSnapshot: 'No hay snapshot disponible (error antes de recibir respuesta HTTP, sin OK previo o borrado por antigüedad).',
     notAcknowledged: 'Pendiente de reconocer',
     resolvedAt: 'Resuelto: {{date}}',
     responseBody: 'Cuerpo de respuesta',
