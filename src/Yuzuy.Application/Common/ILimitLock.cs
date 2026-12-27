@@ -1,8 +1,8 @@
 namespace Yuzuy.Application.Common;
 
 /// <summary>
-/// Makes "count, then insert" atomic for one user or team, so requests sent in parallel can't get past a limit
-/// (ADR 0012).
+/// Makes "check, then write" atomic for one user or team, so requests sent in parallel can't get past a limit
+/// (ADR 0012) or leave a team without an admin.
 /// </summary>
 public interface ILimitLock
 {

@@ -32,6 +32,9 @@ public interface ITeamRepository
 
     Task<IReadOnlyList<TeamInvitation>> GetInvitationsSentByUserAsync(Guid userId, CancellationToken ct);
 
+    /// <summary>Deletes them right away, not on save: one accepted or cancelled meanwhile is not an error.</summary>
+    Task DeleteInvitationsSentByAsync(Guid teamId, Guid userId, CancellationToken ct);
+
     Task UnassignProjectMonitorsForTeamAsync(Guid teamId, CancellationToken ct);
 
     Task AddTeamAsync(Team team, CancellationToken ct);

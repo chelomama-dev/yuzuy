@@ -83,12 +83,23 @@ public sealed class Monitor
         }
     }
 
-    /// <summary>Changes the URL, dropping certificate data that belonged to the previous one.</summary>
+    /// <summary>
+    /// Changes the URL, dropping certificate data that belonged to the previous one. Headers and body are kept only
+    /// on the same scheme, host and port: they were written for that server.
+    /// </summary>
     public void ChangeUrl(string url)
     {
         if (string.Equals(Url, url, StringComparison.Ordinal))
         {
             return;
+        }
+
+        if (!HasSameOrigin(Url, url))
+        {
+            EncryptedHeaders = null;
+            HeaderNamesJson = "[]";
+            EncryptedBody = null;
+            HasBody = false;
         }
 
         Url = url;
@@ -97,6 +108,9 @@ public sealed class Monitor
         LastSslAlertThresholdDays = null;
         LastSslAlertExpiresAtUtc = null;
     }
+
+    private static bool HasSameOrigin(string left, string right) =>
+        Uri.Compare(new Uri(left), new Uri(right), UriComponents.SchemeAndServer, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) == 0;
 
     public static int? DaysUntil(DateTimeOffset? expiresAtUtc, DateTimeOffset nowUtc) =>
         expiresAtUtc is { } expiry ? (int)Math.Floor((expiry - nowUtc).TotalDays) : null;

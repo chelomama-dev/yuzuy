@@ -108,6 +108,11 @@ public sealed class TeamRepository(YuzuyDbContext db) : ITeamRepository
             .Where(i => i.InvitedByUserId == userId)
             .ToListAsync(ct);
 
+    public Task DeleteInvitationsSentByAsync(Guid teamId, Guid userId, CancellationToken ct) =>
+        db.TeamInvitations
+            .Where(i => i.TeamId == teamId && i.InvitedByUserId == userId)
+            .ExecuteDeleteAsync(ct);
+
     public Task UnassignProjectMonitorsForTeamAsync(Guid teamId, CancellationToken ct) =>
         db.Monitors
             .Where(m => m.TeamId == teamId && m.ProjectId != null)
