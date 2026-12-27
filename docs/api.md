@@ -434,8 +434,8 @@ Request:
 - `httpMethod`: `"GET"` | `"POST"` | `"PUT"` | `"PATCH"` | `"DELETE"` | `"HEAD"`.
 - `intervalSeconds`: `300` to `86400` (default `300`). Five minutes is the free-plan floor ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)); shorter intervals are reserved for future paid plans.
 - `timeoutMs`: `1000` to `30000` (default `10000`).
-- `headers`: *nullable* object (`Record<string, string>`, max 20 headers); encrypted at rest.
-- `body`: *nullable* string (max 65536 chars); encrypted at rest.
+- `headers`: *nullable* object (`Record<string, string>`, max 20 headers and 16 KiB in total, names plus values); encrypted at rest.
+- `body`: *nullable* string (max 64 KiB in UTF-8); encrypted at rest.
 - `201 Created` (`Location: /api/teams/{teamId}/monitors/{monitorId}`): returns `MonitorDetail` (same shape as `GET /api/teams/{teamId}/monitors/{monitorId}`).
 - `409 Conflict`: the team already has 20 monitors, paused ones included (`detail`: `"El equipo ha alcanzado el límite de 20 monitores."`).
 
@@ -511,6 +511,7 @@ Executes an immediate cloud check through the SSRF-protected check engine, persi
 }
 ```
 - `httpStatusCode`, `dnsMs`, `tcpMs`, `tlsMs`, `ttfbMs`, `sslDaysRemaining`, `errorSummary`: *nullable*.
+- `errorSummary` is at most 120 characters in check results, here and in the list below. The incident has the full text (up to 1000).
 - `404 Not Found`.
 - `429 Too Many Requests`: the caller has already run 10 on-demand checks today (UTC), across all their teams and monitors ([ADR 0006](adr/0006-basic-sql-and-free-plan-limits.md)). `detail`: `"Has alcanzado el límite de 10 comprobaciones manuales al día. Se renueva a las 00:00 UTC."`. The limit is per user, not per team, so creating teams does not reset it. Scheduled checks and "Test from my device" (which runs on the phone) do not count.
 
@@ -547,10 +548,12 @@ Lists recent check results for the monitor, newest first.
 Incidents are opened automatically when a monitor transitions from `up` to `down` or `degraded` (after confirmation retries for scheduled checks), escalated if an open `degraded` incident transitions to `down`, and resolved automatically when a subsequent check succeeds (`up`).
 
 Each incident stores two bounded response snapshots for mobile diffing:
-- `lastOkSnapshot` (*nullable*): the last `up` response observed before the incident opened (null if the monitor had never succeeded before failing).
-- `failureSnapshot` (*nullable*): the failed response that opened (or escalated) the incident (null if the failure happened before any HTTP response was received, e.g., DNS/TLS/timeout error).
+- `lastOkSnapshot` (*nullable*): the last `up` response observed before the incident opened (null if the monitor had never succeeded before failing, or after its retention).
+- `failureSnapshot` (*nullable*): the failed response that opened (or escalated) the incident (null if the failure happened before any HTTP response was received, e.g., DNS/TLS/timeout error, or after its retention).
 
-Snapshots contain only **response** data (status code, response headers, and response body truncated to at most 16 KiB UTF-8). Sensitive monitor request headers/bodies are never stored in snapshots.
+Snapshots contain only **response** data (status code, response headers, and response body truncated to at most 16 KiB UTF-8). Sensitive monitor request headers/bodies are never stored in snapshots. Response headers are limited to 8 KiB of JSON; the ones that don't fit are left out.
+
+**Retention** ([ADR 0015](adr/0015-storage-retention-and-size-limits.md)): snapshots are deleted 30 days after the incident is resolved, and only the 10 newest incidents of each monitor keep them. After that both snapshots are `null` and the rest of the incident is unchanged. Each monitor keeps its 100 newest incidents; older resolved ones are deleted (`404`).
 
 ### `GET /api/teams/{teamId}/incidents`
 Lists incidents belonging to the team, newest `startedAt` first.
@@ -715,6 +718,7 @@ Turns email alerts off for the user the token belongs to. **No authentication**:
 
 ## Changelog
 
+- **2026-12-27:** Storage retention and size limits ([ADR 0015](adr/0015-storage-retention-and-size-limits.md)): incident snapshots become `null` 30 days after the incident is resolved or beyond the 10 newest incidents of a monitor, each monitor keeps its 100 newest incidents, `errorSummary` in check results is at most 120 characters, and monitor `headers` are limited to 16 KiB in total and `body` to 64 KiB in UTF-8 (`400`). No shape changes.
 - **2026-12-23:** Account and request limits ([ADR 0012](adr/0012-account-and-request-limits.md)): at most 5 teams per user (`409` on create and on accepting an invitation), 20 members plus open invitations per team and 20 projects per team (`409`), a request rate per user (`429` with `Retry-After` on any endpoint) and a 1 MB body limit (`413`). Nobody loses what they already have.
 - **2026-12-14:** `DELETE /api/me` also deletes the user from Microsoft Entra External ID, permanently, through Microsoft Graph from the worker ([ADR 0011](adr/0011-delete-the-entra-user.md)). The response is unchanged.
 - **2026-12-14:** `timeZone` stays a non-null string in `GET /api/me` (`"UTC"` until set) because released app versions cannot read `null`; the new `timeZoneChosen` boolean says whether the user has set one ([ADR 0010](adr/0010-language-and-device-defaults.md)).
