@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Yuzuy.Application.Alerts;
+using Yuzuy.Application.Monitors;
 
 namespace Yuzuy.Infrastructure.Persistence;
 
@@ -27,9 +28,13 @@ public sealed class AlertRecipientRepository(YuzuyDbContext db) : IAlertRecipien
         }
 
         var userIds = members.Select(m => m.UserId).ToList();
-        var devices = await db.Devices
+        var devices = await db.Users
             .AsNoTracking()
-            .Where(d => userIds.Contains(d.UserId))
+            .Where(u => userIds.Contains(u.Id))
+            .SelectMany(u => db.Devices
+                .Where(d => d.UserId == u.Id)
+                .OrderByDescending(d => d.LastSeenAtUtc)
+                .Take(FreePlanLimits.MaxDevicesPerUser))
             .Select(d => new { d.UserId, d.InstallationId, d.Platform, d.PushToken })
             .ToListAsync(ct);
 

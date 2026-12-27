@@ -247,7 +247,7 @@ internal sealed class MonitorValidator
                 if (!JsonPathGuard.IsSupported(target))
                 {
                     Fail(field, "Target must be a valid JSONPath without unions, root references in filters, "
-                        + "match()/search(), or more than two '..' segments.");
+                        + "match()/search(), more than one '..' segment, or more than four '@'.");
                 }
 
                 return target;

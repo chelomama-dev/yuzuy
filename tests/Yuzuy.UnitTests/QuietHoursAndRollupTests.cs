@@ -189,6 +189,45 @@ public sealed class QuietHoursAndRollupTests
         Assert.Equal("Incident resolved: Checkout API", byToken["unset-token"].Title);
     }
 
+    [Fact]
+    public async Task AlertDispatcher_SlowDeliveries_StopAtTheTimeLimitAndKeepWhatIsKnown()
+    {
+        var devices = Enumerable.Range(0, 30)
+            .Select(i => new RecipientDevice(Guid.NewGuid(), "android", i == 0 ? "stale" : "slow"))
+            .ToList();
+        var repo = new InMemoryRecipientRepo([new TeamAlertRecipient(Guid.NewGuid(), null, "en", null, null, devices)]);
+        var dispatcher = new AlertDispatcher(
+            repo, new HangingPushSender(), new HurriedTimeProvider(), NullLogger<AlertDispatcher>.Instance);
+
+        await dispatcher.DispatchAsync(
+                new AlertEvent(AlertEventType.IncidentResolved, Guid.NewGuid(), Guid.NewGuid(), "API", Guid.NewGuid()),
+                CancellationToken.None)
+            .WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal([devices[0].InstallationId], repo.DeletedInstallations);
+    }
+
+    /// <summary>Timers fire a hundred times sooner.</summary>
+    private sealed class HurriedTimeProvider : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            base.CreateTimer(callback, state, dueTime > TimeSpan.Zero ? dueTime / 100 : dueTime, period);
+    }
+
+    private sealed class HangingPushSender : IPushNotificationSender
+    {
+        public async Task<PushSendStatus> SendAsync(
+            string pushToken, string platform, PushNotificationMessage message, CancellationToken ct)
+        {
+            if (pushToken != "stale")
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+
+            return PushSendStatus.InvalidToken;
+        }
+    }
+
     [Theory]
     [InlineData("en", -1, "The SSL certificate has expired or expires today.")]
     [InlineData("en", 1, "The SSL certificate expires in 1 day.")]
@@ -235,7 +274,12 @@ public sealed class QuietHoursAndRollupTests
             PushNotificationMessage message,
             CancellationToken ct)
         {
-            Sent.Add((pushToken, platform, message));
+            // Notifications are sent in parallel.
+            lock (Sent)
+            {
+                Sent.Add((pushToken, platform, message));
+            }
+
             return Task.FromResult(behavior(pushToken));
         }
     }

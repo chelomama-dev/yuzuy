@@ -97,6 +97,11 @@ public sealed class FcmHttpPushNotificationSender(
             {
                 foreach (var detail in details.EnumerateArray())
                 {
+                    if (IsInvalidTokenField(detail))
+                    {
+                        return true;
+                    }
+
                     if (detail.TryGetProperty("errorCode", out var code)
                         && code.ValueKind == JsonValueKind.String
                         && string.Equals(code.GetString(), "UNREGISTERED", StringComparison.Ordinal))
@@ -120,4 +125,16 @@ public sealed class FcmHttpPushNotificationSender(
 
         return false;
     }
+
+    /// <summary>
+    /// A malformed token is a generic INVALID_ARGUMENT that names the field. Without the field it could be our payload,
+    /// and good devices must not be deleted for that.
+    /// </summary>
+    private static bool IsInvalidTokenField(JsonElement detail) =>
+        detail.TryGetProperty("fieldViolations", out var violations)
+        && violations.ValueKind == JsonValueKind.Array
+        && violations.EnumerateArray().Any(v =>
+            v.TryGetProperty("field", out var field)
+            && field.ValueKind == JsonValueKind.String
+            && string.Equals(field.GetString(), "message.token", StringComparison.Ordinal));
 }

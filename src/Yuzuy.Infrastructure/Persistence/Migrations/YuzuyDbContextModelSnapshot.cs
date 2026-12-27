@@ -533,12 +533,15 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                     b.Property<string>("PushToken")
                         .IsRequired()
                         .HasMaxLength(512)
-                        .HasColumnType("nvarchar(512)");
+                        .HasColumnType("nvarchar(512)")
+                        .UseCollation("Latin1_General_100_BIN2");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("InstallationId");
+
+                    b.HasIndex("PushToken");
 
                     b.HasIndex("UserId");
 

@@ -464,7 +464,12 @@ public sealed class IncidentsAndStatsIntegrationTests(YuzuyApiFixture fixture)
             PushNotificationMessage message,
             CancellationToken ct)
         {
-            Sent.Add((pushToken, platform, message));
+            // Notifications are sent in parallel.
+            lock (Sent)
+            {
+                Sent.Add((pushToken, platform, message));
+            }
+
             return Task.FromResult(behavior?.Invoke(pushToken) ?? PushSendStatus.Sent);
         }
     }

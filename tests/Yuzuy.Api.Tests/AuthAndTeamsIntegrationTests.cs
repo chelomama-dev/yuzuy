@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Me;
+using Yuzuy.Application.Monitors;
 using Yuzuy.Application.Teams;
 using Yuzuy.Infrastructure.Persistence;
 
@@ -48,6 +49,52 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
         // Choosing UTC on purpose counts as chosen.
         var utc = await client.PatchAsJsonAsync("/api/me", new { timeZone = "UTC" });
         Assert.True((await utc.Content.ReadFromJsonAsync<MeResponse>())!.TimeZoneChosen);
+    }
+
+    [Fact]
+    public async Task Devices_KeepTheNewestPerUser_AndOneInstallationPerToken()
+    {
+        using var client = fixture.CreateClientForNewUser();
+        using var other = fixture.CreateClientForNewUser();
+        var userId = (await client.GetFromJsonAsync<MeResponse>("/api/me"))!.UserId;
+        var prefix = Guid.NewGuid().ToString("N");
+        var installations = Enumerable.Range(0, FreePlanLimits.MaxDevicesPerUser + 2).Select(_ => Guid.NewGuid()).ToList();
+
+        for (var i = 0; i < installations.Count; i++)
+        {
+            await RegisterAsync(client, installations[i], $"{prefix}-{i}");
+        }
+
+        Assert.Equal(installations.Skip(2).Order(), await InstallationsAsync());
+
+        // In parallel, the limit still holds.
+        await Task.WhenAll(Enumerable.Range(0, 5).Select(i => RegisterAsync(client, Guid.NewGuid(), $"{prefix}-p{i}")));
+        Assert.Equal(FreePlanLimits.MaxDevicesPerUser, (await InstallationsAsync()).Count);
+
+        // The same token again replaces its registration, also when another user signs in on that phone.
+        var again = Guid.NewGuid();
+        await RegisterAsync(client, again, $"{prefix}-p0");
+        Assert.Equal(FreePlanLimits.MaxDevicesPerUser, (await InstallationsAsync()).Count);
+        await RegisterAsync(other, Guid.NewGuid(), $"{prefix}-p0");
+        Assert.DoesNotContain(again, await InstallationsAsync());
+
+        // Tokens that only differ in case are different.
+        await RegisterAsync(other, Guid.NewGuid(), $"{prefix}-P1");
+        Assert.Equal(FreePlanLimits.MaxDevicesPerUser - 1, (await InstallationsAsync()).Count);
+
+        async Task<List<Guid>> InstallationsAsync()
+        {
+            using var scope = fixture.Factory.Services.CreateScope();
+            var ids = await scope.ServiceProvider.GetRequiredService<YuzuyDbContext>().Devices
+                .Where(d => d.UserId == userId).Select(d => d.InstallationId).ToListAsync();
+            return ids.Order().ToList();
+        }
+
+        static async Task RegisterAsync(HttpClient caller, Guid installationId, string token)
+        {
+            var response = await caller.PutAsJsonAsync($"/api/me/devices/{installationId}", new { platform = "android", pushToken = token });
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
     }
 
     [Fact]

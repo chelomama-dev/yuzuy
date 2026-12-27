@@ -23,6 +23,19 @@ public sealed class UserRepository(YuzuyDbContext db) : IUserRepository
 
     public void RemoveDevice(Device device) => db.Devices.Remove(device);
 
+    public async Task TrimDevicesAsync(Device device, int maxPerUser, CancellationToken ct)
+    {
+        await db.Devices
+            .Where(d => d.PushToken == device.PushToken && d.InstallationId != device.InstallationId)
+            .ExecuteDeleteAsync(ct);
+
+        await db.Devices
+            .Where(d => d.UserId == device.UserId && d.InstallationId != device.InstallationId)
+            .OrderByDescending(d => d.LastSeenAtUtc)
+            .Skip(maxPerUser - 1)
+            .ExecuteDeleteAsync(ct);
+    }
+
     public void RemoveUser(User user) => db.Users.Remove(user);
 
     public Task DisableEmailAlertsAsync(Guid userId, CancellationToken ct) =>
