@@ -5,6 +5,7 @@ import { ArrowLeft, Plus, Terminal, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../core/auth/AuthContext';
 import { parseCurlCommand } from '../../core/curlParser';
+import { isNewServer } from '../../core/isNewServer';
 import { formatInterval } from '../../core/formatters';
 import { ApiError } from '../../core/api/client';
 import type {
@@ -82,6 +83,12 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
   const [replaceBody, setReplaceBody] = useState(false);
   const [assertions, setAssertions] = useState<AssertionDraft[]>([assertionDefaults('statusCode')]);
   const [assertionErrors, setAssertionErrors] = useState<Record<number, AssertionErrors>>({});
+
+  const saved = existingQuery.data;
+  const losesSecrets =
+    saved !== undefined &&
+    ((saved.headerNames.length > 0 && !replaceHeaders) || (saved.hasBody && !replaceBody)) &&
+    isNewServer(saved.url, url);
 
   /** Replaces one row and forgets its errors, so a fixed field stops showing red. */
   function updateAssertion(idx: number, next: AssertionDraft) {
@@ -319,6 +326,11 @@ export function MonitorFormPage({ teamId, projects }: MonitorFormPageProps) {
               />
             </label>
           </div>
+          {losesSecrets && (
+            <p role="status" className="text-xs text-[var(--degraded-ink)]">
+              {t('monitorForm.newServerNotice')}
+            </p>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1.5">

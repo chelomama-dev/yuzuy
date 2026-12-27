@@ -6,6 +6,7 @@ import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/utils/curl_parser.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
+import 'package:yuzuy/core/utils/is_new_server.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_editor.dart';
@@ -90,6 +91,13 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
   bool get _keepsHeaders => _isEditing && !_replaceHeaders;
 
   bool get _keepsBody => widget.initial?.hasBody == true && !_replaceBody;
+
+  bool get _losesSecrets {
+    final initial = widget.initial;
+    return initial != null &&
+        ((initial.headerNames.isNotEmpty && _keepsHeaders) || _keepsBody) &&
+        isNewServer(initial.url, _url.text);
+  }
 
   bool get _showsBody =>
       _body.text.isNotEmpty ||
@@ -353,6 +361,19 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
                         ),
                       ),
                     ],
+                  ),
+                  // Follows the URL as it is typed.
+                  ListenableBuilder(
+                    listenable: _url,
+                    builder: (_, _) => _losesSecrets
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: _Notice(l10n.newServerNotice),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 12),
                   _projectField(),

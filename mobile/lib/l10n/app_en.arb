@@ -595,6 +595,7 @@
   "nameRequired": "Enter a name.",
   "newMonitor": "New monitor",
   "newProject": "New project",
+  "newServerNotice": "Once saved, this monitor will call another server, and any stored headers and body you don't enter again will be deleted.",
   "newTeam": "New team",
   "noAssertions": "No assertions.",
   "noAssertionsHint": "Without assertions, it only checks that the server responds.",

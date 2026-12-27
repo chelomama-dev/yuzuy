@@ -1,4 +1,5 @@
 import { appConfig } from '../config';
+import { isNewServer } from '../isNewServer';
 import i18n, { currentLanguage } from '../../i18n';
 import {
   buildDemoStatsBuckets,
@@ -312,7 +313,13 @@ export function createDemoApiClient(): ApiClient {
       }
       if (payload.projectId !== undefined) monitor.projectId = payload.projectId;
       if (payload.name !== undefined) monitor.name = payload.name;
-      if (payload.url !== undefined) monitor.url = payload.url;
+      if (payload.url !== undefined) {
+        if (isNewServer(monitor.url, payload.url)) {
+          monitor.headerNames = [];
+          monitor.hasBody = false;
+        }
+        monitor.url = payload.url;
+      }
       if (payload.httpMethod !== undefined) monitor.httpMethod = payload.httpMethod;
       if (payload.headers !== undefined) monitor.headerNames = Object.keys(payload.headers);
       if (payload.body !== undefined) monitor.hasBody = Boolean(payload.body);
