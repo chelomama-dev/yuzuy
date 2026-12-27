@@ -195,6 +195,54 @@ public sealed class AssertionEvaluatorTests
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5), $"Took {stopwatch.Elapsed}.");
     }
 
+    [Theory]
+    [InlineData(JsonPathGuard.MaxDocumentValues - 1, MonitorStatus.Up)]
+    [InlineData(JsonPathGuard.MaxDocumentValues, MonitorStatus.Down)]
+    public void Evaluate_JsonPath_LimitsTheValuesOfTheDocument(int items, MonitorStatus expected)
+    {
+        // The array is a value too.
+        var outcome = Ok with { ResponseBody = $"[{string.Join(',', Enumerable.Repeat("0", items))}]" };
+
+        var result = Evaluate(outcome, AssertionType.JsonPath, "$[0]", AssertionOperator.Equals, "0");
+
+        Assert.Equal(expected, result.Status);
+        Assert.Equal(expected == MonitorStatus.Down, result.ErrorSummary?.Contains("JSON values") ?? false);
+    }
+
+    [Fact]
+    public void Evaluate_ManyExpensiveJsonPaths_ShareOneTimeBudget()
+    {
+        const int depth = 60;
+        var values = string.Join(',', Enumerable.Repeat("0", JsonPathGuard.MaxDocumentValues - depth));
+        var outcome = Ok with { ResponseBody = new string('[', depth) + values + new string(']', depth) };
+        var assertions = Enumerable.Range(0, 50).Select(_ => new MonitorAssertion
+        {
+            Type = AssertionType.JsonPath,
+            Target = "$..[?@==@&&@==@]",
+            Operator = AssertionOperator.Equals,
+            ExpectedValue = "never",
+            Severity = AssertionSeverity.Down
+        }).ToList();
+        Assert.True(JsonPathGuard.IsSupported(assertions[0].Target));
+        var stopwatch = Stopwatch.StartNew();
+
+        var result = AssertionEvaluator.Evaluate(outcome, assertions, Now);
+
+        Assert.Equal(MonitorStatus.Down, result.Status);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(8), $"Took {stopwatch.Elapsed}.");
+    }
+
+    [Fact]
+    public void Evaluate_JsonPathOnAnInvalidSurrogate_FailsInsteadOfThrowing()
+    {
+        var outcome = Ok with { ResponseBody = """{"v":"\ud800"}""" };
+
+        var result = Evaluate(outcome, AssertionType.JsonPath, "$.v", AssertionOperator.Equals, "x");
+
+        Assert.Equal(MonitorStatus.Down, result.Status);
+        Assert.Contains("could not be evaluated", result.ErrorSummary);
+    }
+
     [Fact]
     public void Evaluate_ManyCatastrophicRegexes_ShareOneTimeBudget()
     {
@@ -270,6 +318,8 @@ public sealed class AssertionEvaluatorTests
     [InlineData("$[?count($..*)>1]")]
     [InlineData("$[?@.a==$.b]")]
     [InlineData("$..a..b..c")]
+    [InlineData("$..*..*")]
+    [InlineData("$..[?@==@&&@==@&&@==@]")]
     [InlineData("$[*,*][*,*][*,*]")]
     public void IsSupportedJsonPath_InvalidOrUnboundedCost_ReturnsFalse(string path) =>
         Assert.False(JsonPathGuard.IsSupported(path));

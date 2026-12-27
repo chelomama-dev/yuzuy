@@ -75,7 +75,9 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
         {
             b.HasKey(d => d.InstallationId);
             b.Property(d => d.Platform).HasMaxLength(16).IsRequired();
-            b.Property(d => d.PushToken).HasMaxLength(512).IsRequired();
+            // Tokens are case-sensitive, whatever the database's default collation is.
+            b.Property(d => d.PushToken).HasMaxLength(512).UseCollation("Latin1_General_100_BIN2").IsRequired();
+            b.HasIndex(d => d.PushToken);
             b.HasIndex(d => d.UserId);
             b.HasOne<User>()
                 .WithMany()

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using Yuzuy.Domain.Monitors;
 using Yuzuy.Domain.Users;
@@ -10,6 +11,11 @@ public sealed class AlertDispatcher(
     TimeProvider clock,
     ILogger<AlertDispatcher> logger) : IAlertDispatcher
 {
+    /// <summary>The check waits for its notifications, so they can't take longer than this in total.</summary>
+    public static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(15);
+
+    private const int MaxConcurrentSends = 10;
+
     public async Task DispatchAsync(AlertEvent alert, CancellationToken ct)
     {
         var teamRecipients = await recipients.GetTeamRecipientsAsync(alert.TeamId, ct);
@@ -21,7 +27,7 @@ public sealed class AlertDispatcher(
         var nowUtc = clock.GetUtcNow();
         // One message per language, built on first use.
         var messages = new Dictionary<string, PushNotificationMessage>(StringComparer.Ordinal);
-        var invalidInstallations = new List<Guid>();
+        var pending = new List<(RecipientDevice Device, PushNotificationMessage Message)>();
 
         foreach (var recipient in teamRecipients)
         {
@@ -42,27 +48,10 @@ public sealed class AlertDispatcher(
                 messages[language] = message;
             }
 
-            foreach (var device in recipient.Devices)
-            {
-                try
-                {
-                    var status = await sender.SendAsync(device.PushToken, device.Platform, message, ct);
-                    if (status == PushSendStatus.InvalidToken)
-                    {
-                        invalidInstallations.Add(device.InstallationId);
-                    }
-                }
-                catch (Exception ex) when (!ct.IsCancellationRequested)
-                {
-                    logger.LogWarning(
-                        ex,
-                        "Failed to dispatch {AlertType} notification to installation {InstallationId}.",
-                        alert.TypeKey,
-                        device.InstallationId);
-                }
-            }
+            pending.AddRange(recipient.Devices.Select(device => (device, message)));
         }
 
+        var invalidInstallations = await SendAllAsync(alert, pending, ct);
         if (invalidInstallations.Count > 0)
         {
             await recipients.DeleteDevicesAsync(invalidInstallations, ct);
@@ -71,6 +60,51 @@ public sealed class AlertDispatcher(
                 invalidInstallations.Count,
                 alert.TeamId);
         }
+    }
+
+    /// <summary>Returns the installations whose token is no longer valid.</summary>
+    private async Task<IReadOnlyCollection<Guid>> SendAllAsync(
+        AlertEvent alert,
+        List<(RecipientDevice Device, PushNotificationMessage Message)> pending,
+        CancellationToken ct)
+    {
+        var invalidInstallations = new ConcurrentBag<Guid>();
+        using var timeout = new CancellationTokenSource(SendTimeout, clock);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+        var options = new ParallelOptions { MaxDegreeOfParallelism = MaxConcurrentSends, CancellationToken = linked.Token };
+
+        try
+        {
+            await Parallel.ForEachAsync(pending, options, async (item, sendCt) =>
+            {
+                try
+                {
+                    var status = await sender.SendAsync(item.Device.PushToken, item.Device.Platform, item.Message, sendCt);
+                    if (status == PushSendStatus.InvalidToken)
+                    {
+                        invalidInstallations.Add(item.Device.InstallationId);
+                    }
+                }
+                catch (Exception ex) when (!sendCt.IsCancellationRequested)
+                {
+                    logger.LogWarning(
+                        ex,
+                        "Failed to dispatch {AlertType} notification to installation {InstallationId}.",
+                        alert.TypeKey,
+                        item.Device.InstallationId);
+                }
+            });
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(
+                "Stopped sending {AlertType} notifications for team {TeamId} after {Seconds} s.",
+                alert.TypeKey,
+                alert.TeamId,
+                SendTimeout.TotalSeconds);
+        }
+
+        return invalidInstallations;
     }
 
     /// <summary>The push notification for <paramref name="alert"/> in <paramref name="language"/> (English when unknown).</summary>

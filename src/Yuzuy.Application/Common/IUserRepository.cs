@@ -16,6 +16,12 @@ public interface IUserRepository
 
     void RemoveDevice(Device device);
 
+    /// <summary>
+    /// Once <paramref name="device"/> is saved, deletes any other registration of its push token and its user's oldest
+    /// devices beyond <paramref name="maxPerUser"/>.
+    /// </summary>
+    Task TrimDevicesAsync(Device device, int maxPerUser, CancellationToken ct);
+
     void RemoveUser(User user);
 
     /// <summary>

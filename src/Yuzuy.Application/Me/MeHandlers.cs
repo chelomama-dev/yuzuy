@@ -1,6 +1,7 @@
 using System.Globalization;
 using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Common;
+using Yuzuy.Application.Monitors;
 using Yuzuy.Application.Me.IdentityDeletions;
 using Yuzuy.Domain.Teams;
 using Yuzuy.Domain.Users;
@@ -132,6 +133,7 @@ public sealed class UpdateMeHandler(
 public sealed class RegisterDeviceHandler(
     UserSyncService userSync,
     IUserRepository users,
+    ILimitLock limitLock,
     TimeProvider clock)
 {
     public async Task<Result> HandleAsync(
@@ -161,28 +163,36 @@ public sealed class RegisterDeviceHandler(
 
         var user = await userSync.EnsureUserAsync(caller, ct);
         var now = clock.GetUtcNow();
-        var existing = await users.GetDeviceByInstallationIdAsync(installationId, ct);
 
-        if (existing is null)
+        // The lock keeps parallel registrations from going past the device limit together.
+        await limitLock.RunAsync(user.Id, async () =>
         {
-            await users.AddDeviceAsync(new Device
+            var device = await users.GetDeviceByInstallationIdAsync(installationId, ct);
+            if (device is null)
             {
-                InstallationId = installationId,
-                UserId = user.Id,
-                Platform = platform!,
-                PushToken = token!,
-                LastSeenAtUtc = now
-            }, ct);
-        }
-        else
-        {
-            existing.UserId = user.Id;
-            existing.Platform = platform!;
-            existing.PushToken = token!;
-            existing.LastSeenAtUtc = now;
-        }
+                device = new Device
+                {
+                    InstallationId = installationId,
+                    UserId = user.Id,
+                    Platform = platform!,
+                    PushToken = token!,
+                    LastSeenAtUtc = now
+                };
+                await users.AddDeviceAsync(device, ct);
+            }
+            else
+            {
+                device.UserId = user.Id;
+                device.Platform = platform!;
+                device.PushToken = token!;
+                device.LastSeenAtUtc = now;
+            }
 
-        await users.SaveChangesAsync(ct);
+            await users.SaveChangesAsync(ct);
+            await users.TrimDevicesAsync(device, FreePlanLimits.MaxDevicesPerUser, ct);
+            return Result<bool>.Success(true);
+        }, ct);
+
         return Result.Success();
     }
 }

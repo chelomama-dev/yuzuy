@@ -6,13 +6,21 @@ namespace Yuzuy.Application.Checks;
 /// <summary>
 /// Accepts only JSONPath expressions whose evaluation cost stays bounded. Both the expression and the document
 /// come from users, and evaluation can't be cancelled, so the constructs that multiply work are refused:
-/// unions, more than two descendant segments, root references inside filters, and the RFC 9535
+/// unions, more than one descendant segment, repeated <c>@</c> in filters, root references inside filters, and the RFC 9535
 /// <c>match</c>/<c>search</c> functions (regular expressions without a timeout).
 /// </summary>
 public static class JsonPathGuard
 {
     public const int MaxLength = 512;
-    private const int MaxDescendantSegments = 2;
+
+    /// <summary>JSON values a document can have to be evaluated. The cost of an evaluation grows with them.</summary>
+    public const int MaxDocumentValues = 20_000;
+
+    // With one, a value matches at most once. With two, it matches once per ancestor.
+    private const int MaxDescendantSegments = 1;
+
+    // Each one can walk a whole subtree again for every candidate of the filter.
+    private const int MaxCurrentNodeReferences = 4;
 
     public static bool IsSupported(string? expression) => TryParse(expression, out _);
 
@@ -25,6 +33,11 @@ public static class JsonPathGuard
         }
 
         if (expression.Split("..").Length - 1 > MaxDescendantSegments)
+        {
+            return false;
+        }
+
+        if (expression.Count(c => c == '@') > MaxCurrentNodeReferences)
         {
             return false;
         }

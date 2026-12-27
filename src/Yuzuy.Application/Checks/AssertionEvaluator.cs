@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Json.Path;
 using Yuzuy.Application.Monitors;
 using Yuzuy.Domain.Monitors;
 
@@ -23,6 +25,7 @@ public static class AssertionEvaluator
 
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan TotalRegexBudget = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan TotalJsonPathBudget = TimeSpan.FromSeconds(2);
 
     public static CheckEvaluation Evaluate(
         CheckOutcome outcome,
@@ -88,7 +91,7 @@ public static class AssertionEvaluator
                 _ => "has an unknown type."
             };
         }
-        catch (RegexMatchTimeoutException)
+        catch (Exception ex) when (ex is RegexMatchTimeoutException or TimeoutException)
         {
             return "timed out.";
         }
@@ -133,10 +136,34 @@ public static class AssertionEvaluator
             return "has an invalid or unsupported JSONPath.";
         }
 
-        List<JsonNode?> values;
+        var started = Stopwatch.GetTimestamp();
         try
         {
-            values = path.Evaluate(context.GetJson()).Matches.Select(m => m.Value).ToList();
+            context.EnsureJsonPathBudget(started);
+            if (!context.TryGetJson(out var json))
+            {
+                return $"failed: the response has more than {JsonPathGuard.MaxDocumentValues} JSON values.";
+            }
+
+            var matches = path.Evaluate(json).Matches;
+            if (matches.Count == 0)
+            {
+                return "failed: the path matched nothing.";
+            }
+
+            bool Holds(Node match)
+            {
+                context.EnsureJsonPathBudget(started);
+                return Compare(
+                    ToText(match.Value),
+                    match.Value?.GetValueKind() == JsonValueKind.Number,
+                    assertion,
+                    context);
+            }
+
+            // "Not equals" must hold for every match; everything else needs one match that satisfies it.
+            var passed = assertion.Operator == AssertionOperator.NotEquals ? matches.All(Holds) : matches.Any(Holds);
+            return passed ? null : "failed.";
         }
         catch (JsonException)
         {
@@ -144,24 +171,13 @@ public static class AssertionEvaluator
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            // System.Text.Json reports duplicate property names this way, lazily.
+            // System.Text.Json reports duplicate property names and invalid surrogates this way, lazily.
             return "failed: the response could not be evaluated.";
         }
-
-        if (values.Count == 0)
+        finally
         {
-            return "failed: the path matched nothing.";
+            context.SpendJsonPathBudget(started);
         }
-
-        bool Holds(JsonNode? node) => Compare(
-            ToText(node),
-            node?.GetValueKind() == JsonValueKind.Number,
-            assertion,
-            context);
-
-        // "Not equals" must hold for every match; everything else needs one match that satisfies it.
-        var passed = assertion.Operator == AssertionOperator.NotEquals ? values.All(Holds) : values.Any(Holds);
-        return passed ? null : "failed.";
     }
 
     private static string ToText(JsonNode? node) => node?.GetValueKind() switch
@@ -219,26 +235,62 @@ public static class AssertionEvaluator
         return string.Concat(text.AsSpan(0, end), "…");
     }
 
-    /// <summary>One evaluation: parses the body at most once and shares one regex time budget.</summary>
+    /// <summary>One evaluation: parses the body at most once and shares one time budget for regex and another for JSONPath.</summary>
     private sealed class Context(CheckOutcome outcome, DateTimeOffset nowUtc)
     {
         private TimeSpan _regexBudget = TotalRegexBudget;
+        private TimeSpan _jsonPathBudget = TotalJsonPathBudget;
         private JsonNode? _json;
         private bool _parsed;
+        private bool _tooLarge;
 
         public CheckOutcome Outcome { get; } = outcome;
 
         public DateTimeOffset NowUtc { get; } = nowUtc;
 
-        public JsonNode? GetJson()
+        /// <summary>False when the document has too many values to evaluate a JSONPath on it.</summary>
+        public bool TryGetJson(out JsonNode? json)
         {
             if (!_parsed)
             {
-                _json = JsonNode.Parse(Outcome.ResponseBody);
+                _tooLarge = HasTooManyValues(Outcome.ResponseBody);
+                _json = _tooLarge ? null : JsonNode.Parse(Outcome.ResponseBody);
                 _parsed = true;
             }
 
-            return _json;
+            json = _json;
+            return !_tooLarge;
+        }
+
+        /// <summary>
+        /// Throws once this check has spent its time. An evaluation can't be interrupted, so <see cref="JsonPathGuard"/>
+        /// bounds each one and this bounds how many follow.
+        /// </summary>
+        public void EnsureJsonPathBudget(long startedTimestamp)
+        {
+            if (Stopwatch.GetElapsedTime(startedTimestamp) >= _jsonPathBudget)
+            {
+                throw new TimeoutException();
+            }
+        }
+
+        public void SpendJsonPathBudget(long startedTimestamp) =>
+            _jsonPathBudget -= Stopwatch.GetElapsedTime(startedTimestamp);
+
+        private static bool HasTooManyValues(string body)
+        {
+            var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(body));
+            var values = 0;
+            while (reader.Read())
+            {
+                if (reader.TokenType is not (JsonTokenType.PropertyName or JsonTokenType.EndObject or JsonTokenType.EndArray)
+                    && ++values > JsonPathGuard.MaxDocumentValues)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public bool IsMatch(string input, string pattern)
