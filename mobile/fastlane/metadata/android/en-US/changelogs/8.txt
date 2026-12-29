@@ -1,0 +1,5 @@
+Yuzuy 1.1: heartbeats.
+• Watch the jobs that have no URL: cron jobs, backups and pipelines. The job calls Yuzuy when it finishes, and we alert you if the call doesn't arrive in time.
+• You choose how often it runs and how late it can be.
+• Heartbeats sit next to your monitors on the dashboard, with their own incidents.
+• If you point a monitor at another server, the app warns you that its stored headers and body will be deleted unless you enter them again.
