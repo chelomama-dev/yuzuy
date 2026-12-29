@@ -261,6 +261,28 @@ export interface IncidentDetail extends IncidentSummary {
   failureSnapshot: IncidentSnapshot | null;
 }
 
+export type AccessTokenScope = 'read' | 'write';
+
+export interface AccessToken {
+  tokenId: string;
+  name: string;
+  scope: AccessTokenScope;
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface CreateAccessTokenRequest {
+  name: string;
+  scope: AccessTokenScope;
+  expiresInDays: number;
+}
+
+/** The only response that carries the token itself. */
+export interface CreatedAccessToken extends Omit<AccessToken, 'lastUsedAt'> {
+  token: string;
+}
+
 export interface ProblemDetails {
   type?: string;
   title?: string;

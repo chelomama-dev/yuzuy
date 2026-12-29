@@ -2,6 +2,7 @@ import {
   Activity,
   AlertTriangle,
   HeartPulse,
+  KeyRound,
   LogOut,
   Menu,
   Moon,
@@ -36,6 +37,7 @@ const navItems = [
   { to: '/heartbeats', labelKey: 'nav.heartbeats', icon: HeartPulse, end: false },
   { to: '/incidents', labelKey: 'nav.incidents', icon: AlertTriangle, end: false },
   { to: '/teams', labelKey: 'nav.teams', icon: Users, end: false },
+  { to: '/access-tokens', labelKey: 'nav.accessTokens', icon: KeyRound, end: false },
   { to: '/settings', labelKey: 'nav.settings', icon: Settings, end: false },
 ] as const;
 

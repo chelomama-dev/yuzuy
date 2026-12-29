@@ -2,6 +2,41 @@ import type { Translation } from './en';
 
 /** Spanish UI text (es-ES). */
 export const es: Translation = {
+  accessTokens: {
+    copy: 'Copiar token',
+    create: 'Crear token',
+    createFailed: 'No se pudo crear el token. Inténtalo de nuevo.',
+    created: 'Token «{{name}}» creado',
+    createdHint: 'Cópialo ahora: no volveremos a mostrarlo. Trátalo como una contraseña.',
+    days_one: '{{count}} día',
+    days_other: '{{count}} días',
+    done: 'Ya lo he guardado',
+    empty: 'Aún no tienes tokens en este equipo.',
+    expired: 'Caducó el {{date}}',
+    expires: 'Caduca el {{date}}',
+    expiry: 'Caduca en',
+    intro: 'Para usar Yuzuy desde la línea de comandos, un CI o un agente de IA. Cada token solo sirve para {{team}} y no puede tocar tu cuenta ni los miembros del equipo.',
+    lastUsed: 'Usado por última vez el {{date}}',
+    loadFailed: 'No se pudieron cargar los tokens.',
+    loading: 'Cargando tokens...',
+    name: 'Nombre',
+    namePlaceholder: 'Ej. GitHub Actions',
+    neverUsed: 'Sin usar',
+    new: 'Nuevo token',
+    readHint: 'Ve monitores, heartbeats, proyectos e incidentes, sin cambiar nada.',
+    revoke: 'Revocar {{name}}',
+    revokeAction: 'Revocar',
+    revokeConfirm: 'Todo lo que use «{{name}}» dejará de funcionar al momento.',
+    revokeFailed: 'No se pudo revocar el token. Inténtalo de nuevo.',
+    scope: 'Permiso',
+    scopes: {
+      read: 'Solo lectura',
+      write: 'Lectura y escritura',
+    },
+    title: 'Tokens de acceso',
+    writeHint: 'También crea, cambia y borra monitores, heartbeats y proyectos, lanza comprobaciones y reconoce incidentes.',
+    yours: 'Tus tokens ({{count}})',
+  },
   assertions: {
     errors: {
       enterExpected: 'Escribe el valor esperado.',
@@ -300,6 +335,7 @@ export const es: Translation = {
     searchPlaceholder: 'Buscar monitor o URL...',
   },
   nav: {
+    accessTokens: 'Tokens',
     heartbeats: 'Heartbeats',
     activeTeam: 'Equipo activo',
     dashboard: 'Panel',

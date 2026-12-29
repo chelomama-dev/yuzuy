@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './core/auth/AuthContext';
 import { useProfileSync } from './core/profileSync';
 import { AppLayout } from './app/AppLayout';
 import { LoginPage } from './features/auth/LoginPage';
+import { AccessTokensPage } from './features/accessTokens/AccessTokensPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { MonitorsPage } from './features/monitors/MonitorsPage';
 import { MonitorDetailPage } from './features/monitors/MonitorDetailPage';
@@ -234,6 +235,17 @@ function AuthenticatedApp() {
               onSelectTeam={setSelectedTeamId}
             />
           }
+        />
+        <Route
+          path="access-tokens"
+          element={teamScoped(
+            // Keyed: a token shown for one team must not stay on screen after switching to another.
+            <AccessTokensPage
+              key={activeTeamId}
+              teamId={activeTeamId}
+              teamName={activeTeam?.name ?? t('teams.yourTeam')}
+            />,
+          )}
         />
         <Route path="settings" element={<SettingsPage me={meQuery.data} />} />
       </Route>
