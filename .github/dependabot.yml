@@ -11,6 +11,7 @@ updates:
     directories:
       - /src/*
       - /tests/*
+      - /cli/*
     schedule:
       interval: monthly
     open-pull-requests-limit: 0

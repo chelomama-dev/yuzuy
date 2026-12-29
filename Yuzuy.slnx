@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/cli/">
+    <Project Path="cli/Yuzuy.Cli.Tests/Yuzuy.Cli.Tests.csproj" />
+    <Project Path="cli/Yuzuy.Cli/Yuzuy.Cli.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Yuzuy.Api/Yuzuy.Api.csproj" />
     <Project Path="src/Yuzuy.AppHost/Yuzuy.AppHost.csproj" />

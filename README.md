@@ -17,6 +17,10 @@ The hosted service is free: up to 20 monitors per team, checked every 5 minutes 
 - **Team-scoped monitoring:** monitors, projects, alert channels, and incidents belong to teams (`Team` is the tenant) with email-verified invitations and incident acknowledgement.
 - **Hybrid checks:** 24/7 monitoring from Azure plus **"Test from my device"** for private endpoints behind VPN/Tailscale or local networks.
 
+## Command line
+
+The `yuzuy` CLI does the same from a terminal, a CI job or an AI agent: see [cli/README.md](cli/README.md).
+
 ## Stack
 
 - **Backend & Worker:** .NET 10 (C#), ASP.NET Core Minimal APIs, EF Core 10, SQL Server (Azure SQL), .NET Aspire.
