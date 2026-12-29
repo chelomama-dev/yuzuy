@@ -9,6 +9,9 @@ import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/core/preferences/language_provider.dart';
 import 'package:yuzuy/core/preferences/local_preferences.dart';
 import 'package:yuzuy/core/providers.dart';
+import 'package:yuzuy/features/heartbeats/data/fake_heartbeats_repository.dart';
+import 'package:yuzuy/features/heartbeats/data/heartbeat_models.dart';
+import 'package:yuzuy/features/heartbeats/presentation/heartbeats_providers.dart';
 import 'package:yuzuy/features/incidents/data/demo_incidents_repository.dart';
 import 'package:yuzuy/features/incidents/data/incidents_repository.dart';
 import 'package:yuzuy/features/incidents/presentation/incidents_providers.dart';
@@ -91,6 +94,38 @@ class SpyMonitorsRepository extends FakeMonitorsRepository {
   }
 }
 
+/// The demo repository plus call recording and failure injection.
+class SpyHeartbeatsRepository extends FakeHeartbeatsRepository {
+  SpyHeartbeatsRepository() : super(clock: () => testNow);
+
+  /// Thrown by the list while set.
+  Object? failure;
+
+  final drafts = <HeartbeatDraft>[];
+
+  @override
+  Future<List<HeartbeatSummary>> listHeartbeats(String teamId) async {
+    if (failure case final error?) throw error;
+    return super.listHeartbeats(teamId);
+  }
+
+  @override
+  Future<HeartbeatDetail> createHeartbeat(String teamId, HeartbeatDraft draft) {
+    drafts.add(draft);
+    return super.createHeartbeat(teamId, draft);
+  }
+
+  @override
+  Future<HeartbeatDetail> updateHeartbeat(
+    String teamId,
+    String monitorId,
+    HeartbeatDraft draft,
+  ) {
+    drafts.add(draft);
+    return super.updateHeartbeat(teamId, monitorId, draft);
+  }
+}
+
 /// Records the URLs the app asks to open instead of launching a browser.
 class RecordingLinkOpener implements LinkOpener {
   RecordingLinkOpener({this.succeeds = true});
@@ -113,6 +148,7 @@ Future<void> pumpApp(
   AppConfig config = demoConfig,
   FakeTeamsRepository? teams,
   SpyMonitorsRepository? monitors,
+  SpyHeartbeatsRepository? heartbeats,
   IncidentsRepository? incidents,
   MeRepository? meRepository,
   LocalCheckRunner? localCheckRunner,
@@ -137,6 +173,7 @@ Future<void> pumpApp(
   AppLocalizations texts() => lookupAppLocalizations(deviceLocale);
   final teamsRepository = teams ?? FakeTeamsRepository(clock: () => testNow);
   final monitorsRepository = monitors ?? SpyMonitorsRepository(texts: texts);
+  final heartbeatsRepository = heartbeats ?? SpyHeartbeatsRepository();
   final incidentsRepository =
       incidents ?? DemoIncidentsRepository(clock: () => testNow, texts: texts);
   final settingsRepository =
@@ -155,8 +192,9 @@ Future<void> pumpApp(
         teamsRepositoryProvider.overrideWithValue(teamsRepository),
         monitorsRepositoryProvider.overrideWithValue(monitorsRepository),
         projectsRepositoryProvider.overrideWithValue(
-          FakeProjectsRepository(monitorsRepository),
+          FakeProjectsRepository(monitorsRepository, heartbeatsRepository),
         ),
+        heartbeatsRepositoryProvider.overrideWithValue(heartbeatsRepository),
         incidentsRepositoryProvider.overrideWithValue(incidentsRepository),
         meRepositoryProvider.overrideWithValue(settingsRepository),
         linkOpenerProvider.overrideWithValue(

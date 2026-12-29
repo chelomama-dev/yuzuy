@@ -7,15 +7,16 @@ import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/utils/curl_parser.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/core/utils/is_new_server.dart';
+import 'package:yuzuy/core/widgets/discard_changes_dialog.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_editor.dart';
 import 'package:yuzuy/features/monitors/presentation/assertion_labels.dart';
-import 'package:yuzuy/features/monitors/presentation/create_project_dialog.dart';
 import 'package:yuzuy/features/monitors/presentation/curl_import_dialog.dart';
 import 'package:yuzuy/features/monitors/presentation/header_field.dart';
 import 'package:yuzuy/features/monitors/presentation/monitor_validators.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/features/monitors/presentation/project_field.dart';
 import 'package:yuzuy/l10n/l10n.dart';
 
 /// Creates a monitor, or edits the one identified by [monitorId].
@@ -252,23 +253,8 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
   }
 
   Future<void> _confirmDiscard() async {
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.discardChangesTitle),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.l10n.keepEditing),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.l10n.discard),
-          ),
-        ],
-      ),
-    );
-    if (discard == true && mounted) context.pop();
+    final discard = await confirmDiscardChanges(context);
+    if (discard && mounted) context.pop();
   }
 
   @override
@@ -376,7 +362,12 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
                         : const SizedBox.shrink(),
                   ),
                   const SizedBox(height: 12),
-                  _projectField(),
+                  ProjectField(
+                    teamId: widget.teamId,
+                    projectId: _projectId,
+                    onChanged: (projectId) =>
+                        _change(() => _projectId = projectId),
+                  ),
                   SectionTitle(l10n.headersSection),
                   ..._headerSection(),
                   if (_keepsBody || (_showsBody && _method != 'HEAD')) ...[
@@ -401,46 +392,6 @@ class _MonitorFormState extends ConsumerState<_MonitorForm> {
         ),
       ),
     );
-  }
-
-  Widget _projectField() {
-    final projects =
-        ref.watch(projectsProvider(widget.teamId)).value ?? const <Project>[];
-    final known = projects.any((p) => p.projectId == _projectId);
-    final l10n = context.l10n;
-    final dropdown = DropdownButtonFormField<String?>(
-      key: ValueKey('project-${projects.length}-$_projectId'),
-      initialValue: _projectId,
-      isExpanded: true,
-      decoration: InputDecoration(labelText: l10n.project),
-      items: [
-        DropdownMenuItem(child: Text(l10n.noProject)),
-        for (final project in projects)
-          DropdownMenuItem(value: project.projectId, child: Text(project.name)),
-        // Keeps the current value while the projects load.
-        if (_projectId != null && !known)
-          DropdownMenuItem(value: _projectId, child: Text(l10n.currentProject)),
-      ],
-      onChanged: (projectId) => _change(() => _projectId = projectId),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        dropdown,
-        TextButton.icon(
-          onPressed: _createProject,
-          icon: const Icon(Icons.create_new_folder_outlined),
-          label: Text(l10n.newProject),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _createProject() async {
-    final project = await showCreateProjectDialog(context, widget.teamId);
-    if (project != null && mounted) {
-      _change(() => _projectId = project.projectId);
-    }
   }
 
   List<Widget> _headerSection() {

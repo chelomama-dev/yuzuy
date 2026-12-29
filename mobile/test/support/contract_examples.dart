@@ -53,6 +53,7 @@ const projectsJson = <String, Object?>{
       'projectId': projectId,
       'name': 'Producción',
       'monitorCount': 4,
+      'heartbeatCount': 1,
       'createdAt': '2026-11-30T16:00:00Z',
     },
   ],
@@ -108,10 +109,36 @@ const checkJson = <String, Object?>{
   'errorSummary': null,
 };
 
+const heartbeatSummaryJson = <String, Object?>{
+  'monitorId': monitorId,
+  'projectId': projectId,
+  'name': 'Nightly backup',
+  'periodSeconds': 86400,
+  'graceSeconds': 1800,
+  'status': 'up',
+  'isPaused': false,
+  'lastPingAt': '2026-11-30T03:00:00Z',
+  'nextPingDueAt': '2026-12-01T03:30:00Z',
+  'createdAt': '2026-11-20T16:00:00Z',
+};
+
+const heartbeatDetailJson = <String, Object?>{
+  ...heartbeatSummaryJson,
+  'pingPath': '/hb/example-token',
+};
+
+const heartbeatEventJson = <String, Object?>{
+  'eventId': 77,
+  'occurredAt': '2026-11-30T03:35:00Z',
+  'status': 'down',
+  'errorSummary': 'No ping arrived in time.',
+};
+
 const incidentSummaryJson = <String, Object?>{
   'incidentId': incidentId,
   'monitorId': monitorId,
   'monitorName': 'Checkout API',
+  'monitorKind': 'http',
   'status': 'open',
   'severity': 'down',
   'errorSummary': 'HTTP status was 503, expected 200.',
@@ -128,6 +155,7 @@ const incidentDetailJson = <String, Object?>{
   'incidentId': incidentId,
   'monitorId': monitorId,
   'monitorName': 'Checkout API',
+  'monitorKind': 'http',
   'monitorUrl': 'https://api.example.com/v1/checkout/health',
   'status': 'open',
   'severity': 'down',

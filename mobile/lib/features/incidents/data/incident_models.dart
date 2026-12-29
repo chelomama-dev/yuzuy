@@ -6,6 +6,9 @@ enum IncidentStatus { open, resolved }
 
 enum IncidentSeverity { down, degraded }
 
+/// What failed: a URL that Yuzuy checks, or a job that calls it.
+enum MonitorKind { http, heartbeat }
+
 /// Team member who acknowledged an incident.
 @JsonSerializable(createToJson: false)
 class AcknowledgedBy {
@@ -49,6 +52,7 @@ class IncidentSummary {
     required this.incidentId,
     required this.monitorId,
     required this.monitorName,
+    this.monitorKind = MonitorKind.http,
     required this.status,
     required this.severity,
     required this.errorSummary,
@@ -64,6 +68,8 @@ class IncidentSummary {
   final String incidentId;
   final String monitorId;
   final String monitorName;
+  @JsonKey(unknownEnumValue: MonitorKind.http)
+  final MonitorKind monitorKind;
   @JsonKey(unknownEnumValue: IncidentStatus.open)
   final IncidentStatus status;
   @JsonKey(unknownEnumValue: IncidentSeverity.down)
@@ -86,6 +92,7 @@ class IncidentDetail extends IncidentSummary {
     required super.incidentId,
     required super.monitorId,
     required super.monitorName,
+    super.monitorKind,
     required super.status,
     required super.severity,
     required super.errorSummary,
@@ -101,6 +108,7 @@ class IncidentDetail extends IncidentSummary {
   factory IncidentDetail.fromJson(Map<String, dynamic> json) =>
       _$IncidentDetailFromJson(json);
 
+  /// Empty for a heartbeat.
   final String monitorUrl;
   final ResponseSnapshot? lastOkSnapshot;
   final ResponseSnapshot? failureSnapshot;

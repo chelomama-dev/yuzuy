@@ -88,11 +88,13 @@ class _IncidentDetailScreenState extends ConsumerState<IncidentDetailScreen> {
                   ],
                   SectionTitle(context.l10n.timeline),
                   _TimelineCard(incident: incident),
-                  SectionTitle(context.l10n.responseComparison),
-                  SnapshotDiffView(
-                    lastOk: incident.lastOkSnapshot,
-                    failure: incident.failureSnapshot,
-                  ),
+                  if (incident.monitorKind == MonitorKind.http) ...[
+                    SectionTitle(context.l10n.responseComparison),
+                    SnapshotDiffView(
+                      lastOk: incident.lastOkSnapshot,
+                      failure: incident.failureSnapshot,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -131,7 +133,13 @@ class _IncidentHeader extends StatelessWidget {
           ],
         ),
         InkWell(
-          onTap: () => context.push(Routes.monitor(teamId, incident.monitorId)),
+          onTap: () => context.push(switch (incident.monitorKind) {
+            MonitorKind.http => Routes.monitor(teamId, incident.monitorId),
+            MonitorKind.heartbeat => Routes.heartbeat(
+              teamId,
+              incident.monitorId,
+            ),
+          }),
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
@@ -154,11 +162,12 @@ class _IncidentHeader extends StatelessWidget {
             ),
           ),
         ),
-        SelectableText(
-          incident.monitorUrl,
-          style: AppTheme.mono(theme.textTheme.bodyMedium)
-              .copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
+        if (incident.monitorUrl.isNotEmpty)
+          SelectableText(
+            incident.monitorUrl,
+            style: AppTheme.mono(theme.textTheme.bodyMedium)
+                .copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
         if (incident.errorSummary case final summary?)
           Text(
             summary,

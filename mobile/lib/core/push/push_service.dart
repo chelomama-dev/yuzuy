@@ -27,10 +27,8 @@ class NoopPushService implements PushService {
 /// Registers this Android/iOS device with FCM and syncs its token to the API.
 /// Never throws on missing `google-services.json` or offline errors.
 class FirebasePushService implements PushService {
-  FirebasePushService({
-    required this.apiClient,
-    FlutterSecureStorage? storage,
-  }) : _storage = storage ?? const FlutterSecureStorage();
+  FirebasePushService({required this.apiClient, FlutterSecureStorage? storage})
+    : _storage = storage ?? const FlutterSecureStorage();
 
   static const _installationIdKey = 'yuzuy.push.installation_id';
 

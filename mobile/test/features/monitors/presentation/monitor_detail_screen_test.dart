@@ -206,7 +206,7 @@ void main() {
       (await monitors.listMonitors(team)).map((m) => m.monitorId),
       isNot(contains(monitor.monitorId)),
     );
-    expect(find.text('1 monitor caído'), findsOneWidget);
+    expect(find.text('2 monitores caídos'), findsOneWidget);
   });
 
   testWidgets('shows an error with retry', (tester) async {

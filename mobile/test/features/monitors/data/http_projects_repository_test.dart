@@ -14,6 +14,7 @@ void main() {
     expect(adapter.last.path, '/api/teams/$teamId/projects');
     expect(projects.single.name, 'Producción');
     expect(projects.single.monitorCount, 4);
+    expect(projects.single.heartbeatCount, 1);
   });
 
   test('createProject posts the name and parses the project', () async {

@@ -6,8 +6,10 @@ import 'package:yuzuy/features/monitors/presentation/create_project_dialog.dart'
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
 import 'package:yuzuy/l10n/l10n.dart';
 
-String monitorCountLabel(AppLocalizations l10n, int count) =>
-    l10n.monitorCount(count);
+String _contents(AppLocalizations l10n, Project project) => [
+  l10n.monitorCount(project.monitorCount),
+  if (project.heartbeatCount > 0) l10n.heartbeatCount(project.heartbeatCount),
+].join(' · ');
 
 /// The projects of a team, to create or delete them.
 class TeamProjects extends ConsumerWidget {
@@ -80,9 +82,11 @@ class _ProjectTileState extends ConsumerState<_ProjectTile> {
       builder: (context) => AlertDialog(
         title: Text(context.l10n.deleteNamedTitle(project.name)),
         content: Text(
-          project.monitorCount == 0
+          project.monitorCount + project.heartbeatCount == 0
               ? context.l10n.projectHasNoMonitors
-              : context.l10n.projectMonitorsStay(project.monitorCount),
+              : context.l10n.projectMonitorsStay(
+                  project.monitorCount + project.heartbeatCount,
+                ),
         ),
         actions: [
           TextButton(
@@ -118,9 +122,7 @@ class _ProjectTileState extends ConsumerState<_ProjectTile> {
     key: Key('project-tile-${widget.project.name}'),
     leading: const Icon(Icons.folder_outlined),
     title: Text(widget.project.name),
-    subtitle: Text(
-      monitorCountLabel(context.l10n, widget.project.monitorCount),
-    ),
+    subtitle: Text(_contents(context.l10n, widget.project)),
     trailing: IconButton(
       tooltip: context.l10n.deleteProject,
       onPressed: _deleting ? null : _delete,

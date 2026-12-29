@@ -1,9 +1,9 @@
 import 'package:yuzuy/core/models/monitor_status.dart';
-import 'package:yuzuy/features/monitors/data/monitor_models.dart';
+import 'package:yuzuy/core/models/monitored.dart';
 
 /// Aggregated health of a set of monitors.
 class TeamHealth {
-  TeamHealth.of(List<MonitorSummary> monitors)
+  TeamHealth.of(List<Monitored> monitors)
     : total = monitors.length,
       _counts = {
         for (final status in MonitorStatus.values)
@@ -40,7 +40,7 @@ const _urgency = {
 };
 
 /// What needs attention first, then alphabetically.
-List<MonitorSummary> sortByUrgency(List<MonitorSummary> monitors) =>
+List<Monitored> sortByUrgency(List<Monitored> monitors) =>
     List.of(monitors)..sort((a, b) {
       final byStatus = _urgency[a.status]!.compareTo(_urgency[b.status]!);
       return byStatus != 0

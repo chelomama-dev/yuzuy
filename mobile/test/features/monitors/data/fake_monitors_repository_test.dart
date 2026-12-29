@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
+import 'package:yuzuy/features/heartbeats/data/fake_heartbeats_repository.dart';
 import 'package:yuzuy/features/monitors/data/fake_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/data/projects_repository.dart';
@@ -242,8 +243,10 @@ void main() {
   });
 
   test('projects are sorted by name and count their monitors', () async {
-    final projects = await FakeProjectsRepository(repository)
-        .listProjects(team);
+    final projects = await FakeProjectsRepository(
+      repository,
+      FakeHeartbeatsRepository(),
+    ).listProjects(team);
 
     expect(projects.map((p) => p.name), ['Pagos', 'Producción', 'Staging']);
     for (final project in projects) {
@@ -253,5 +256,6 @@ void main() {
       );
       expect(project.monitorCount, monitors.length);
     }
+    expect(projects.map((p) => p.heartbeatCount), [0, 1, 0]);
   });
 }
