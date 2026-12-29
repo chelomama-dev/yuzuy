@@ -1,0 +1,5 @@
+Yuzuy 1.1: heartbeats.
+• Vigila las tareas que no tienen URL: crons, backups y pipelines. La tarea avisa a Yuzuy al terminar y te alertamos si el aviso no llega a tiempo.
+• Tú eliges cada cuánto se ejecuta y cuánto puede retrasarse.
+• Los heartbeats aparecen en el panel junto a tus monitores, con sus propios incidentes.
+• Si cambias un monitor a otro servidor, la app te avisa de que se borrarán las cabeceras y el cuerpo guardados que no vuelvas a escribir.
