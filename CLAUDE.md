@@ -60,7 +60,6 @@ Run the ones for what you touched before committing.
 Delete an item when it ships.
 
 **Next: developer features**
-- CLI for people, CI and AI agents, with revocable access tokens (read or write) and a short agent skill
 - Team alert channels: Discord, Slack, Telegram, generic webhooks
 - Multi-step checks: sign in, extract a token, call a protected endpoint
 - Manual remediation webhooks per monitor (for example, redeploy with GitHub Actions)
