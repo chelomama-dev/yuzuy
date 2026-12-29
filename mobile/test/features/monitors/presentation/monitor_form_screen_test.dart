@@ -335,6 +335,8 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('API o web'));
+    await tester.pumpAndSettle();
     await type(tester, 'field-name', 'A medias');
 
     await tester.tap(find.byType(BackButton));
@@ -343,6 +345,6 @@ void main() {
 
     await tester.tap(find.text('Descartar'));
     await tester.pumpAndSettle();
-    expect(find.text('1 monitor caído'), findsOneWidget);
+    expect(find.text('2 monitores caídos'), findsOneWidget);
   });
 }

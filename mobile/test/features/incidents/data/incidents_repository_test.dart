@@ -60,6 +60,30 @@ void main() {
       expect(detail.lastOkSnapshot?.headers['x-region'], 'westeurope');
       expect(detail.failureSnapshot?.httpStatusCode, 503);
       expect(detail.failureSnapshot?.headers['retry-after'], '30');
+      expect(detail.monitorKind, MonitorKind.http);
+    });
+
+    test('reads the incident of a heartbeat', () async {
+      final repository = HttpIncidentsRepository(
+        fakeApiClient(
+          FakeHttpAdapter(
+            json: {
+              ...contract.incidentDetailJson,
+              'monitorKind': 'heartbeat',
+              'monitorUrl': '',
+              'lastOkSnapshot': null,
+              'failureSnapshot': null,
+            },
+          ),
+        ),
+      );
+
+      final detail = await repository.getIncident(
+        contract.teamId,
+        contract.incidentId,
+      );
+
+      expect(detail.monitorKind, MonitorKind.heartbeat);
     });
 
     test('acknowledges an incident and surfaces 409 conflict detail', () async {
@@ -115,7 +139,7 @@ void main() {
       final repository = DemoIncidentsRepository(clock: () => now);
 
       final all = await repository.listIncidents(DemoIds.coreTeam);
-      expect(all, hasLength(3));
+      expect(all, hasLength(4));
       expect(all.first.startedAt.isAfter(all.last.startedAt), isTrue);
 
       final open = await repository.listIncidents(
@@ -123,7 +147,7 @@ void main() {
         status: IncidentStatus.open,
       );
       expect(open.every((i) => i.isOpen), isTrue);
-      expect(open, hasLength(2));
+      expect(open, hasLength(3));
 
       final resolved = await repository.listIncidents(
         DemoIds.coreTeam,

@@ -87,8 +87,46 @@ export interface TeamInvitation {
 export interface ProjectSummary {
   projectId: string;
   name: string;
+  /** HTTP monitors only. */
   monitorCount: number;
+  heartbeatCount: number;
   createdAt: string;
+}
+
+/** Watches a job that has no URL: it goes down when the job doesn't call `pingPath` in time. */
+export interface HeartbeatSummary {
+  monitorId: string;
+  projectId: string | null;
+  name: string;
+  periodSeconds: number;
+  graceSeconds: number;
+  status: MonitorStatus;
+  isPaused: boolean;
+  lastPingAt: string | null;
+  /** `null` unless it is up. */
+  nextPingDueAt: string | null;
+  createdAt: string;
+}
+
+export interface HeartbeatDetail extends HeartbeatSummary {
+  /** Relative to the API. A credential; `null` when it can't be read and has to be renewed. */
+  pingPath: string | null;
+}
+
+export interface CreateHeartbeatRequest {
+  projectId: string | null;
+  name: string;
+  periodSeconds: number;
+  graceSeconds: number;
+}
+
+export type UpdateHeartbeatRequest = Partial<CreateHeartbeatRequest> & { isPaused?: boolean };
+
+export interface HeartbeatEvent {
+  eventId: number;
+  occurredAt: string;
+  status: CheckStatus;
+  errorSummary: string | null;
 }
 
 export interface MonitorSummary {
@@ -195,6 +233,7 @@ export interface IncidentSummary {
   incidentId: string;
   monitorId: string;
   monitorName: string;
+  monitorKind: 'http' | 'heartbeat';
   status: 'open' | 'resolved';
   severity: 'down' | 'degraded';
   errorSummary: string | null;
@@ -216,6 +255,7 @@ export interface IncidentSnapshot {
 }
 
 export interface IncidentDetail extends IncidentSummary {
+  /** Empty for heartbeats. */
   monitorUrl: string;
   lastOkSnapshot: IncidentSnapshot | null;
   failureSnapshot: IncidentSnapshot | null;

@@ -12,6 +12,11 @@ void main() {
       map('$host/monitors/m-1/edit?teamId=t-1'),
       '/teams/t-1/monitors/m-1/edit',
     );
+    expect(map('$host/heartbeats/h-1?teamId=t-1'), '/teams/t-1/heartbeats/h-1');
+    expect(
+      map('$host/heartbeats/h-1/edit?teamId=t-1'),
+      '/teams/t-1/heartbeats/h-1/edit',
+    );
     expect(map('$host/incidents?teamId=t-1'), '/teams/t-1/incidents');
   });
 
@@ -25,6 +30,7 @@ void main() {
 
   test('sends the monitor list and unknown paths to the dashboard', () {
     expect(map('$host/monitors?teamId=t-1'), '/');
+    expect(map('$host/heartbeats?teamId=t-1'), '/');
     expect(map('$host/incidents/..%2Fme?teamId=t-1'), '/');
     expect(map('$host/incidents/a/b/c?teamId=t-1'), '/');
   });

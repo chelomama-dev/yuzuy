@@ -7,5 +7,7 @@ abstract final class DemoIds {
   static const stagingInvitation = '9e8d7c6b-5a4f-4e3d-2c1b-0a9f8e7d6c5b';
   static const productionProject = '3a7b2c1d-4e5f-4a6b-8c9d-0e1f2a3b4c5d';
   static const stagingProject = '4b8c3d2e-5f6a-4b7c-9d0e-1f2a3b4c5d6e';
+  static const backupHeartbeat = 'demo-heartbeat-1';
+  static const invoicesHeartbeat = 'demo-heartbeat-2';
   static const paymentsProject = '5c9d4e3f-6a7b-4c8d-ae1f-2a3b4c5d6e7f';
 }

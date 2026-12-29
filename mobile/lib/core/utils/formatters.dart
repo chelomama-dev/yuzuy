@@ -13,6 +13,9 @@ String formatPercent(AppLocalizations l10n, double? value) => value == null
 String formatMs(int? value) => value == null ? missing : '$value ms';
 
 String formatSeconds(int seconds) {
+  if (seconds >= 2 * 86400 && seconds % 86400 == 0) {
+    return '${seconds ~/ 86400} d';
+  }
   if (seconds >= 3600 && seconds % 3600 == 0) return '${seconds ~/ 3600} h';
   if (seconds >= 120 && seconds % 60 == 0) return '${seconds ~/ 60} min';
   if (seconds == 60) return '1 min';

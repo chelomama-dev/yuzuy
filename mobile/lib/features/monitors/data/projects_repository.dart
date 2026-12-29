@@ -1,6 +1,7 @@
 import 'package:yuzuy/core/api/api_client.dart';
 import 'package:yuzuy/core/api/api_exception.dart';
 import 'package:yuzuy/core/demo/demo_ids.dart';
+import 'package:yuzuy/features/heartbeats/data/fake_heartbeats_repository.dart';
 import 'package:yuzuy/features/monitors/data/fake_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 
@@ -45,9 +46,10 @@ class HttpProjectsRepository implements ProjectsRepository {
 }
 
 class FakeProjectsRepository implements ProjectsRepository {
-  FakeProjectsRepository(this._monitors);
+  FakeProjectsRepository(this._monitors, this._heartbeats);
 
   final FakeMonitorsRepository _monitors;
+  final FakeHeartbeatsRepository _heartbeats;
   var _nextProject = 0;
 
   final _names = {
@@ -63,12 +65,14 @@ class FakeProjectsRepository implements ProjectsRepository {
   @override
   Future<List<Project>> listProjects(String teamId) async {
     final monitors = await _monitors.listMonitors(teamId);
+    final heartbeats = await _heartbeats.listHeartbeats(teamId);
     final projects = [
       for (final MapEntry(:key, :value) in (_names[teamId] ?? const {}).entries)
         Project(
           projectId: key,
           name: value,
           monitorCount: monitors.where((m) => m.projectId == key).length,
+          heartbeatCount: heartbeats.where((h) => h.projectId == key).length,
           createdAt: _createdAt[key] ?? DateTime.utc(2026, 9, 1),
         ),
     ];
@@ -103,5 +107,6 @@ class FakeProjectsRepository implements ProjectsRepository {
       throw const ApiException(statusCode: 404);
     }
     _monitors.unassignProject(teamId, projectId);
+    _heartbeats.unassignProject(teamId, projectId);
   }
 }

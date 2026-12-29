@@ -6,6 +6,8 @@ import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/routing/web_links.dart';
 import 'package:yuzuy/features/auth/presentation/sign_in_screen.dart';
 import 'package:yuzuy/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:yuzuy/features/heartbeats/presentation/heartbeat_detail_screen.dart';
+import 'package:yuzuy/features/heartbeats/presentation/heartbeat_form_screen.dart';
 import 'package:yuzuy/features/incidents/presentation/incident_detail_screen.dart';
 import 'package:yuzuy/features/incidents/presentation/incidents_list_screen.dart';
 import 'package:yuzuy/features/monitors/presentation/monitor_detail_screen.dart';
@@ -82,6 +84,28 @@ GoRouter createRouter({
             GoRoute(
               path: 'edit',
               builder: (context, state) => MonitorFormScreen(
+                teamId: state.pathParameters['teamId']!,
+                monitorId: state.pathParameters['monitorId'],
+              ),
+            ),
+          ],
+        ),
+        // Must come before `:monitorId`.
+        GoRoute(
+          path: 'teams/:teamId/heartbeats/new',
+          builder: (context, state) =>
+              HeartbeatFormScreen(teamId: state.pathParameters['teamId']!),
+        ),
+        GoRoute(
+          path: 'teams/:teamId/heartbeats/:monitorId',
+          builder: (context, state) => HeartbeatDetailScreen(
+            teamId: state.pathParameters['teamId']!,
+            monitorId: state.pathParameters['monitorId']!,
+          ),
+          routes: [
+            GoRoute(
+              path: 'edit',
+              builder: (context, state) => HeartbeatFormScreen(
                 teamId: state.pathParameters['teamId']!,
                 monitorId: state.pathParameters['monitorId'],
               ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:yuzuy/core/models/monitored.dart';
 import 'package:yuzuy/core/providers.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
@@ -8,6 +9,9 @@ import 'package:yuzuy/features/dashboard/data/team_health.dart';
 import 'package:yuzuy/features/dashboard/presentation/dashboard_providers.dart';
 import 'package:yuzuy/features/dashboard/presentation/health_banner.dart';
 import 'package:yuzuy/features/dashboard/presentation/monitor_card.dart';
+import 'package:yuzuy/features/heartbeats/data/heartbeat_models.dart';
+import 'package:yuzuy/features/heartbeats/presentation/heartbeat_card.dart';
+import 'package:yuzuy/features/heartbeats/presentation/heartbeats_providers.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
 import 'package:yuzuy/features/settings/presentation/profile_sync.dart';
@@ -63,7 +67,7 @@ class DashboardScreen extends ConsumerWidget {
       floatingActionButton: team == null
           ? null
           : FloatingActionButton.extended(
-              onPressed: () => context.push(Routes.newMonitor(team.teamId)),
+              onPressed: () => _showCreateSheet(context, team.teamId),
               icon: const Icon(Icons.add),
               label: Text(context.l10n.newMonitor),
             ),
@@ -83,6 +87,39 @@ class DashboardScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Asks what to watch: a URL, or a job that calls Yuzuy.
+Future<void> _showCreateSheet(BuildContext context, String teamId) async {
+  final route = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.public),
+              title: Text(context.l10n.createHttpMonitor),
+              subtitle: Text(context.l10n.createHttpMonitorHint),
+              onTap: () => Navigator.of(context).pop(Routes.newMonitor(teamId)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.schedule_send),
+              title: Text(context.l10n.heartbeat),
+              subtitle: Text(context.l10n.createHeartbeatHint),
+              onTap: () =>
+                  Navigator.of(context).pop(Routes.newHeartbeat(teamId)),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (route != null && context.mounted) await context.push(route);
 }
 
 class _DemoTag extends StatelessWidget {
@@ -171,10 +208,12 @@ class _TeamDashboard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final monitors = ref.watch(monitorsProvider(team.teamId));
+    final heartbeats = ref.watch(heartbeatsProvider(team.teamId));
 
     Future<void> refresh() async {
       ref
         ..invalidate(monitorsProvider(team.teamId))
+        ..invalidate(heartbeatsProvider(team.teamId))
         ..invalidate(projectsProvider(team.teamId));
       await ref.read(meProvider.notifier).reload();
       try {
@@ -187,14 +226,22 @@ class _TeamDashboard extends ConsumerWidget {
     return AsyncView(
       value: monitors,
       onRetry: () => ref.invalidate(monitorsProvider(team.teamId)),
-      builder: (data) => RefreshIndicator(
-        onRefresh: refresh,
-        child: _MonitorList(
-          team: team,
-          monitors: data,
-          invitations: invitations,
-        ),
-      ),
+      builder: (data) {
+        // "All up" must not show before the heartbeats are known.
+        if (!heartbeats.hasValue && !heartbeats.hasError) {
+          return const LoadingView();
+        }
+        return RefreshIndicator(
+          onRefresh: refresh,
+          child: _MonitorList(
+            team: team,
+            monitors: [...data, ...?heartbeats.value],
+            // A failed refresh of the monitors is already on screen.
+            heartbeatsError: monitors.hasError ? null : heartbeats.error,
+            invitations: invitations,
+          ),
+        );
+      },
     );
   }
 }
@@ -203,12 +250,33 @@ class _MonitorList extends ConsumerWidget {
   const _MonitorList({
     required this.team,
     required this.monitors,
+    required this.heartbeatsError,
     required this.invitations,
   });
 
   final TeamSummary team;
-  final List<MonitorSummary> monitors;
+  final List<Monitored> monitors;
+  final Object? heartbeatsError;
   final int invitations;
+
+  Widget _card(BuildContext context, Monitored monitor) {
+    final key = Key('monitor-card-${monitor.name}');
+    return switch (monitor) {
+      HeartbeatSummary() => HeartbeatCard(
+        key: key,
+        heartbeat: monitor,
+        onTap: () =>
+            context.push(Routes.heartbeat(team.teamId, monitor.monitorId)),
+      ),
+      MonitorSummary() => MonitorCard(
+        key: key,
+        monitor: monitor,
+        onTap: () =>
+            context.push(Routes.monitor(team.teamId, monitor.monitorId)),
+      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -232,6 +300,11 @@ class _MonitorList extends ConsumerWidget {
           _InvitationNotice(count: invitations),
           const SizedBox(height: 8),
         ],
+        if (heartbeatsError case final error?)
+          _HeartbeatsError(
+            error: error,
+            onRetry: () => ref.invalidate(heartbeatsProvider(team.teamId)),
+          ),
         if (monitors.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 64),
@@ -240,7 +313,7 @@ class _MonitorList extends ConsumerWidget {
               title: context.l10n.noMonitorsYet,
               message: context.l10n.noMonitorsYetHint,
               action: FilledButton(
-                onPressed: () => context.push(Routes.newMonitor(team.teamId)),
+                onPressed: () => _showCreateSheet(context, team.teamId),
                 child: Text(context.l10n.createFirstMonitor),
               ),
             ),
@@ -284,16 +357,41 @@ class _MonitorList extends ConsumerWidget {
           for (final monitor in visible)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: MonitorCard(
-                key: Key('monitor-card-${monitor.name}'),
-                monitor: monitor,
-                onTap: () => context.push(
-                  Routes.monitor(team.teamId, monitor.monitorId),
-                ),
-              ),
+              child: _card(context, monitor),
             ),
         ],
       ],
+    );
+  }
+}
+
+/// The list and its summary are incomplete without the heartbeats.
+class _HeartbeatsError extends StatelessWidget {
+  const _HeartbeatsError({required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      color: scheme.errorContainer,
+      child: ListTile(
+        title: Text(
+          context.l10n.heartbeatsFailed,
+          style: TextStyle(color: scheme.onErrorContainer),
+        ),
+        subtitle: Text(
+          errorMessage(context.l10n, error),
+          style: TextStyle(color: scheme.onErrorContainer),
+        ),
+        trailing: TextButton(
+          onPressed: onRetry,
+          style: TextButton.styleFrom(foregroundColor: scheme.onErrorContainer),
+          child: Text(context.l10n.retry),
+        ),
+      ),
     );
   }
 }

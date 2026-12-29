@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:yuzuy/core/models/monitor_status.dart';
+import 'package:yuzuy/core/models/monitored.dart';
 
 part 'monitor_models.g.dart';
 
@@ -63,7 +64,7 @@ class Assertion {
 
 /// A monitor as listed by `GET /api/teams/{teamId}/monitors`.
 @JsonSerializable(createToJson: false)
-class MonitorSummary {
+class MonitorSummary implements Monitored {
   const MonitorSummary({
     required this.monitorId,
     required this.projectId,
@@ -84,13 +85,17 @@ class MonitorSummary {
   factory MonitorSummary.fromJson(Map<String, dynamic> json) =>
       _$MonitorSummaryFromJson(json);
 
+  @override
   final String monitorId;
+  @override
   final String? projectId;
+  @override
   final String name;
   final String url;
   final String httpMethod;
   final int intervalSeconds;
   final int timeoutMs;
+  @override
   @JsonKey(unknownEnumValue: MonitorStatus.unknown)
   final MonitorStatus status;
   final bool isPaused;
@@ -251,6 +256,7 @@ class Project {
     required this.projectId,
     required this.name,
     required this.monitorCount,
+    this.heartbeatCount = 0,
     required this.createdAt,
   });
 
@@ -259,6 +265,9 @@ class Project {
 
   final String projectId;
   final String name;
+
+  /// HTTP monitors only.
   final int monitorCount;
+  final int heartbeatCount;
   final DateTime createdAt;
 }

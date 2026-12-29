@@ -47,6 +47,8 @@
                 <data android:path="/settings"/>
                 <data android:path="/monitors"/>
                 <data android:pathPrefix="/monitors/"/>
+                <data android:path="/heartbeats"/>
+                <data android:pathPrefix="/heartbeats/"/>
                 <data android:path="/incidents"/>
                 <data android:pathPrefix="/incidents/"/>
             </intent-filter>

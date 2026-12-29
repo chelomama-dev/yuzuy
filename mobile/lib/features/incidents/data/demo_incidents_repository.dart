@@ -114,6 +114,17 @@ class DemoIncidentsRepository implements IncidentsRepository {
         ),
         failureSnapshot: null,
       ),
+      _IncidentRecord(
+        incidentId: 'demo-incident-4',
+        monitorId: DemoIds.invoicesHeartbeat,
+        monitorName: 'Sincronización de facturas',
+        monitorKind: MonitorKind.heartbeat,
+        monitorUrl: '',
+        status: IncidentStatus.open,
+        severity: IncidentSeverity.down,
+        errorSummary: 'No ping arrived in time.',
+        startedAt: _now.subtract(const Duration(minutes: 35)),
+      ),
     ];
   }
 
@@ -181,6 +192,7 @@ class _IncidentRecord {
     required this.incidentId,
     required this.monitorId,
     required this.monitorName,
+    this.monitorKind = MonitorKind.http,
     required this.monitorUrl,
     required this.status,
     required this.severity,
@@ -196,6 +208,7 @@ class _IncidentRecord {
   final String incidentId;
   final String monitorId;
   final String monitorName;
+  final MonitorKind monitorKind;
   final String monitorUrl;
   final IncidentStatus status;
   final IncidentSeverity severity;
@@ -211,6 +224,7 @@ class _IncidentRecord {
     incidentId: incidentId,
     monitorId: monitorId,
     monitorName: monitorName,
+    monitorKind: monitorKind,
     monitorUrl: monitorUrl,
     status: status,
     severity: severity,

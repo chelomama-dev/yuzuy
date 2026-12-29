@@ -41,6 +41,8 @@ class ApiException implements Exception {
         'timeoutMs' => 'timeout',
         'headers' => l10n.fieldHeaders,
         'body' => l10n.fieldBody,
+        'periodSeconds' => l10n.fieldPeriod,
+        'graceSeconds' => l10n.fieldGrace,
         'projectId' => l10n.fieldProject,
         'assertions' => l10n.fieldAssertions,
         'email' => 'email',

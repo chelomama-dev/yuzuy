@@ -43,9 +43,9 @@ void main() {
   ) async {
     await pumpApp(tester);
 
-    expect(find.text('1 monitor caído'), findsOneWidget);
+    expect(find.text('2 monitores caídos'), findsOneWidget);
     expect(
-      find.text('3 operativos · 1 degradado · 1 en pausa'),
+      find.text('4 operativos · 1 degradado · 1 en pausa'),
       findsOneWidget,
     );
 
@@ -124,7 +124,7 @@ void main() {
     final before = monitors.listCalls;
 
     await tester.fling(
-      find.text('1 monitor caído'),
+      find.text('2 monitores caídos'),
       const Offset(0, 400),
       1000,
     );
@@ -139,7 +139,7 @@ void main() {
 
     monitors.failure = const ApiException();
     await tester.fling(
-      find.text('1 monitor caído'),
+      find.text('2 monitores caídos'),
       const Offset(0, 400),
       1000,
     );
@@ -157,7 +157,7 @@ void main() {
     teams.offline = true;
     monitors.failure = const ApiException();
     await tester.fling(
-      find.text('1 monitor caído'),
+      find.text('2 monitores caídos'),
       const Offset(0, 400),
       1000,
     );

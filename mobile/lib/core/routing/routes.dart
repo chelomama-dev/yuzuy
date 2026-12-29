@@ -20,6 +20,14 @@ abstract final class Routes {
   static String editMonitor(String teamId, String monitorId) =>
       '${monitor(teamId, monitorId)}/edit';
 
+  static String newHeartbeat(String teamId) => '/teams/$teamId/heartbeats/new';
+
+  static String heartbeat(String teamId, String monitorId) =>
+      '/teams/$teamId/heartbeats/$monitorId';
+
+  static String editHeartbeat(String teamId, String monitorId) =>
+      '${heartbeat(teamId, monitorId)}/edit';
+
   static String incidents(String teamId, {String? monitorId}) =>
       monitorId == null
       ? '/teams/$teamId/incidents'

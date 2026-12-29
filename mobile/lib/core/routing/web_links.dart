@@ -10,16 +10,16 @@ final _id = RegExp(r'^[A-Za-z0-9-]+$');
 String? appLocationForWebLink(Uri uri) {
   final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
   final isWebLink = switch (segments) {
-    ['monitors' || 'incidents', ...] => true,
+    ['monitors' || 'heartbeats' || 'incidents', ...] => true,
     _ => false,
   };
   if (!isWebLink) return null;
 
   final isKnown = switch (segments) {
     ['incidents'] => true,
-    ['monitors' || 'incidents', final id] => _id.hasMatch(id),
-    ['monitors', final id, 'edit'] => _id.hasMatch(id),
-    _ => false, // The monitor list is the dashboard.
+    ['monitors' || 'heartbeats' || 'incidents', final id] => _id.hasMatch(id),
+    ['monitors' || 'heartbeats', final id, 'edit'] => _id.hasMatch(id),
+    _ => false, // The dashboard lists monitors and heartbeats.
   };
   if (!isKnown) return Routes.dashboard;
 

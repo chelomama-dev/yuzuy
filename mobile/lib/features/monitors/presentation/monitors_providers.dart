@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/features/dashboard/presentation/dashboard_providers.dart';
 import 'package:yuzuy/core/providers.dart';
+import 'package:yuzuy/features/heartbeats/data/fake_heartbeats_repository.dart';
+import 'package:yuzuy/features/heartbeats/presentation/heartbeats_providers.dart';
 import 'package:yuzuy/features/monitors/data/fake_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/http_monitors_repository.dart';
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';
@@ -28,6 +30,7 @@ final projectsRepositoryProvider = Provider<ProjectsRepository>((ref) {
   }
   return FakeProjectsRepository(
     ref.watch(monitorsRepositoryProvider) as FakeMonitorsRepository,
+    ref.watch(heartbeatsRepositoryProvider) as FakeHeartbeatsRepository,
   );
 });
 
@@ -81,7 +84,8 @@ class ProjectActions {
     }
     _ref
       ..invalidate(projectsProvider(teamId))
-      ..invalidate(monitorsProvider(teamId));
+      ..invalidate(monitorsProvider(teamId))
+      ..invalidate(heartbeatsProvider(teamId));
   }
 }
 

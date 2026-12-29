@@ -1,5 +1,7 @@
 import type {
   CheckResult,
+  HeartbeatDetail,
+  HeartbeatEvent,
   HourlyStatBucket,
   IncidentDetail,
   MeResponse,
@@ -116,12 +118,14 @@ export const demoProjectsByTeam: Record<string, ProjectSummary[]> = {
       projectId: 'p-1',
       name: 'API Producción',
       monitorCount: 2,
+      heartbeatCount: 1,
       createdAt: new Date(now - 30 * day).toISOString(),
     },
     {
       projectId: 'p-2',
       name: 'Webhooks',
       monitorCount: 1,
+      heartbeatCount: 0,
       createdAt: new Date(now - 14 * day).toISOString(),
     },
   ],
@@ -130,6 +134,7 @@ export const demoProjectsByTeam: Record<string, ProjectSummary[]> = {
       projectId: 'p-3',
       name: 'Checkout',
       monitorCount: 1,
+      heartbeatCount: 0,
       createdAt: new Date(now - 20 * day).toISOString(),
     },
   ],
@@ -442,12 +447,63 @@ export function buildDemoStatsBuckets(monitorId: string, hours: number): HourlyS
   return buckets;
 }
 
+export const demoHeartbeatsByTeam: Record<string, HeartbeatDetail[]> = {
+  '11111111-1111-1111-1111-111111111111': [
+    {
+      monitorId: 'h-1',
+      projectId: 'p-1',
+      name: 'Backup nocturno',
+      periodSeconds: 86400,
+      graceSeconds: 1800,
+      status: 'up',
+      isPaused: false,
+      lastPingAt: new Date(now - 9 * hour).toISOString(),
+      nextPingDueAt: new Date(now + 15.5 * hour).toISOString(),
+      createdAt: new Date(now - 20 * day).toISOString(),
+      pingPath: '/hb/demo-backup-token',
+    },
+    {
+      monitorId: 'h-2',
+      projectId: null,
+      name: 'Sincronización de facturas',
+      periodSeconds: 3600,
+      graceSeconds: 300,
+      status: 'down',
+      isPaused: false,
+      lastPingAt: new Date(now - 100 * min).toISOString(),
+      nextPingDueAt: null,
+      createdAt: new Date(now - 12 * day).toISOString(),
+      pingPath: '/hb/demo-invoices-token',
+    },
+  ],
+  '22222222-2222-2222-2222-222222222222': [],
+};
+
+export const demoHeartbeatEvents: Record<string, HeartbeatEvent[]> = {
+  'h-1': [0, 1, 2].map((i) => ({
+    eventId: 803 - i,
+    occurredAt: new Date(now - 9 * hour - i * day).toISOString(),
+    status: 'up',
+    errorSummary: null,
+  })),
+  'h-2': [
+    {
+      eventId: 812,
+      occurredAt: new Date(now - 35 * min).toISOString(),
+      status: 'down',
+      errorSummary: 'No ping arrived in time.',
+    },
+    { eventId: 811, occurredAt: new Date(now - 100 * min).toISOString(), status: 'up', errorSummary: null },
+  ],
+};
+
 export const demoIncidentsByTeam: Record<string, IncidentDetail[]> = {
   '11111111-1111-1111-1111-111111111111': [
     {
       incidentId: 'inc-1',
       monitorId: 'm-3',
       monitorName: 'Stripe Webhook Receiver',
+      monitorKind: 'http',
       monitorUrl: 'https://hooks.example.dev/stripe',
       status: 'open',
       severity: 'down',
@@ -485,6 +541,7 @@ export const demoIncidentsByTeam: Record<string, IncidentDetail[]> = {
       incidentId: 'inc-2',
       monitorId: 'm-2',
       monitorName: 'Catálogo GraphQL',
+      monitorKind: 'http',
       monitorUrl: 'https://api.example.dev/graphql',
       status: 'resolved',
       severity: 'degraded',
@@ -510,6 +567,22 @@ export const demoIncidentsByTeam: Record<string, IncidentDetail[]> = {
         body: JSON.stringify({ data: { catalog: { total: 420 } }, extensions: { slowQuery: true } }, null, 2),
         bodyTruncated: false,
       },
+    },
+    {
+      incidentId: 'inc-3',
+      monitorId: 'h-2',
+      monitorName: 'Sincronización de facturas',
+      monitorKind: 'heartbeat',
+      monitorUrl: '',
+      status: 'open',
+      severity: 'down',
+      errorSummary: 'No ping arrived in time.',
+      startedAt: new Date(now - 35 * min).toISOString(),
+      resolvedAt: null,
+      acknowledgedAt: null,
+      acknowledgedBy: null,
+      lastOkSnapshot: null,
+      failureSnapshot: null,
     },
   ],
   '22222222-2222-2222-2222-222222222222': [],
