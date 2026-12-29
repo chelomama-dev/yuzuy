@@ -137,6 +137,12 @@ Do it in this order; each step keeps the API reachable. Managed certificates don
 5. Deploy with `apiCustomDomainCertificateType = 'uploaded'` and `apiCustomDomainCertificateName = 'api-origin'`. From here only Cloudflare trusts the certificate.
 6. Deploy with `restrictApiToCloudflare = true`. The `azurecontainerapps.io` name must then answer `403`.
 
+## Know when production is down
+
+- `/alive` and `/health` are the container's probes and only say that the process answers.
+- `/health/database` also runs a query, at most once every 30 seconds per replica.
+- `.github/workflows/watchdog.yml` calls it from GitHub twice an hour, because Yuzuy can't alert about its own database. It doesn't notice a stopped worker while the database works.
+
 ## The API stopped by itself
 
 With `alertEmail` set, too many requests or 150% of the budget stop `yuzuy-api`. You get an email from the `yuzuy-<env>-cutoff-ag` action group. The worker keeps checking monitors and sending alerts.
