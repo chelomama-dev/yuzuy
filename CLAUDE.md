@@ -31,6 +31,7 @@ Run the ones for what you touched before committing.
 
 - **The repo is public.** No secrets, tenant or client IDs, or personal data in git. Local values live in `dotnet user-secrets` and gitignored files, production ones in Key Vault. A security problem that isn't fixed yet never goes in an issue or a PR.
 - **Teams are the tenants:** every team resource lives under `/api/teams/{teamId}/...`, checks membership first and filters every query by `TeamId`. Non-members get `404`, never `403`.
+- **Access tokens** (CLI, CI, agents) act for one member in one team. An endpoint rejects them unless it uses `TeamResourcePolicy`; never open accounts, members or tokens to them, and hide any credential from read-only ones.
 - **SSRF:** outbound checks validate every resolved IP in `SocketsHttpHandler.ConnectCallback`, redirects included.
 - Monitor headers and bodies are encrypted at rest and never appear in listings or logs.
 - **Cost is a constraint:** the database is Azure SQL Basic (5 DTU, 2 GB). Anything users can create or trigger needs a limit, like those in `FreePlanLimits.cs`. Serverless SQL was rejected: the worker keeps it awake and it costs about €217 a month. The next step up is S0.

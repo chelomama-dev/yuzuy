@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ILimitLock, SqlLimitLock>();
         services.AddScoped<ITeamRepository, TeamRepository>();
+        services.AddScoped<IAccessTokenRepository, AccessTokenRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IMonitorRepository, MonitorRepository>();
         services.AddScoped<IHeartbeatRepository, HeartbeatRepository>();

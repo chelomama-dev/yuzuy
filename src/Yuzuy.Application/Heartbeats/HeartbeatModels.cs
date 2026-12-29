@@ -34,7 +34,7 @@ public sealed record HeartbeatListResponse(IReadOnlyList<HeartbeatSummary> Heart
 
 /// <summary>
 /// <c>PingPath</c> is relative to the API and null when the stored token can't be decrypted: rotating it gives a new
-/// one. It is a credential, so listings leave it out.
+/// one. It is a credential, so listings leave it out and read-only access tokens get null too.
 /// </summary>
 public sealed record HeartbeatDetail(
     Guid MonitorId,

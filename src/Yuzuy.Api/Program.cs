@@ -91,6 +91,14 @@ api.MapTeamEndpoints();
 
 api.MapGroup("/teams/{teamId:guid}")
     .AddEndpointFilter<TeamMembershipFilter>()
+    .MapAccessTokenEndpoints();
+
+app.MapCurrentAccessTokenEndpoint();
+
+// Outside the group above, whose policy would also apply and keep access tokens out.
+app.MapGroup("/api/teams/{teamId:guid}")
+    .RequireAuthorization(AuthExtensions.TeamResourcePolicy)
+    .AddEndpointFilter<TeamMembershipFilter>()
     .MapProjectEndpoints()
     .MapMonitorEndpoints()
     .MapHeartbeatEndpoints()
