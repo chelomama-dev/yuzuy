@@ -12,8 +12,15 @@ public static class FreePlanLimits
 
     public const int DefaultIntervalSeconds = MinIntervalSeconds;
 
-    /// <summary>Monitors per team, paused ones included.</summary>
+    /// <summary>Monitors per team, paused ones and heartbeats included.</summary>
     public const int MaxMonitorsPerTeam = 20;
+
+    /// <summary>Longer than for checks: a job that runs once a month is worth watching and costs nothing.</summary>
+    public const int MaxPingPeriodSeconds = 31 * 86400;
+
+    public const int MinPingGraceSeconds = 60;
+
+    public const int MaxPingGraceSeconds = 7 * 86400;
 
     /// <summary>Teams per user, whatever the role. Every team has a member, so this bounds teams per account.</summary>
     public const int MaxTeamsPerUser = 5;

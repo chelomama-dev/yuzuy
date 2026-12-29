@@ -18,6 +18,7 @@ public sealed record IncidentSummaryResponse(
     Guid IncidentId,
     Guid MonitorId,
     string MonitorName,
+    string MonitorKind,
     string Status,
     string Severity,
     string? ErrorSummary,
@@ -28,10 +29,12 @@ public sealed record IncidentSummaryResponse(
 
 public sealed record IncidentListResponse(IReadOnlyList<IncidentSummaryResponse> Incidents);
 
+/// <summary><c>MonitorUrl</c> is empty, never null, for heartbeats: published apps require it.</summary>
 public sealed record IncidentDetailResponse(
     Guid IncidentId,
     Guid MonitorId,
     string MonitorName,
+    string MonitorKind,
     string MonitorUrl,
     string Status,
     string Severity,
@@ -72,6 +75,7 @@ internal static class IncidentMappings
         item.Id,
         item.MonitorId,
         item.MonitorName,
+        MonitorEnums.ToApi(item.MonitorKind),
         ToApi(item.Status),
         MonitorEnums.ToApi(item.Severity),
         item.ErrorSummary,
@@ -86,6 +90,7 @@ internal static class IncidentMappings
         item.Id,
         item.MonitorId,
         item.MonitorName,
+        MonitorEnums.ToApi(item.MonitorKind),
         item.MonitorUrl,
         ToApi(item.Status),
         MonitorEnums.ToApi(item.Severity),

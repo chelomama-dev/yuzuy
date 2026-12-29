@@ -94,18 +94,29 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
         CheckOutcome outcome,
         string? incidentErrorSummary,
         DateTimeOffset? nextRunAtUtc,
+        HeartbeatSignal? heartbeat,
         CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        var updated = await db.Monitors
-            .Where(m => m.TeamId == result.TeamId && m.Id == result.MonitorId)
+        var target = db.Monitors.Where(m => m.TeamId == result.TeamId && m.Id == result.MonitorId);
+        if (heartbeat == HeartbeatSignal.Missed)
+        {
+            target = target.Where(m => !m.IsPaused && m.NextRunAtUtc <= result.ExecutedAtUtc);
+        }
+
+        var updated = await target
             .ExecuteUpdateAsync(
                 s =>
                 {
                     s.SetProperty(m => m.Status, m => m.IsPaused ? MonitorStatus.Paused : result.Status);
                     s.SetProperty(m => m.LastCheckedAtUtc, result.ExecutedAtUtc);
                     s.SetProperty(m => m.LastTotalMs, result.TotalMs);
+
+                    if (heartbeat == HeartbeatSignal.Ping)
+                    {
+                        s.SetProperty(m => m.LastPingAtUtc, result.ExecutedAtUtc);
+                    }
 
                     // Keep the last known certificate when this attempt never got to see one.
                     if (outcome.SslExpiresAtUtc is not null)

@@ -142,6 +142,11 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.Property(m => m.HeaderNamesJson).IsRequired();
             b.Property(m => m.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
             b.Property(m => m.SslIssuer).HasMaxLength(512);
+            // The default also covers inserts from an API version that doesn't know the column, during a deploy.
+            b.Property(m => m.Kind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(MonitorKind.Http).IsRequired();
+            b.Property(m => m.GraceSeconds).HasDefaultValue(0);
+            b.Property(m => m.PingTokenHash).HasColumnType("binary(32)");
+            b.HasIndex(m => m.PingTokenHash).IsUnique();
             b.HasIndex(m => new { m.TeamId, m.NextRunAtUtc });
             b.HasIndex(m => m.NextRunAtUtc).HasFilter("[IsPaused] = 0");
             b.HasOne<Team>()

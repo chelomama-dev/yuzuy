@@ -173,6 +173,14 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                     b.Property<string>("EncryptedHeaders")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("EncryptedPingToken")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("GraceSeconds")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<bool>("HasBody")
                         .HasColumnType("bit");
 
@@ -191,7 +199,17 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPaused")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasDefaultValue("Http");
+
                     b.Property<DateTimeOffset?>("LastCheckedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LastPingAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset?>("LastSslAlertExpiresAtUtc")
@@ -213,6 +231,9 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset>("NextRunAtUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("PingTokenHash")
+                        .HasColumnType("binary(32)");
 
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uniqueidentifier");
@@ -247,6 +268,10 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("NextRunAtUtc")
                         .HasFilter("[IsPaused] = 0");
+
+                    b.HasIndex("PingTokenHash")
+                        .IsUnique()
+                        .HasFilter("[PingTokenHash] IS NOT NULL");
 
                     b.HasIndex("ProjectId");
 

@@ -80,6 +80,7 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 app.MapEmailEndpoints();
+app.MapPingEndpoints();
 
 var api = app.MapGroup("/api")
     .RequireAuthorization(AuthExtensions.ApiScopePolicy);
@@ -91,6 +92,7 @@ api.MapGroup("/teams/{teamId:guid}")
     .AddEndpointFilter<TeamMembershipFilter>()
     .MapProjectEndpoints()
     .MapMonitorEndpoints()
+    .MapHeartbeatEndpoints()
     .MapIncidentEndpoints();
 
 app.Run();

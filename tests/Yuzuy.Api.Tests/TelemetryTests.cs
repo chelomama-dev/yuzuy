@@ -18,6 +18,8 @@ namespace Yuzuy.Api.Tests;
 /// <summary>Runs the API against a local stand-in for the Application Insights endpoint and reads what it receives.</summary>
 public sealed class TelemetryTests
 {
+    private const string PingToken = "secretPingToken1234567";
+
     static TelemetryTests() =>
         // The exporter's own usage statistics would go to Microsoft from every test run.
         Environment.SetEnvironmentVariable("APPLICATIONINSIGHTS_STATSBEAT_DISABLED", "true");
@@ -39,6 +41,8 @@ public sealed class TelemetryTests
             // The probes go first: once the request below has arrived, they would have arrived too.
             await client.GetAsync("/alive");
             await client.GetAsync("/health");
+            // No database here, so the ping ends in an error log, which carries the request's path as a scope.
+            await client.PostAsync($"/hb/{PingToken}", content: null);
             var response = await client.PostAsync("/api/email/unsubscribe?token=secret-token", content: null);
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
@@ -60,6 +64,8 @@ public sealed class TelemetryTests
         Assert.Contains("/api/email/unsubscribe", telemetry);
         Assert.Contains("a-warning", telemetry);
         Assert.DoesNotContain("secret-token", telemetry);
+        Assert.Contains("/hb/redacted", telemetry);
+        Assert.DoesNotContain(PingToken, telemetry);
         Assert.DoesNotContain("an-information", telemetry);
         Assert.DoesNotContain("/alive", telemetry);
         Assert.DoesNotContain("/health", telemetry);

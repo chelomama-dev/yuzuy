@@ -8,8 +8,11 @@ public sealed class Monitor
 
     public Guid? ProjectId { get; set; }
 
+    public MonitorKind Kind { get; init; } = MonitorKind.Http;
+
     public required string Name { get; set; }
 
+    /// <summary>Empty for a heartbeat, like <see cref="HttpMethod"/>.</summary>
     public required string Url { get; set; }
 
     public required string HttpMethod { get; set; }
@@ -25,7 +28,20 @@ public sealed class Monitor
 
     public bool HasBody { get; set; }
 
+    /// <summary>Time between checks or, for a heartbeat, between expected pings.</summary>
     public int IntervalSeconds { get; set; }
+
+    /// <summary>Heartbeats only: how late a ping can be before the monitor goes down.</summary>
+    public int GraceSeconds { get; set; }
+
+    /// <summary>Heartbeats only: SHA-256 of the ping token, to find the monitor by it.</summary>
+    public byte[]? PingTokenHash { get; set; }
+
+    /// <summary>Heartbeats only: the ping token encrypted, to show its URL again.</summary>
+    public string? EncryptedPingToken { get; set; }
+
+    /// <summary>Heartbeats only: last signal from the job, a failure included.</summary>
+    public DateTimeOffset? LastPingAtUtc { get; init; }
 
     public int TimeoutMs { get; set; }
 
@@ -47,6 +63,7 @@ public sealed class Monitor
     /// <summary>Certificate expiry timestamp associated with <see cref="LastSslAlertThresholdDays"/>.</summary>
     public DateTimeOffset? LastSslAlertExpiresAtUtc { get; private set; }
 
+    /// <summary>When the worker looks at it next. For a heartbeat, the deadline of the next ping.</summary>
     public DateTimeOffset NextRunAtUtc { get; set; }
 
     /// <summary>Lease held by the worker replica that is running this monitor.</summary>
@@ -82,6 +99,37 @@ public sealed class Monitor
             NextRunAtUtc = latestNextRun;
         }
     }
+
+    /// <summary>Deadline of a heartbeat that has no pings yet: the job may not be set up, so it can't be late.</summary>
+    public static readonly DateTimeOffset NoDeadline = new(9999, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Deadline of the ping that follows one received at <paramref name="fromUtc"/>.</summary>
+    public static DateTimeOffset PingDeadline(DateTimeOffset fromUtc, int periodSeconds, int graceSeconds) =>
+        fromUtc.AddSeconds((double)periodSeconds + graceSeconds);
+
+    /// <summary>Changes the schedule of a heartbeat, giving its job a whole new period to send the next ping.</summary>
+    public void ChangePingSchedule(int periodSeconds, int graceSeconds, DateTimeOffset nowUtc)
+    {
+        if (IntervalSeconds == periodSeconds && GraceSeconds == graceSeconds)
+        {
+            return;
+        }
+
+        IntervalSeconds = periodSeconds;
+        GraceSeconds = graceSeconds;
+        RestartPingDeadline(nowUtc);
+    }
+
+    /// <summary>Resumes a heartbeat with a whole period to send the next ping.</summary>
+    public void ResumeHeartbeat(MonitorStatus lastKnownStatus, DateTimeOffset nowUtc)
+    {
+        IsPaused = false;
+        Status = lastKnownStatus;
+        RestartPingDeadline(nowUtc);
+    }
+
+    private void RestartPingDeadline(DateTimeOffset nowUtc) =>
+        NextRunAtUtc = LastPingAtUtc is null ? NoDeadline : PingDeadline(nowUtc, IntervalSeconds, GraceSeconds);
 
     /// <summary>
     /// Changes the URL, dropping certificate data that belonged to the previous one. Headers and body are kept only
