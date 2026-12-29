@@ -3,6 +3,7 @@ import { isNewServer } from '../isNewServer';
 import i18n, { currentLanguage } from '../../i18n';
 import {
   buildDemoStatsBuckets,
+  demoAccessTokensByTeam,
   demoHeartbeatEvents,
   demoHeartbeatsByTeam,
   demoChecksByMonitor,
@@ -14,7 +15,10 @@ import {
   demoTeamInvitations,
 } from './demoData';
 import type {
+  AccessToken,
   CheckResult,
+  CreateAccessTokenRequest,
+  CreatedAccessToken,
   CreateHeartbeatRequest,
   CreateMonitorRequest,
   HeartbeatDetail,
@@ -62,6 +66,9 @@ export interface ApiClient {
   deleteTeamInvitation(teamId: string, invitationId: string): Promise<void>;
   acceptInvitation(invitationId: string): Promise<TeamDetail>;
   declineInvitation(invitationId: string): Promise<void>;
+  getAccessTokens(teamId: string): Promise<AccessToken[]>;
+  createAccessToken(teamId: string, payload: CreateAccessTokenRequest): Promise<CreatedAccessToken>;
+  revokeAccessToken(teamId: string, tokenId: string): Promise<void>;
   getProjects(teamId: string): Promise<ProjectSummary[]>;
   createProject(teamId: string, name: string): Promise<ProjectSummary>;
   deleteProject(teamId: string, projectId: string): Promise<void>;
@@ -101,6 +108,7 @@ export function createDemoApiClient(): ApiClient {
   const monitorsByTeam = structuredClone(demoMonitorDetailsByTeam);
   const checksByMonitor = structuredClone(demoChecksByMonitor);
   const incidentsByTeam = structuredClone(demoIncidentsByTeam);
+  const accessTokensByTeam = structuredClone(demoAccessTokensByTeam);
   const heartbeatsByTeam = structuredClone(demoHeartbeatsByTeam);
   const heartbeatEvents = structuredClone(demoHeartbeatEvents);
   let nextCheckId = 900;
@@ -265,6 +273,26 @@ export function createDemoApiClient(): ApiClient {
     },
     async declineInvitation(invitationId: string) {
       me.invitations = me.invitations.filter((i) => i.invitationId !== invitationId);
+    },
+    async getAccessTokens(teamId: string) {
+      return structuredClone(accessTokensByTeam[teamId] ?? []);
+    },
+    async createAccessToken(teamId: string, payload: CreateAccessTokenRequest) {
+      const now = Date.now();
+      const token: AccessToken = {
+        tokenId: `at-demo-${++nextSeq}`,
+        name: payload.name,
+        scope: payload.scope,
+        createdAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + payload.expiresInDays * 86_400_000).toISOString(),
+        lastUsedAt: null,
+      };
+      accessTokensByTeam[teamId] = [token, ...(accessTokensByTeam[teamId] ?? [])];
+      const { lastUsedAt: _, ...created } = token;
+      return { ...created, token: `yzy_demo-token-${nextSeq}` };
+    },
+    async revokeAccessToken(teamId: string, tokenId: string) {
+      accessTokensByTeam[teamId] = (accessTokensByTeam[teamId] ?? []).filter((t) => t.tokenId !== tokenId);
     },
     async getProjects(teamId: string) {
       return structuredClone(projectsByTeam[teamId] ?? []);
@@ -597,6 +625,15 @@ export function createHttpApiClient(getAccessToken: () => Promise<string | null>
       request<TeamDetail>(`/api/invitations/${invitationId}/accept`, { method: 'POST' }),
     declineInvitation: (invitationId: string) =>
       request<void>(`/api/invitations/${invitationId}/decline`, { method: 'POST' }),
+    getAccessTokens: async (teamId: string) =>
+      (await request<{ tokens: AccessToken[] }>(`/api/teams/${teamId}/access-tokens`)).tokens,
+    createAccessToken: (teamId: string, payload: CreateAccessTokenRequest) =>
+      request<CreatedAccessToken>(`/api/teams/${teamId}/access-tokens`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    revokeAccessToken: (teamId: string, tokenId: string) =>
+      request<void>(`/api/teams/${teamId}/access-tokens/${tokenId}`, { method: 'DELETE' }),
     getProjects: async (teamId: string) =>
       (await request<{ projects: ProjectSummary[] }>(`/api/teams/${teamId}/projects`)).projects,
     createProject: (teamId: string, name: string) =>

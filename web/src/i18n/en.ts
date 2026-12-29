@@ -1,5 +1,40 @@
 /** English UI text. Every key must also exist in es.ts (the compiler checks it). */
 export const en = {
+  accessTokens: {
+    copy: 'Copy token',
+    create: 'Create token',
+    createFailed: 'The token could not be created. Try again.',
+    created: 'Token “{{name}}” created',
+    createdHint: 'Copy it now: it won’t be shown again. Treat it like a password.',
+    days_one: '{{count}} day',
+    days_other: '{{count}} days',
+    done: 'I have saved it',
+    empty: 'You have no tokens in this team yet.',
+    expired: 'Expired on {{date}}',
+    expires: 'Expires on {{date}}',
+    expiry: 'Expires in',
+    intro: 'To use Yuzuy from the command line, CI or an AI agent. Each token only works for {{team}} and can’t touch your account or the team’s members.',
+    lastUsed: 'Last used on {{date}}',
+    loadFailed: 'The tokens could not be loaded.',
+    loading: 'Loading tokens...',
+    name: 'Name',
+    namePlaceholder: 'E.g. GitHub Actions',
+    neverUsed: 'Never used',
+    new: 'New token',
+    readHint: 'Sees monitors, heartbeats, projects and incidents, and changes nothing.',
+    revoke: 'Revoke {{name}}',
+    revokeAction: 'Revoke',
+    revokeConfirm: 'Everything that uses “{{name}}” will stop working at once.',
+    revokeFailed: 'The token could not be revoked. Try again.',
+    scope: 'Permission',
+    scopes: {
+      read: 'Read only',
+      write: 'Read and write',
+    },
+    title: 'Access tokens',
+    writeHint: 'It also creates, changes and deletes monitors, heartbeats and projects, runs checks and acknowledges incidents.',
+    yours: 'Your tokens ({{count}})',
+  },
   assertions: {
     errors: {
       enterExpected: 'Enter the expected value.',
@@ -298,6 +333,7 @@ export const en = {
     searchPlaceholder: 'Search monitor or URL...',
   },
   nav: {
+    accessTokens: 'Tokens',
     heartbeats: 'Heartbeats',
     activeTeam: 'Active team',
     dashboard: 'Dashboard',

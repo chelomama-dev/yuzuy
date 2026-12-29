@@ -1,5 +1,6 @@
 import type {
   CheckResult,
+  AccessToken,
   HeartbeatDetail,
   HeartbeatEvent,
   HourlyStatBucket,
@@ -446,6 +447,19 @@ export function buildDemoStatsBuckets(monitorId: string, hours: number): HourlyS
 
   return buckets;
 }
+
+export const demoAccessTokensByTeam: Record<string, AccessToken[]> = {
+  '11111111-1111-1111-1111-111111111111': [
+    {
+      tokenId: 'at-1',
+      name: 'GitHub Actions',
+      scope: 'read',
+      createdAt: new Date(now - 30 * day).toISOString(),
+      expiresAt: new Date(now + 60 * day).toISOString(),
+      lastUsedAt: new Date(now - 2 * hour).toISOString(),
+    },
+  ],
+};
 
 export const demoHeartbeatsByTeam: Record<string, HeartbeatDetail[]> = {
   '11111111-1111-1111-1111-111111111111': [
