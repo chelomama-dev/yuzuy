@@ -6,7 +6,7 @@ using EmailSendResult = Yuzuy.Application.Alerts.Email.EmailSendResult;
 
 namespace Yuzuy.Infrastructure.Notifications;
 
-/// <summary>Sends alert emails through Azure Communication Services with the worker's Managed Identity (ADR 0009).</summary>
+/// <summary>Sends alert emails through Azure Communication Services with the worker's Managed Identity.</summary>
 public sealed class AcsEmailSender(EmailClient client, EmailOptions options, ILogger<AcsEmailSender> logger) : IEmailSender
 {
     private static readonly TimeSpan DefaultRetryAfter = TimeSpan.FromMinutes(1);

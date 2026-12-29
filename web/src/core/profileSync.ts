@@ -14,7 +14,7 @@ export function browserTimeZone(): string | null {
 }
 
 /**
- * Keeps the UI and the profile in step (ADR 0010): a language the user already chose wins over this
+ * Keeps the UI and the profile in step: a language the user already chose wins over this
  * device's, and a profile without a language or time zone gets this device's, once per session.
  */
 export function useProfileSync(me: MeResponse | undefined, apiClient: ApiClient) {

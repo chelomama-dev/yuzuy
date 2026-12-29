@@ -11,6 +11,7 @@ namespace Yuzuy.Infrastructure.Security;
 /// </summary>
 public sealed class DataProtectionUnsubscribeTokens(IDataProtectionProvider provider) : IEmailUnsubscribeTokens
 {
+    // Never change this purpose: every unsubscribe link already sent would stop working
     private readonly IDataProtector _protector = provider.CreateProtector("Yuzuy.EmailUnsubscribe.v1");
 
     public string Create(Guid userId) => _protector.Protect(userId.ToString("N"));

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yuzuy/core/preferences/local_preferences.dart';
 import 'package:yuzuy/l10n/app_localizations.dart';
 
-/// The UI languages (ADR 0010). The code is what the API stores.
+/// The UI languages. The code is what the API stores.
 enum AppLanguage {
   en,
   es;

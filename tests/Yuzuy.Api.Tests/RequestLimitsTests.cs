@@ -6,7 +6,7 @@ using Yuzuy.Api.Auth;
 
 namespace Yuzuy.Api.Tests;
 
-/// <summary>Request rate per user and body size (ADR 0012). Unknown routes and rejected bodies need no database.</summary>
+/// <summary>Request rate per user and body size. Unknown routes and rejected bodies need no database.</summary>
 public sealed class RequestLimitsTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string AnyRoute = "/api/does-not-exist";

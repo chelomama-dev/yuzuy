@@ -1,4 +1,4 @@
-/** `pending`: not paused and no check yet (docs/api.md). */
+/** `pending`: not paused and no check yet. */
 export type MonitorStatus = 'pending' | 'up' | 'degraded' | 'down' | 'paused';
 export type CheckStatus = 'up' | 'degraded' | 'down';
 export type TeamRole = 'admin' | 'member';
@@ -39,7 +39,7 @@ export interface MeResponse {
   userId: string;
   displayName: string | null;
   email: string | null;
-  /** `null` until chosen; the app then sends the browser language once (ADR 0010). */
+  /** `null` until chosen; the app then sends the browser language once. */
   language: 'en' | 'es' | null;
   /** `"UTC"` until chosen. */
   timeZone: string;
@@ -52,7 +52,7 @@ export interface MeResponse {
   invitations: PendingInvitation[];
 }
 
-/** Every field is optional: omitted fields keep their value (docs/api.md). */
+/** Every field is optional: omitted fields keep their value. */
 export interface UpdateMeRequest {
   language?: 'en' | 'es';
   timeZone?: string;

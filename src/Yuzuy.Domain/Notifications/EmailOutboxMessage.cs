@@ -1,7 +1,7 @@
 namespace Yuzuy.Domain.Notifications;
 
 /// <summary>
-/// One alert email waiting to be sent to one user (ADR 0009). Written in the same transaction as the incident change
+/// One alert email waiting to be sent to one user. Written in the same transaction as the incident change
 /// that caused it and deleted once sent, rejected, or expired. It stores the alert, not the email: the address,
 /// time zone and preference are read when it is sent, so a user who opts out or leaves the team gets nothing.
 /// </summary>

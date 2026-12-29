@@ -4,8 +4,8 @@ using Yuzuy.Domain.Monitors;
 namespace Yuzuy.Application.Alerts.Email;
 
 /// <summary>
-/// Builds the alert email in the recipient's language (ADR 0010). It uses the same title and text as the push notification and, on purpose, never
-/// the monitor URL, headers or response bodies: they can carry secrets (ADR 0009).
+/// Builds the alert email in the recipient's language. It uses the same title and text as the push notification and, on purpose, never
+/// the monitor URL, headers or response bodies: they can carry secrets.
 /// </summary>
 public sealed class EmailAlertComposer(EmailOptions settings, IEmailUnsubscribeTokens tokens)
 {

@@ -1,5 +1,5 @@
 /// Whether the scheme, host or port changes: the API then deletes the stored
-/// headers and body (docs/api.md). False while [url] is incomplete.
+/// headers and body. False while [url] is incomplete.
 bool isNewServer(String savedUrl, String url) {
   final saved = Uri.tryParse(savedUrl.trim());
   final next = Uri.tryParse(url.trim());

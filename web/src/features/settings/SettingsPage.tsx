@@ -72,7 +72,7 @@ export function SettingsPage({ me }: SettingsPageProps) {
     },
   });
 
-  // Applied at once on this device, then saved to the profile so push and email follow it (ADR 0010).
+  // Applied at once on this device, then saved to the profile so push and email follow it.
   const languageMutation = useMutation({
     mutationFn: async (next: Language) => {
       await setLanguage(next);

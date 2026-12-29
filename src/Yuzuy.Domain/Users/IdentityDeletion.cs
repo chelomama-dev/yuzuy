@@ -1,7 +1,7 @@
 namespace Yuzuy.Domain.Users;
 
 /// <summary>
-/// An Entra External ID user waiting to be deleted through Microsoft Graph (ADR 0011). Written in the same
+/// An Entra External ID user waiting to be deleted through Microsoft Graph. Written in the same
 /// transaction that deletes the account, so the request is never lost, and removed once Graph confirms it.
 /// </summary>
 public sealed class IdentityDeletion

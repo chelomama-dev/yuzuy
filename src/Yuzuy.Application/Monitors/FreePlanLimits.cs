@@ -1,7 +1,7 @@
 namespace Yuzuy.Application.Monitors;
 
 /// <summary>
-/// Limits every user and team has until paid plans exist (ADR 0006, ADR 0012). They keep the Azure SQL Basic database (5 DTU, 2 GB)
+/// Limits every user and team has until paid plans exist. They keep the Azure SQL Basic database (5 DTU, 2 GB)
 /// comfortable; shorter intervals and more monitors are the levers for future paid plans.
 /// </summary>
 public static class FreePlanLimits

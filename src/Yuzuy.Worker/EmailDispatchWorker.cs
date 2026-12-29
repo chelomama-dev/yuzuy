@@ -2,7 +2,7 @@ using Yuzuy.Application.Alerts.Email;
 
 namespace Yuzuy.Worker;
 
-/// <summary>Drains the alert email outbox (ADR 0009). The pacing lives in <see cref="EmailOutboxProcessor"/>.</summary>
+/// <summary>Drains the alert email outbox. The pacing lives in <see cref="EmailOutboxProcessor"/>.</summary>
 public sealed class EmailDispatchWorker(
     IServiceScopeFactory scopes,
     TimeProvider clock,

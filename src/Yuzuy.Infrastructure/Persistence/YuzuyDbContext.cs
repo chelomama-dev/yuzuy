@@ -25,7 +25,7 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
     public DbSet<MonitorHourlyStat> MonitorHourlyStats => Set<MonitorHourlyStat>();
     public DbSet<EmailOutboxMessage> EmailOutbox => Set<EmailOutboxMessage>();
 
-    /// <summary>Entra users waiting to be deleted through Graph (ADR 0011). No foreign key: the user row is gone.</summary>
+    /// <summary>Entra users waiting to be deleted through Graph. No foreign key: the user row is gone.</summary>
     public DbSet<IdentityDeletion> IdentityDeletions => Set<IdentityDeletion>();
 
     /// <summary>Data Protection key ring, shared by the API (encrypts) and the worker (decrypts).</summary>

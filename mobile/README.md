@@ -1,7 +1,7 @@
 # Yuzuy mobile
 
 Flutter app (`dev.chelomama.yuzuy`) for Yuzuy. The UI is in English and
-Spanish (ADR 0010); the HTTP contract it follows is [`docs/api.md`](../docs/api.md).
+Spanish; it uses the HTTP API in `src/Yuzuy.Api`.
 
 ## Run
 

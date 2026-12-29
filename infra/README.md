@@ -10,9 +10,9 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 - **Metric alerts** by email (with `alertEmail`): API 5xx, rejected (4xx) requests, restarts, SQL DTU, and SQL storage.
 - **Two User-Assigned Managed Identities** (`yuzuy-<env>-api-id`, `yuzuy-<env>-worker-id`) — zero connection-string passwords or storage keys.
 - **Azure Key Vault** (RBAC-enabled, soft delete, optional purge protection) + RSA 2048 **`dataprotection`** key for wrapping ASP.NET Core Data Protection keys (`DataProtection__KeyVaultKeyId`).
-- **Azure SQL Server** (Entra-only authentication) + **database `yuzuydb` on the Basic DTU tier** (5 DTU, 2 GB, fixed price; `sqlSkuName` scales it to `S0`/`S1`). See [ADR 0006](../docs/adr/0006-basic-sql-and-free-plan-limits.md).
+- **Azure SQL Server** (Entra-only authentication) + **database `yuzuydb` on the Basic DTU tier** (5 DTU, 2 GB, fixed price; `sqlSkuName` scales it to `S0`/`S1`).
 - **Azure Storage Account** (Shared Key access disabled) + **`alerts` queue**, reserved for Phase 3. Nothing uses it, so no identity has access to it.
-- **Azure Communication Services Email** (`emailDomainName`, default `getyuzuy.com`): an Email Communication Service with the customer-managed domain and sender `alertas@`, engagement tracking off, data in Europe, and a Communication Service the worker identity can send through (*Communication and Email Service Owner* on that resource only). See [ADR 0009](../docs/adr/0009-email-alerts-with-acs.md).
+- **Azure Communication Services Email** (`emailDomainName`, default `getyuzuy.com`): an Email Communication Service with the customer-managed domain and sender `alertas@`, engagement tracking off, data in Europe, and a Communication Service the worker identity can send through (*Communication and Email Service Owner* on that resource only).
 - **Delete locks** on the database and the Key Vault.
 - **Azure Container Apps Environment** running:
   - **`yuzuy-<env>-api`**: external HTTPS ingress on port `8080`, `/alive` + `/health` probes, Entra JWT auth.
@@ -20,7 +20,13 @@ Infrastructure-as-Code for deploying Yuzuy to Microsoft Azure using Bicep and Mi
 
 ## 1. Bootstrap Entra External ID apps
 
-After creating the `yuzuy` Entra External ID (CIAM) tenant and its `signup-signin` user flow in the Entra portal (**Email with password** + self-service password reset; see [ADR 0008](../docs/adr/0008-email-password-sign-in.md) for the exact steps):
+After creating the `yuzuy` Entra External ID (CIAM) tenant and its `signup-signin` user flow in the Entra portal:
+
+1. **User flows > `signup-signin` > Identity providers:** *Email with password*. Not the one-time passcode: its refresh tokens last 24 hours instead of 90 days, so app users would sign in every day.
+2. **Authentication methods > Policies > Email OTP:** on for all users. Self-service password reset needs it.
+3. **Company Branding > Default sign-in > Sign-in form:** turn on *Show self-service password reset*.
+
+Then register the apps:
 
 ```bash
 az login --tenant <CIAM_TENANT_ID> --allow-no-subscriptions
@@ -63,7 +69,7 @@ Deployed to **`rg-yuzuy`** (`francecentral`) on 2026-12-05 for Play Store closed
 
 ### Cost
 
-Production goes to `francecentral`. The database runs on **Azure SQL Basic** (≈ €5.6/month there, checked 2026-12-04), decided in [ADR 0006](../docs/adr/0006-basic-sql-and-free-plan-limits.md): serverless never auto-pauses under a 24/7 check worker, so the free offer runs out in days and the overage costs about €217/month.
+Production goes to `francecentral`. The database runs on **Azure SQL Basic** (≈ €5.6/month there, checked 2026-12-04): serverless never auto-pauses under a 24/7 check worker, so the free offer runs out in days and the overage costs about €217/month.
 
 - The free-plan limits (intervals of five minutes or more, 20 monitors per team) keep the load within Basic's 5 DTU and 2 GB.
 - If it falls short, set `sqlSkuName = 'S0'` (≈ €16.8/month) and redeploy: scaling up is online, with no migration.
@@ -106,7 +112,7 @@ The app's `API_BASE_URL` is `https://api.getyuzuy.com`, so it never changes when
 
 ### Put Cloudflare in front of the API
 
-Do it in this order ([ADR 0013](../docs/adr/0013-edge-protection-and-cost-cutoff.md)); each step keeps the API reachable. Managed certificates don't renew behind a proxy, so the certificate changes first.
+Do it in this order; each step keeps the API reachable. Managed certificates don't renew behind a proxy, so the certificate changes first.
 
 1. Create the private key and CSR on your machine, sign the CSR in Cloudflare (**SSL/TLS → Origin Server → Create certificate → Use my private key and CSR**) and save the result as `origin.pem`:
 
@@ -133,7 +139,7 @@ Do it in this order ([ADR 0013](../docs/adr/0013-edge-protection-and-cost-cutoff
 
 ## The API stopped by itself
 
-With `alertEmail` set, too many requests or 150% of the budget stop `yuzuy-api` ([ADR 0013](../docs/adr/0013-edge-protection-and-cost-cutoff.md)). You get an email from the `yuzuy-<env>-cutoff-ag` action group. The worker keeps checking monitors and sending alerts.
+With `alertEmail` set, too many requests or 150% of the budget stop `yuzuy-api`. You get an email from the `yuzuy-<env>-cutoff-ag` action group. The worker keeps checking monitors and sending alerts.
 
 1. See where the traffic comes from: **Security → Events** and **Analytics** in Cloudflare. Block it there first.
 2. Start the API again:
@@ -159,7 +165,7 @@ az keyvault secret set \
 
 ## 6. Turn on alert emails (ACS Email)
 
-Alert emails ([ADR 0009](../docs/adr/0009-email-alerts-with-acs.md)) need `getyuzuy.com` verified in Azure Communication Services. It takes two deployments because ACS only links a domain once its DNS records check out. Until step 4 the worker only logs alert emails.
+Alert emails need `getyuzuy.com` verified in Azure Communication Services. It takes two deployments because ACS only links a domain once its DNS records check out. Until step 4 the worker only logs alert emails.
 
 1. Deploy with the defaults (`emailDomainName = 'getyuzuy.com'`, `emailDomainVerified = false`). This creates the email service, the domain and the sender, but sends nothing.
 2. Read the records ACS wants:
@@ -189,11 +195,11 @@ Alert emails ([ADR 0009](../docs/adr/0009-email-alerts-with-acs.md)) need `getyu
 
 The default sending limit for a custom domain is 30 emails a minute and 100 an hour per subscription; the worker paces itself at 25 a minute. Ask for a quota increase (support request, *Service and subscription limits*) before opening the beta to more users.
 
-Before the first real email, the privacy policy has to name ACS as a processor of the email address (ADR 0009).
+Before the first real email, the privacy policy has to name ACS as a processor of the email address.
 
 ## 7. Delete Entra users with deleted accounts (Microsoft Graph)
 
-`DELETE /api/me` queues the user's Entra External ID account, and `yuzuy-<env>-worker` deletes it for good through Microsoft Graph ([ADR 0011](../docs/adr/0011-delete-the-entra-user.md)). It uses the `yuzuy-graph` app registration in the External ID tenant, with the **application** permissions `User.ReadWrite.All` and `User.DeleteRestore.All` and admin consent. Until this is set up the rows wait in `IdentityDeletions` and nothing is lost.
+`DELETE /api/me` queues the user's Entra External ID account, and `yuzuy-<env>-worker` deletes it for good through Microsoft Graph. It uses the `yuzuy-graph` app registration in the External ID tenant, with the **application** permissions `User.ReadWrite.All` and `User.DeleteRestore.All` and admin consent. Until this is set up the rows wait in `IdentityDeletions` and nothing is lost.
 
 1. In `yuzuy-graph` → *Certificates & secrets*, create a client secret only for production (never reuse the `local-dev` one) and write down its expiry date.
 2. Store it in Key Vault:

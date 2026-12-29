@@ -3,7 +3,7 @@ import 'package:yuzuy/core/demo/demo_ids.dart';
 import 'package:yuzuy/features/teams/data/team_models.dart';
 import 'package:yuzuy/features/teams/data/teams_repository.dart';
 
-/// In-memory data for `--dart-define=DEMO=true`, shaped like `docs/api.md`.
+/// In-memory data for `--dart-define=DEMO=true`, shaped like the API responses.
 class FakeTeamsRepository implements TeamsRepository {
   FakeTeamsRepository({
     DateTime Function()? clock,

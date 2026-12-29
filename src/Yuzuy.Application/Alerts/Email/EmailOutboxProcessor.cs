@@ -6,7 +6,7 @@ public sealed record EmailBatchResult(int Claimed, int Sent, TimeSpan? RateLimit
 
 /// <summary>
 /// Sends one batch of pending alert emails, paced to stay under the ACS limits (30 a minute, 100 an hour per
-/// subscription for a custom domain, ADR 0009). The worker calls it in a loop; each worker replica runs its own.
+/// subscription for a custom domain). The worker calls it in a loop; each worker replica runs its own.
 /// </summary>
 public sealed class EmailOutboxProcessor(
     IEmailOutbox outbox,

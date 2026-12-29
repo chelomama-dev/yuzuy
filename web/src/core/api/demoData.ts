@@ -18,7 +18,7 @@ export const demoMeResponse: MeResponse = {
   userId: '00000000-0000-0000-0000-000000000001',
   displayName: 'Equipo Demo',
   email: 'demo@getyuzuy.com',
-  // Like a brand-new account: the app fills these in from the browser (ADR 0010).
+  // Like a brand-new account: the app fills these in from the browser.
   language: null,
   timeZone: 'UTC',
   timeZoneChosen: false,

@@ -8,7 +8,7 @@ import 'package:yuzuy/features/monitors/data/monitor_models.dart';
 import 'package:yuzuy/features/monitors/data/monitors_repository.dart';
 import 'package:yuzuy/core/demo/demo_texts.dart';
 
-/// In-memory data for `--dart-define=DEMO=true`, shaped like `docs/api.md`.
+/// In-memory data for `--dart-define=DEMO=true`, shaped like the API responses.
 class FakeMonitorsRepository implements MonitorsRepository {
   FakeMonitorsRepository({
     DateTime Function()? clock,
@@ -22,10 +22,10 @@ class FakeMonitorsRepository implements MonitorsRepository {
   final Duration latency;
   final DemoTexts texts;
 
-  /// Free-plan cap, paused monitors included (docs/api.md).
+  /// Free-plan cap, paused monitors included.
   static const maxMonitorsPerTeam = 20;
 
-  /// On-demand checks per user per UTC day (docs/api.md).
+  /// On-demand checks per user per UTC day.
   static const maxManualChecksPerDay = 10;
 
   final _byTeam = <String, List<_Record>>{};

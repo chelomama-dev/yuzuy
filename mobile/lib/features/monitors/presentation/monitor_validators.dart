@@ -1,4 +1,4 @@
-/// Form validation, mirroring the limits of `docs/api.md`.
+/// Form validation, mirroring the limits of the API.
 library;
 
 import 'package:yuzuy/features/monitors/data/monitor_models.dart';

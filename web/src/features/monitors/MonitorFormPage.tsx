@@ -38,7 +38,7 @@ interface HeaderDraft {
   value: string;
 }
 
-/** Same options as the mobile form. Five minutes is the free-plan minimum (docs/adr/0006-basic-sql-and-free-plan-limits.md). */
+/** Same options as the mobile form. Five minutes is the free-plan minimum. */
 const INTERVAL_OPTIONS = [300, 900, 1800, 3600, 21600, 86400];
 const TIMEOUT_OPTIONS = [1000, 3000, 5000, 10000, 15000, 20000, 30000];
 

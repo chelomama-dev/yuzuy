@@ -39,7 +39,7 @@ param fcmProjectId string = ''
 @description('Optional Key Vault secret name holding the Firebase service account JSON (injected into yuzuy-worker as Firebase__CredentialsJson).')
 param fcmServiceAccountSecretName string = ''
 
-@description('Client ID of the yuzuy-graph app registration in the Entra External ID tenant, used by yuzuy-worker to delete the Entra users of deleted accounts (ADR 0011). Empty disables it.')
+@description('Client ID of the yuzuy-graph app registration in the Entra External ID tenant, used by yuzuy-worker to delete the Entra users of deleted accounts. Empty disables it.')
 param graphClientId string = ''
 
 @description('Key Vault secret name holding the yuzuy-graph client secret (injected into yuzuy-worker as Graph__ClientSecret).')
@@ -55,7 +55,7 @@ param apiMinReplicas int = 1
 @maxValue(5)
 param workerMinReplicas int = 1
 
-@description('Azure SQL DTU tier (ADR 0006): Basic is 5 DTU and 2 GB at a fixed price (about EUR 5.6/month in francecentral, checked 2026-12-04); S0 and S1 are the online scale-up path.')
+@description('Azure SQL DTU tier: Basic is 5 DTU and 2 GB at a fixed price (about EUR 5.6/month in francecentral, checked 2026-12-04); S0 and S1 are the online scale-up path.')
 @allowed(['Basic', 'S0', 'S1'])
 param sqlSkuName string = 'Basic'
 
@@ -77,17 +77,17 @@ param apiCustomDomainName string = ''
 @description('Name of the Container Apps certificate bound to apiCustomDomainName (az containerapp env certificate list).')
 param apiCustomDomainCertificateName string = ''
 
-@description('managed: free Azure certificate, needs a DNS-only record. uploaded: Cloudflare Origin CA certificate, needed once Cloudflare proxies the record (ADR 0013).')
+@description('managed: free Azure certificate, needs a DNS-only record. uploaded: Cloudflare Origin CA certificate, needed once Cloudflare proxies the record.')
 @allowed(['managed', 'uploaded'])
 param apiCustomDomainCertificateType string = 'managed'
 
-@description('Accept API requests only from Cloudflare (ADR 0013). Turn on only after Cloudflare proxies the custom domain, or nobody can reach the API.')
+@description('Accept API requests only from Cloudflare. Turn on only after Cloudflare proxies the custom domain, or nobody can reach the API.')
 param restrictApiToCloudflare bool = false
 
-@description('Requests in 15 minutes that stop yuzuy-api (ADR 0013).')
+@description('Requests in 15 minutes that stop yuzuy-api.')
 param cutoffRequestsPer15Minutes int = 30000
 
-@description('Requests in 24 hours that stop yuzuy-api (ADR 0013).')
+@description('Requests in 24 hours that stop yuzuy-api.')
 param cutoffRequestsPerDay int = 500000
 
 @description('Comma-separated allowed CORS origins for the web SPA (e.g. https://app.getyuzuy.com).')
@@ -99,7 +99,7 @@ param logAnalyticsDailyQuotaGb string = '0.2'
 @description('Optional email address for Resource Group budget and operational metric alerts. Leave empty to skip alerts and budget.')
 param alertEmail string = ''
 
-@description('Custom domain alert emails are sent from (ADR 0009). Empty skips Azure Communication Services entirely.')
+@description('Custom domain alert emails are sent from. Empty skips Azure Communication Services entirely.')
 param emailDomainName string = 'getyuzuy.com'
 
 @description('Set to true only after the SPF/DKIM records from the emailDomainVerificationRecords output are in DNS and ACS shows the domain as verified: it links the domain and turns sending on in yuzuy-worker (see infra/README.md).')
@@ -119,7 +119,7 @@ var namePrefix = '${baseName}-${environmentName}'
 var keyVaultCryptoUserRoleId = '12338af0-0e69-4776-bea7-57ae8d297424'
 var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 var keyVaultSecretsOfficerRoleId = 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
-// Communication and Email Service Owner: the role Microsoft documents for sending with Entra ID (ADR 0009).
+// Communication and Email Service Owner: the role Microsoft documents for sending with Entra ID.
 var communicationEmailServiceOwnerRoleId = '09976791-48a7-449e-bb21-39d1a415f350'
 
 // https://www.cloudflare.com/ips-v4, checked 2026-12-23. The API has no IPv6 ingress.
@@ -272,7 +272,7 @@ resource keyVaultLock 'Microsoft.Authorization/locks@2020-05-01' = {
 }
 
 // ---------------------------------------------------------------------------
-// Azure SQL Server (Entra-only auth) + DTU Database (yuzuydb, ADR 0006)
+// Azure SQL Server (Entra-only auth) + DTU Database (yuzuydb)
 // ---------------------------------------------------------------------------
 
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01-preview' = {
@@ -329,7 +329,7 @@ resource sqlDatabaseLock 'Microsoft.Authorization/locks@2020-05-01' = {
 
 // ---------------------------------------------------------------------------
 // Azure Storage Account + Queue Service (no shared keys)
-// Reserved for Phase 3 (ADR 0009). Nothing uses the queue yet, so no identity has a role on it: grant
+// Reserved for Phase 3. Nothing uses the queue yet, so no identity has a role on it: grant
 // Storage Queue Data Contributor to the one that needs it when it does.
 // ---------------------------------------------------------------------------
 
@@ -360,7 +360,7 @@ resource alertsQueue 'Microsoft.Storage/storageAccounts/queueServices/queues@202
 }
 
 // ---------------------------------------------------------------------------
-// Alert emails: Azure Communication Services Email (ADR 0009)
+// Alert emails: Azure Communication Services Email
 // API version 2025-09-01 checked with `az provider show -n Microsoft.Communication` on 2026-12-09.
 // ---------------------------------------------------------------------------
 
@@ -654,7 +654,7 @@ resource workerApp 'Microsoft.App/containerApps@2024-03-01' = if (deployWorker) 
                   }
                 ]
               : [],
-            // Without Graph__* the worker keeps deleted accounts' Entra users queued (ADR 0011).
+            // Without Graph__* the worker keeps deleted accounts' Entra users queued.
             deleteEntraUsers
               ? [
                   {

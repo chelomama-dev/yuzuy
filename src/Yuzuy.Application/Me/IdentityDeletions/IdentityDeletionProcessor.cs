@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Yuzuy.Application.Me.IdentityDeletions;
 
 /// <summary>
-/// Deletes queued users from the identity provider, retrying with backoff until it works (ADR 0011). A failure never
+/// Deletes queued users from the identity provider, retrying with backoff until it works. A failure never
 /// drops a row: deleting the user's data is a promise, not a best effort.
 /// </summary>
 public sealed class IdentityDeletionProcessor(

@@ -2,7 +2,7 @@ namespace Yuzuy.Application.Common;
 
 /// <summary>
 /// Makes "check, then write" atomic for one user or team, so requests sent in parallel can't get past a limit
-/// (ADR 0012) or leave a team without an admin.
+/// or leave a team without an admin.
 /// </summary>
 public interface ILimitLock
 {

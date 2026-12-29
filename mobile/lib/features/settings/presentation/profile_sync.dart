@@ -17,8 +17,7 @@ final deviceTimeZoneProvider = Provider<Future<String?> Function()>(
   },
 );
 
-/// Keeps the profile and this device in step once per signed-in user
-/// (ADR 0010):
+/// Keeps the profile and this device in step once per signed-in user:
 /// - a profile language wins over the device one and is kept locally;
 /// - a profile without a language gets this device's one;
 /// - a time zone never chosen (`UTC` by default) becomes the device one.

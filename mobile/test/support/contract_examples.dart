@@ -1,4 +1,4 @@
-/// Payload examples copied from `docs/api.md`.
+/// Example API payloads.
 library;
 
 const teamId = '0c9a7e52-3b1f-4d6a-8e2c-1f2a3b4c5d6e';

@@ -5,7 +5,7 @@ namespace Yuzuy.Application.Common;
 
 /// <summary>
 /// The <c>ProblemDetails.detail</c> messages the apps show to people as they are, in the language of the current
-/// request (<see cref="CultureInfo.CurrentUICulture"/>, set from <c>Accept-Language</c>; ADR 0010).
+/// request (<see cref="CultureInfo.CurrentUICulture"/>, set from <c>Accept-Language</c>).
 /// Messages for developers (validation, not found) stay in English.
 /// </summary>
 public static class UserMessages

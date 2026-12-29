@@ -33,7 +33,7 @@ param workerAppId string = ''
 @description('Optional email address for budget and operational alerts. Leave empty to skip Action Group, Budget, and Metric Alerts.')
 param alertEmail string = ''
 
-@description('Resource ID of the action group that stops yuzuy-api (ADR 0013), called at 150% of the budget.')
+@description('Resource ID of the action group that stops yuzuy-api, called at 150% of the budget.')
 param cutoffActionGroupId string = ''
 
 @description('Monthly cost budget cap for this Resource Group only (in your Azure billing currency, e.g. 20 EUR).')
@@ -150,7 +150,7 @@ resource monthlyBudget 'Microsoft.Consumption/budgets@2023-11-01' = if (alertsEn
           opsActionGroup.id
         ]
       }
-      // A budget takes at most five notifications. This one stops the API (ADR 0013).
+      // A budget takes at most five notifications. This one stops the API.
       Actual_150: {
         enabled: true
         operator: 'GreaterThanOrEqualTo'
@@ -309,7 +309,7 @@ resource sqlStorageAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (aler
   name: '${namePrefix}-sql-storage'
   location: 'global'
   properties: {
-    description: 'Triggers when Azure SQL reaches 60% of its maximum size (ADR 0015).'
+    description: 'Triggers when Azure SQL reaches 60% of its maximum size.'
     severity: 2
     enabled: true
     scopes: [

@@ -12,7 +12,7 @@ public interface IIdentityDirectory
 
 public sealed record ClaimedIdentityDeletion(Guid Id, string EntraOid, int Attempts);
 
-/// <summary>Outbox of identity users to delete (ADR 0011).</summary>
+/// <summary>Outbox of identity users to delete.</summary>
 public interface IIdentityDeletionQueue
 {
     /// <summary>Adds the request to the current unit of work: it is saved with the account deletion.</summary>

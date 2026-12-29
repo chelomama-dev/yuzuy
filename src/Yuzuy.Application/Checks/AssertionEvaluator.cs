@@ -20,7 +20,7 @@ public static class AssertionEvaluator
     /// <summary>Limit of the text kept in the incident.</summary>
     public const int MaxSummaryLength = 1000;
 
-    /// <summary>Limit of the text kept in every check result, which repeats while a monitor fails (ADR 0015).</summary>
+    /// <summary>Limit of the text kept in every check result, which repeats while a monitor fails.</summary>
     public const int MaxCheckSummaryLength = 120;
 
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(250);

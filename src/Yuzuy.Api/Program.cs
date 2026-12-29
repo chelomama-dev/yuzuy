@@ -34,7 +34,7 @@ builder.Services.AddCors(options =>
             .WithHeaders("Authorization", "Content-Type", "Accept-Language", "X-Dev-User-Id", "X-Dev-User-Email", "X-Dev-User-Name");
     });
 });
-// User-facing error details follow Accept-Language (ADR 0010); anything else gets English.
+// User-facing error details follow Accept-Language; anything else gets English.
 builder.Services.AddRequestLocalization(options =>
 {
     string[] cultures = [.. UserLanguages.All];

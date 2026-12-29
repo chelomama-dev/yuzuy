@@ -111,7 +111,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Alert emails through ACS with Managed Identity when <c>Email:AcsEndpoint</c> is set (ADR 0009); otherwise they
+    /// Alert emails through ACS with Managed Identity when <c>Email:AcsEndpoint</c> is set; otherwise they
     /// are only logged, so local runs and tests never send mail.
     /// </summary>
     private static void AddAlertEmails(this IServiceCollection services, IConfiguration configuration)
@@ -137,7 +137,7 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Microsoft Graph for deleting Entra users (ADR 0011), only when <c>Graph:TenantId</c>, <c>Graph:ClientId</c> and
+    /// Microsoft Graph for deleting Entra users, only when <c>Graph:TenantId</c>, <c>Graph:ClientId</c> and
     /// <c>Graph:ClientSecret</c> are all set. Otherwise nothing is registered and the queued deletions wait, so tests
     /// and machines without the secret never delete real users.
     /// </summary>

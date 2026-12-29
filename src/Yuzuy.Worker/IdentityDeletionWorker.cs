@@ -3,7 +3,7 @@ using Yuzuy.Application.Me.IdentityDeletions;
 namespace Yuzuy.Worker;
 
 /// <summary>
-/// Deletes the Entra users of deleted accounts (ADR 0011). The retries live in <see cref="IdentityDeletionProcessor"/>.
+/// Deletes the Entra users of deleted accounts. The retries live in <see cref="IdentityDeletionProcessor"/>.
 /// Without <c>Graph</c> configuration it does nothing and the rows wait.
 /// </summary>
 public sealed class IdentityDeletionWorker(

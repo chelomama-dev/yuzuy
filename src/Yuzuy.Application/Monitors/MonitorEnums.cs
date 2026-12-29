@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Yuzuy.Application.Monitors;
 
-/// <summary>Maps enums to the camelCase names used in <c>docs/api.md</c>.</summary>
+/// <summary>Maps enums to the camelCase names the API uses.</summary>
 public static class MonitorEnums
 {
     public static string ToApi<TEnum>(TEnum value) where TEnum : struct, Enum =>

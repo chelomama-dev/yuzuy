@@ -3,7 +3,7 @@ using Yuzuy.Application.Teams;
 
 namespace Yuzuy.Api.Endpoints;
 
-/// <summary>Lets only members of <c>{teamId}</c> through; everyone else gets 404 (ADR 0002).</summary>
+/// <summary>Lets only members of <c>{teamId}</c> through; everyone else gets 404.</summary>
 public sealed class TeamMembershipFilter : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

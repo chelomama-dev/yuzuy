@@ -10,7 +10,7 @@ using Yuzuy.Application.Checks;
 namespace Yuzuy.Infrastructure.Checks;
 
 /// <summary>
-/// Runs one check over a fresh connection (ADR 0004). DNS resolution, the SSRF decision, the TCP connect, and the TLS
+/// Runs one check over a fresh connection. DNS resolution, the SSRF decision, the TCP connect, and the TLS
 /// handshake all happen inside <see cref="SocketsHttpHandler.ConnectCallback"/>, so the validated address is exactly
 /// the one connected to (no DNS rebinding window), and every redirect to a new host goes through the same guard.
 /// </summary>

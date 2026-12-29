@@ -1,6 +1,6 @@
 /**
  * The landing is in Spanish at the root (the URLs Google Play and the app already link to) and in English under
- * /en/ (ADR 0010). Visitors land on their browser's language; the switcher stores an explicit choice.
+ * /en/. Visitors land on their browser's language; the switcher stores an explicit choice.
  */
 export type Lang = 'es' | 'en';
 
