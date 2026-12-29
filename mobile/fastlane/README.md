@@ -47,6 +47,9 @@ In CI, pass the same four values as `YUZUY_UPLOAD_STORE_FILE`,
 
 ## 3. Daily Fastlane commands (from `mobile/`)
 
+`build_aab` and `internal` also copy the bundle to `~/yuzuy-releases/yuzuy-<version>.aab` (change it with
+`YUZUY_RELEASES_DIR`). After a manual `flutter build appbundle`, copy it there yourself.
+
 ```bash
 bundle install
 bundle exec fastlane internal               # build + upload AAB to internal track

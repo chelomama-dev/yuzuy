@@ -10,9 +10,9 @@ The `protect-main` ruleset only accepts squash-merged PRs with **signed** commit
 ## Branch and commit
 
 - Start from an updated `main`: `feat/`, `fix/`, `chore/`, `docs/` or `refactor/` plus a short name.
-- A change to `docs/api.md` that backend and clients build on goes in its own PR, merged first. Then backend, then web and app.
+- An API change and the web and app code that use it can share a PR. If they are split, merge the backend first.
 - Commit messages: English, imperative, capitalised, no prefix (`Add the teams endpoints`). Explain the why in the body when it isn't obvious.
-- Stage specific paths, and run the checks in `AGENTS.md` for what you touched.
+- Stage specific paths, and run the checks in `CLAUDE.md` for what you touched.
 
 ## Pull request
 
@@ -20,7 +20,7 @@ Open it with `pull_request_create` when available (it links the PR to the thread
 
 ```markdown
 ## What
-<what changes and why; link the ADR or contract section>
+<what changes and why>
 
 ## Tests
 <what ran locally and the result>

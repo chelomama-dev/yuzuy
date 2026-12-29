@@ -6,7 +6,7 @@ using Yuzuy.Application.Me.IdentityDeletions;
 namespace Yuzuy.Infrastructure.Identity;
 
 /// <summary>
-/// Deletes Entra External ID users through Microsoft Graph with the <c>yuzuy-graph</c> app registration (ADR 0011):
+/// Deletes Entra External ID users through Microsoft Graph with the <c>yuzuy-graph</c> app registration:
 /// a soft delete (<c>User.ReadWrite.All</c>) and then a permanent delete from the recycle bin
 /// (<c>User.DeleteRestore.All</c>). Plain HTTP: two calls don't justify the Graph SDK.
 /// </summary>

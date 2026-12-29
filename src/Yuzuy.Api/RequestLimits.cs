@@ -6,7 +6,7 @@ using Yuzuy.Application.Common;
 namespace Yuzuy.Api;
 
 /// <summary>
-/// Request rate per user and body size (ADR 0012). In memory, so each replica counts on its own: it protects the
+/// Request rate per user and body size. In memory, so each replica counts on its own: it protects the
 /// database, while exact allowances such as on-demand checks are counted in SQL.
 /// </summary>
 public static class RequestLimits

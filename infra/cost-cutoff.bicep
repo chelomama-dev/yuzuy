@@ -1,4 +1,4 @@
-// Automatic cost cut-off for yuzuy-api (ADR 0013).
+// Automatic cost cut-off for yuzuy-api.
 // Alerts call a Logic App that stops the API; only the owner starts it again. The worker keeps running.
 // Resource API versions checked with `az provider show` on 2026-12-23.
 

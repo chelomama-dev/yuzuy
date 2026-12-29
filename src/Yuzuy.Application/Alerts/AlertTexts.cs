@@ -5,7 +5,7 @@ using Yuzuy.Domain.Users;
 namespace Yuzuy.Application.Alerts;
 
 /// <summary>
-/// The text of push notifications and alert emails, per <see cref="UserLanguages"/> (ADR 0010).
+/// The text of push notifications and alert emails, per <see cref="UserLanguages"/>.
 /// The error summary inside them comes from the check engine and stays as it is.
 /// </summary>
 public abstract class AlertTexts

@@ -1,6 +1,6 @@
 namespace Yuzuy.Domain.Users;
 
-/// <summary>The languages Yuzuy is translated to (ADR 0010).</summary>
+/// <summary>The languages Yuzuy is translated to.</summary>
 public static class UserLanguages
 {
     public const string English = "en";

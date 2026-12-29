@@ -4,7 +4,7 @@ namespace Yuzuy.Worker;
 
 /// <summary>
 /// Periodically aggregates raw check results into <c>MonitorHourlyStats</c> buckets and applies the
-/// retention of ADR 0015 (checks, buckets and incident snapshots). While nothing is being checked it runs only once a day, so it doesn't keep the database awake.
+/// retention (checks, buckets and incident snapshots). While nothing is being checked it runs only once a day, so it doesn't keep the database awake.
 /// </summary>
 public sealed class RollupAndRetentionWorker(
     IServiceScopeFactory scopes,

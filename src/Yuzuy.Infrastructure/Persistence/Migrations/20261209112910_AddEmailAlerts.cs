@@ -16,7 +16,7 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                 table: "Users",
                 type: "bit",
                 nullable: false,
-                // Email alerts are on by default, existing users included (ADR 0009). New users get true from the entity.
+                // Email alerts are on by default, existing users included. New users get true from the entity.
                 defaultValue: true);
 
             migrationBuilder.CreateTable(

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** What the user picked; `system` (nothing stored) follows the OS (ADR 0010). */
+/** What the user picked; `system` (nothing stored) follows the OS. */
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 /** Same key as the mobile app. */

@@ -215,7 +215,7 @@ public sealed class UnregisterDeviceHandler(
     }
 }
 
-/// <summary>The unsubscribe link in alert emails (ADR 0009). Anonymous: the token is the credential.</summary>
+/// <summary>The unsubscribe link in alert emails. Anonymous: the token is the credential.</summary>
 public sealed class UnsubscribeEmailAlertsHandler(
     IEmailUnsubscribeTokens tokens,
     IUserRepository users)
@@ -241,7 +241,7 @@ public sealed class DeleteMeHandler(
 {
     public async Task HandleAsync(CallerIdentity caller, CancellationToken ct)
     {
-        // The Entra user goes too (ADR 0011), even without a profile here: it may predate this rule.
+        // The Entra user goes too, even without a profile here: it may predate this rule.
         identityDeletions.Enqueue(caller.EntraOid, clock.GetUtcNow());
 
         var user = await users.GetByEntraOidAsync(caller.EntraOid, ct);

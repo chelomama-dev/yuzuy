@@ -7,7 +7,7 @@ function originOf(url: string): string | null {
 }
 
 /**
- * Whether the scheme, host or port changes: the API then deletes the stored headers and body (docs/api.md).
+ * Whether the scheme, host or port changes: the API then deletes the stored headers and body.
  * False while `url` is incomplete.
  */
 export function isNewServer(savedUrl: string, url: string): boolean {

@@ -3,7 +3,7 @@ namespace Yuzuy.Application.Checks;
 /// <summary>
 /// How long the check scheduler sleeps between looks at the database: until the next check is due, but never longer
 /// than <see cref="MaxPollInterval"/>, so a monitor created or resumed meanwhile (due immediately) gets its first
-/// check within seconds. The database is a fixed-price DTU tier (ADR 0006), so a short poll costs nothing extra.
+/// check within seconds. The database is a fixed-price DTU tier, so a short poll costs nothing extra.
 /// </summary>
 public sealed record CheckSchedulePolicy
 {

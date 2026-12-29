@@ -47,7 +47,7 @@ class MonitorFormScreen extends ConsumerWidget {
   }
 }
 
-/// Five minutes is the free-plan minimum (docs/adr/0006-basic-sql-and-free-plan-limits.md).
+/// Five minutes is the free-plan minimum.
 const _intervals = [300, 900, 1800, 3600, 21600, 86400];
 const _timeouts = [1000, 3000, 5000, 10000, 15000, 20000, 30000];
 

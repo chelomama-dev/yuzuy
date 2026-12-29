@@ -25,11 +25,9 @@ The hosted service is free: up to 20 monitors per team, checked every 5 minutes 
 
 ## Documentation
 
-- [AGENTS.md](AGENTS.md) — instructions for AI coding agents.
+- [CLAUDE.md](CLAUDE.md) — instructions for AI coding agents, and the roadmap.
 - [PRODUCT.md](PRODUCT.md) — product scope and core user journeys.
-- [docs/roadmap.md](docs/roadmap.md) — delivery phases and explicit non-goals.
-- [docs/api.md](docs/api.md) — HTTP contract (contract-first).
-- [docs/adr/](docs/adr/) — Architecture Decision Records.
+- [infra/README.md](infra/README.md) — Azure infrastructure and deployment.
 
 ## Local development
 
@@ -55,7 +53,7 @@ flutter run --dart-define=DEMO=true
 
 ## Contributing
 
-Bug reports and ideas are welcome as [issues](https://github.com/chelomama-dev/yuzuy/issues). Please open one before writing code: outside pull requests can't be merged yet ([ADR 0014](docs/adr/0014-agpl-license.md)).
+Bug reports and ideas are welcome as [issues](https://github.com/chelomama-dev/yuzuy/issues). Please open one before writing code: outside pull requests can't be merged yet.
 
 ## License
 

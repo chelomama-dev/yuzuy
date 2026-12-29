@@ -426,7 +426,7 @@ export function createDemoApiClient(): ApiClient {
 }
 
 /**
- * The unsubscribe link of an alert email (docs/api.md "Email alerts"). No sign-in: the token is the credential.
+ * The unsubscribe link of an alert email. No sign-in: the token is the credential.
  * Resolves on 204, rejects with ApiError otherwise. In demo mode nothing is sent.
  */
 export async function unsubscribeEmailAlerts(token: string): Promise<void> {
@@ -448,7 +448,7 @@ export function createHttpApiClient(getAccessToken: () => Promise<string | null>
     const token = await getAccessToken();
     const headers = new Headers(init?.headers);
     headers.set('Accept', 'application/json');
-    // User-facing 409/429 details come back in this language (ADR 0010).
+    // User-facing 409/429 details come back in this language.
     headers.set('Accept-Language', currentLanguage());
     if (init?.body && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');

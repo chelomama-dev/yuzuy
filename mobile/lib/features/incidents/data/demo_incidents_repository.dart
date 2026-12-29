@@ -4,7 +4,7 @@ import 'package:yuzuy/features/incidents/data/incident_models.dart';
 import 'package:yuzuy/features/incidents/data/incidents_repository.dart';
 import 'package:yuzuy/core/demo/demo_texts.dart';
 
-/// In-memory incidents for `--dart-define=DEMO=true`, shaped like `docs/api.md`.
+/// In-memory incidents for `--dart-define=DEMO=true`, shaped like the API responses.
 class DemoIncidentsRepository implements IncidentsRepository {
   DemoIncidentsRepository({
     DateTime Function()? clock,

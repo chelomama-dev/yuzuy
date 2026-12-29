@@ -32,12 +32,12 @@ class Me {
   final List<TeamSummary> teams;
   final List<Invitation> invitations;
 
-  /// Whether alerts are also emailed (ADR 0009). An older API without the
+  /// Whether alerts are also emailed. An older API without the
   /// field counts as on, its default.
   @JsonKey(defaultValue: true)
   final bool emailAlertsEnabled;
 
-  /// `en` or `es`; null until the user (or this app) picks one (ADR 0010).
+  /// `en` or `es`; null until the user (or this app) picks one.
   final String? language;
 
   /// False while [timeZone] is still the `UTC` default, so the app can send

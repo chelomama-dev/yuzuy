@@ -10,7 +10,7 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // ADR 0006: five minutes is the free-plan minimum interval.
+            // Five minutes is the free-plan minimum interval.
             migrationBuilder.Sql("UPDATE [Monitors] SET [IntervalSeconds] = 300 WHERE [IntervalSeconds] < 300;");
         }
 

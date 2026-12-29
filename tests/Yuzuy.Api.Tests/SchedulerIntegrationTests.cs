@@ -81,7 +81,7 @@ public sealed class SchedulerIntegrationTests(YuzuyApiFixture fixture) : IAsyncL
     [Fact]
     public async Task ClaimDue_ConcurrentReplicas_NeverClaimTheSameMonitorTwice()
     {
-        // Two teams, because a team holds at most 20 monitors (ADR 0006).
+        // Two teams, because a team holds at most 20 monitors.
         var otherTeamId = await _client.CreateTeamAsync();
         for (var i = 0; i < 20; i++)
         {

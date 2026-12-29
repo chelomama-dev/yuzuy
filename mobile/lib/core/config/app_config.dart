@@ -47,7 +47,7 @@ class AppConfig {
   final String apiBaseUrl;
   final bool demoMode;
 
-  /// Identity sent to a `Development` API without Entra (see `docs/api.md`).
+  /// Identity sent to a `Development` API without Entra.
   final String devUserId;
   final String devUserEmail;
   final String devUserName;

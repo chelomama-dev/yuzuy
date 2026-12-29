@@ -27,7 +27,7 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                 maxLength: 8,
                 nullable: true);
 
-            // ADR 0010: "UTC" was only ever the default, so these users get their device time zone next time.
+            // "UTC" was only ever the default, so these users get their device time zone next time.
             migrationBuilder.Sql("UPDATE [Users] SET [TimeZone] = NULL WHERE [TimeZone] = N'UTC';");
         }
 

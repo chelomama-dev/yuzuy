@@ -3,7 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import { en } from './en';
 import { es } from './es';
 
-/** The languages Yuzuy is translated to (ADR 0010). */
+/** The languages Yuzuy is translated to. */
 export type Language = 'en' | 'es';
 
 export const LANGUAGES: Language[] = ['en', 'es'];

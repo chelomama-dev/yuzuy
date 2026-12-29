@@ -341,7 +341,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
         ResponseSnapshot.Create(executedAtUtc, outcome.HttpStatusCode, outcome.ResponseHeaders, outcome.ResponseBody);
 
     /// <summary>
-    /// Applies the per-monitor limits of ADR 0015. Runs when an incident opens, while this transaction holds the
+    /// Applies the per-monitor retention limits. Runs when an incident opens, while this transaction holds the
     /// monitor's row, so they hold at every moment without scanning other monitors.
     /// </summary>
     private async Task TrimIncidentsAsync(Guid teamId, Guid monitorId, CancellationToken ct)

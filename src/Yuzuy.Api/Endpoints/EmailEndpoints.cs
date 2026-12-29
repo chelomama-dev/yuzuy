@@ -6,7 +6,7 @@ namespace Yuzuy.Api.Endpoints;
 public static class EmailEndpoints
 {
     /// <summary>
-    /// <c>POST /api/email/unsubscribe?token=</c>: the one-click unsubscribe from alert emails (RFC 8058, ADR 0009).
+    /// <c>POST /api/email/unsubscribe?token=</c>: the one-click unsubscribe from alert emails (RFC 8058).
     /// No sign-in; the token can only turn email alerts off. Any body (<c>List-Unsubscribe=One-Click</c>) is ignored.
     /// </summary>
     public static IEndpointRouteBuilder MapEmailEndpoints(this IEndpointRouteBuilder app)

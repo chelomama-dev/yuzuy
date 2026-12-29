@@ -3,7 +3,7 @@ using Yuzuy.Application.Me;
 
 namespace Yuzuy.Application.Teams;
 
-/// <summary>The membership check in front of every team-scoped resource (ADR 0002).</summary>
+/// <summary>The membership check in front of every team-scoped resource.</summary>
 public sealed class TeamAccessService(UserSyncService userSync, ITeamRepository teams)
 {
     /// <summary>Not-found for non-members too, so team ids can't be probed.</summary>

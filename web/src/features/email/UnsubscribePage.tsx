@@ -6,7 +6,7 @@ import { unsubscribeEmailAlerts } from '../../core/api/client';
 type State = 'idle' | 'sending' | 'done' | 'error';
 
 /**
- * Landing of the "Dejar de recibir alertas por email" link (ADR 0009). Works without signing in, and only
+ * Landing of the "Dejar de recibir alertas por email" link. Works without signing in, and only
  * unsubscribes after a click: mail scanners open links on their own, so loading the page must change nothing.
  */
 export function UnsubscribePage() {

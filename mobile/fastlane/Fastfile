@@ -1,3 +1,5 @@
+require "fileutils"
+
 default_platform(:android)
 
 platform :android do
@@ -11,6 +13,14 @@ platform :android do
     Dir.chdir(File.expand_path("..", __dir__)) do
       sh(*cmd)
     end
+    # Keep every release outside the repo: build/ is disposable
+    version = File.read(File.expand_path("../pubspec.yaml", __dir__))[/^version:\s*(\S+)/, 1]
+    releases = File.expand_path(ENV["YUZUY_RELEASES_DIR"] || "~/yuzuy-releases")
+    FileUtils.mkdir_p(releases)
+    FileUtils.cp(
+      File.expand_path("../build/app/outputs/bundle/release/app-release.aab", __dir__),
+      File.join(releases, "yuzuy-#{version}.aab")
+    )
   end
 
   desc "Upload release AAB to Google Play internal testing track"

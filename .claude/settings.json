@@ -6,6 +6,7 @@
     "deny": [
       "Bash(gh pr update-branch *)",
       "Read(./mobile/android/key.properties)",
+      "Read(./mobile/fastlane/play-service-account.json)",
       "Read(./**/*.jks)",
       "Read(./**/*.keystore)",
       "Read(./**/.env)",

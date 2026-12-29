@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace Yuzuy.Api.Tests;
 
-/// <summary>Limits per user and per team (ADR 0012), including against requests sent in parallel on purpose.</summary>
+/// <summary>Limits per user and per team, including against requests sent in parallel on purpose.</summary>
 [Collection(ApiTestCollection.Name)]
 public sealed class AccountLimitsIntegrationTests(YuzuyApiFixture fixture)
 {

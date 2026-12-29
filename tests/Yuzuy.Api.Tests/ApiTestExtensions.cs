@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Yuzuy.Api.Tests;
 
-/// <summary>Tests read raw JSON so they check the wire contract in docs/api.md, not our own DTOs.</summary>
+/// <summary>Tests read raw JSON so they check the wire contract, not our own DTOs.</summary>
 internal static class ApiTestExtensions
 {
     public static HttpClient CreateClientForNewUser(this YuzuyApiFixture fixture)

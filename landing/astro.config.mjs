@@ -67,7 +67,7 @@ const securityHeaders = {
 
 export default defineConfig({
   site: process.env.SITE_URL || 'https://getyuzuy.com',
-  // Spanish at the root, English under /en/ (ADR 0010); the sitemap links each page to its translation.
+  // Spanish at the root, English under /en/; the sitemap links each page to its translation.
   integrations: [
     sitemap({
       i18n: { defaultLocale: 'es', locales: { es: 'es', en: 'en' } },

@@ -361,7 +361,7 @@ public sealed class AuthAndTeamsIntegrationTests(YuzuyApiFixture fixture)
         var secondDelete = await alice.DeleteAsync("/api/me");
         Assert.Equal(HttpStatusCode.NoContent, secondDelete.StatusCode);
 
-        // Both calls queue the Entra user for deletion by the worker (ADR 0011)
+        // Both calls queue the Entra user for deletion by the worker
         using (var scope = fixture.Factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();

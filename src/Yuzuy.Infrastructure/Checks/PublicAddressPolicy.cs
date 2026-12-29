@@ -9,7 +9,7 @@ public interface ICheckAddressPolicy
 }
 
 /// <summary>
-/// SSRF guard (ADR 0004): only globally routable unicast addresses pass. Ranges come from the IANA
+/// SSRF guard: only globally routable unicast addresses pass. Ranges come from the IANA
 /// special-purpose registries, plus the Azure platform address 168.63.129.16, which is public on paper but is the
 /// host's WireServer from inside Azure.
 /// </summary>

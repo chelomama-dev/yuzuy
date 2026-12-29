@@ -1,6 +1,6 @@
 namespace Yuzuy.Domain.Incidents;
 
-/// <summary>How much incident history is kept (ADR 0015). Open incidents are never trimmed.</summary>
+/// <summary>How much incident history is kept. Open incidents are never trimmed.</summary>
 public static class IncidentRetention
 {
     /// <summary>The most the API can list for one monitor.</summary>
