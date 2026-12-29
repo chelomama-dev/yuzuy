@@ -109,5 +109,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # No --generate-notes: it lists the pull requests of the whole repo, not the CLI's.
+          # Write what changed in the draft before publishing it.
+          {
+            echo 'Linux and macOS:'
+            echo
+            echo '```bash'
+            echo "curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/install.sh | sh"
+            echo '```'
+            echo
+            echo 'Windows: download `yuzuy-win-x64.zip` below.'
+          } > notes.md
           gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag \
-            --title "Yuzuy CLI ${GITHUB_REF_NAME#cli-v}" --generate-notes
+            --title "Yuzuy CLI ${GITHUB_REF_NAME#cli-v}" --notes-file notes.md

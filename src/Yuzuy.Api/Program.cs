@@ -52,6 +52,7 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSingleton<DatabaseHealth>();
 
 var app = builder.Build();
 
@@ -80,6 +81,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
+app.MapDatabaseHealth();
 app.MapEmailEndpoints();
 app.MapPingEndpoints();
 
