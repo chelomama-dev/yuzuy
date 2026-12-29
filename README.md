@@ -20,12 +20,12 @@ The hosted service is free: up to 20 monitors per team, checked every 5 minutes 
 ## Stack
 
 - **Backend & Worker:** .NET 10 (C#), ASP.NET Core Minimal APIs, EF Core 10, SQL Server (Azure SQL), .NET Aspire.
-- **Cloud & Auth:** Microsoft Azure (Container Apps, Azure SQL Basic, Key Vault, Storage Queues, Bicep), Microsoft Entra External ID (email + password), Azure Managed Identity, Firebase Cloud Messaging (FCM).
+- **Cloud & Auth:** Microsoft Azure (Container Apps, Azure SQL Basic, Key Vault, Communication Services, Bicep), Microsoft Entra External ID (email + password), Azure Managed Identity, Firebase Cloud Messaging (FCM).
 - **Mobile:** Flutter (Android-first, iOS-ready), Riverpod, `go_router`, `dio`, `json_serializable`, `flutter_appauth`, `fl_chart`, English and Spanish UI.
 
 ## Documentation
 
-- [AGENTS.md](AGENTS.md) — shared instructions, skills, and engineering rules.
+- [AGENTS.md](AGENTS.md) — instructions for AI coding agents.
 - [PRODUCT.md](PRODUCT.md) — product scope and core user journeys.
 - [docs/roadmap.md](docs/roadmap.md) — delivery phases and explicit non-goals.
 - [docs/api.md](docs/api.md) — HTTP contract (contract-first).
@@ -36,7 +36,7 @@ The hosted service is free: up to 20 monitors per team, checked every 5 minutes 
 ### Prerequisites
 - .NET 10 SDK (`global.json`)
 - Docker (for Aspire local SQL Server / Azurite and Testcontainers)
-- Flutter stable SDK (`3.47.9`+)
+- Flutter stable SDK (the version pinned in `.github/workflows/ci.yml`)
 
 ### Run
 ```bash

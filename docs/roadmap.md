@@ -1,13 +1,13 @@
 # Roadmap — Yuzuy
 
-## Phase 0 — Foundation & Documentation (in progress)
-- [x] `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, repo skills (`github-flow`, `yuzuy-team`), and `.claude/settings.json`
+## Phase 0 — Foundation & Documentation (done)
+- [x] `AGENTS.md`, `CLAUDE.md`, the `github-flow` skill, and `.claude/settings.json`
 - [x] Core docs (`README.md`, `PRODUCT.md`, `docs/roadmap.md`, `docs/api.md`, ADRs `0001`–`0006`)
 - [x] `.NET 10` solution skeleton (`Yuzuy.slnx`, `src/`, `tests/`, `Directory.Build.props`, `global.json`, `dotnet-tools.json`)
 - [x] Flutter app skeleton (`mobile/`, `dev.chelomama.yuzuy`, `DEMO=true` mode)
 - [x] CI/CD workflows (`.github/workflows/ci.yml`, `.github/actions/android-ndk/`, `.github/dependabot.yml`)
 - [x] Create public GitHub repo `chelomama-dev/yuzuy` and configure `protect-main` ruleset
-- [ ] Create Entra External ID tenant (`yuzuy`) and optional domain setup (`getyuzuy.com`)
+- [x] Create Entra External ID tenant (`yuzuy`) and optional domain setup (`getyuzuy.com`)
 
 ## Phase 1 — MVP End-to-End
 - [x] Auth with Entra External ID (and `X-Dev-User-*` local dev fallback), `GET /api/me`, FCM device registration
@@ -24,7 +24,7 @@
 - [ ] Chained multi-step checks (authenticate + extract token via JSONPath/header + call protected endpoint)
 - [ ] Passive Heartbeats / Cron monitors (`POST /hb/{token}`)
 - [ ] Manual remediation webhooks per monitor (e.g., redeploy via Azure/GitHub Actions)
-- [ ] Email alerts per team member with ACS Email, on by default with one-click unsubscribe ([ADR 0009](adr/0009-email-alerts-with-acs.md))
+- [x] Email alerts per team member with ACS Email, on by default with one-click unsubscribe ([ADR 0009](adr/0009-email-alerts-with-acs.md))
 - [ ] External team alert channels (Discord, Slack, Telegram, generic webhooks)
 - [ ] Native home screen widgets
 
