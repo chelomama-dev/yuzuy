@@ -17,6 +17,10 @@ public sealed class YuzuyApiFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
+        // Many tests start their own API, and each one would watch its settings files until Linux runs out of
+        // inotify instances (128 per user by default).
+        Environment.SetEnvironmentVariable("DOTNET_hostBuilder__reloadConfigOnChange", "false");
+
         await _sqlContainer.StartAsync();
 
         var connectionString = _sqlContainer.GetConnectionString();

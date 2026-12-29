@@ -141,7 +141,16 @@ Do it in this order; each step keeps the API reachable. Managed certificates don
 
 - `/alive` and `/health` are the container's probes and only say that the process answers.
 - `/health/database` also runs a query, at most once every 30 seconds per replica.
-- `.github/workflows/watchdog.yml` calls it from GitHub twice an hour, because Yuzuy can't alert about its own database. It doesn't notice a stopped worker while the database works.
+- `/health/worker` fails when an active monitor has been due for more than 15 minutes, so nobody is checking.
+- `.github/workflows/watchdog.yml` calls the last two from GitHub twice an hour, because Yuzuy can't alert about its own database or worker. GitHub emails when a run fails.
+
+If only `/health/worker` fails, see what the worker says and restart it:
+
+```bash
+az containerapp logs show -g rg-yuzuy -n yuzuy-prod-worker --tail 100
+az containerapp revision restart -g rg-yuzuy -n yuzuy-prod-worker \
+  --revision "$(az containerapp show -g rg-yuzuy -n yuzuy-prod-worker --query properties.latestRevisionName -o tsv)"
+```
 
 ## The API stopped by itself
 

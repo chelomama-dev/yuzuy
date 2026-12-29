@@ -11,7 +11,7 @@ using Yuzuy.Infrastructure.Persistence;
 namespace Yuzuy.Api.Tests;
 
 [Collection(ApiTestCollection.Name)]
-public sealed class DatabaseHealthTests(YuzuyApiFixture fixture)
+public sealed class PublicHealthChecksTests(YuzuyApiFixture fixture)
 {
     [Fact]
     public async Task WorkingDatabase_IsHealthy_AndQueriedOnceForEveryone()
@@ -41,11 +41,45 @@ public sealed class DatabaseHealthTests(YuzuyApiFixture fixture)
         using var client = factory.CreateClient();
         BrokenConnection.IsBroken = true;
 
-        var response = await client.GetAsync(DatabaseHealth.Path);
+        foreach (var path in new[] { DatabaseHealth.Path, WorkerHealth.Path })
+        {
+            var response = await client.GetAsync(path);
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            Assert.Equal("Unhealthy", await response.Content.ReadAsStringAsync());
+        }
+
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(null, false, true)] // no monitors
+    [InlineData(-60, false, true)] // next check in an hour
+    [InlineData(14, false, true)]
+    [InlineData(16, false, false)]
+    [InlineData(16, true, true)] // nobody has to check a paused monitor
+    public async Task Worker_IsUnhealthy_WhenAnActiveMonitorStaysDue(int? minutesLate, bool isPaused, bool isHealthy)
+    {
+        using var scope = fixture.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<YuzuyDbContext>();
+        // It looks at every team's monitors (the collection runs its tests one at a time).
+        await db.Monitors.ExecuteDeleteAsync();
+        if (minutesLate is not null)
+        {
+            using var user = fixture.CreateClientForNewUser();
+            await user.CreateMonitorAsync(await user.CreateTeamAsync());
+            var dueAt = DateTimeOffset.UtcNow.AddMinutes(-minutesLate.Value);
+            await db.Monitors.ExecuteUpdateAsync(s => s
+                .SetProperty(m => m.NextRunAtUtc, dueAt)
+                .SetProperty(m => m.IsPaused, isPaused));
+        }
+
+        // Not the shared one, which may have another test's answer cached.
+        var health = new WorkerHealth(fixture.Factory.Services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System);
+
+        Assert.Equal(isHealthy, await health.IsHealthyAsync());
+        // Leaves no late monitor behind for other tests.
+        await db.Monitors.ExecuteDeleteAsync();
     }
 
     private sealed class ConnectionCounter : DbConnectionInterceptor

@@ -53,6 +53,7 @@ builder.Services.AddYuzuyAuthentication(builder.Configuration, builder.Environme
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton<DatabaseHealth>();
+builder.Services.AddSingleton<WorkerHealth>();
 
 var app = builder.Build();
 
@@ -81,7 +82,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapDefaultEndpoints();
-app.MapDatabaseHealth();
+app.MapPublicHealthChecks();
 app.MapEmailEndpoints();
 app.MapPingEndpoints();
 

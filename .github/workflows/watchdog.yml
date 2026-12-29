@@ -1,5 +1,5 @@
-# Watches Yuzuy from outside. Yuzuy can't report its own death: the worker reads the monitors from the same database it
-# would have to report. When a run fails, GitHub emails whoever last changed the schedule.
+# Watches Yuzuy from outside. Yuzuy can't report its own death: the worker runs the checks, and reads the monitors from the
+# same database it would have to report. When a run fails, GitHub emails whoever last changed the schedule.
 # GitHub turns schedules off after 60 days without commits in the repository.
 name: Watchdog
 
@@ -14,12 +14,16 @@ permissions: {}
 jobs:
   production:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15 # longer than every retry of every URL
     steps:
       - name: Check production
         run: |
           failed=0
-          for url in https://api.getyuzuy.com/health/database https://app.getyuzuy.com/ https://getyuzuy.com/; do
+          for url in \
+            https://api.getyuzuy.com/health/database \
+            https://api.getyuzuy.com/health/worker \
+            https://app.getyuzuy.com/ \
+            https://getyuzuy.com/; do
             # Retried for about two minutes, so a deploy or a blip doesn't send an email.
             if curl -fsS -o /dev/null --max-time 15 --retry 4 --retry-delay 30 --retry-all-errors "$url"; then
               echo "OK $url"
