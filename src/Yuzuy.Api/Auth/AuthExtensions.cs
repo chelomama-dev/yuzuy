@@ -9,7 +9,19 @@ namespace Yuzuy.Api.Auth;
 public static class AuthExtensions
 {
     public const string DevScheme = "DevHeaders";
+    private const string SelectorScheme = "SessionOrAccessToken";
+
+    /// <summary>Signed-in people only. The default for new endpoints: access tokens are let in explicitly.</summary>
     public const string ApiScopePolicy = "AccessAsUser";
+
+    /// <summary>
+    /// Signed-in people and access tokens. Needs <see cref="Endpoints.TeamMembershipFilter"/>, which keeps a token to its
+    /// team and scope.
+    /// </summary>
+    public const string TeamResourcePolicy = "TeamResource";
+
+    /// <summary>Access tokens only.</summary>
+    public const string AccessTokenPolicy = "AccessToken";
 
     public static IServiceCollection AddYuzuyAuthentication(
         this IServiceCollection services,
@@ -27,7 +39,11 @@ public static class AuthExtensions
         }
 
         var primaryScheme = hasEntra ? JwtBearerDefaults.AuthenticationScheme : DevScheme;
-        var authentication = services.AddAuthentication(primaryScheme);
+        services.AddSingleton<AccessTokenLookupLimiter>();
+        var authentication = services.AddAuthentication(SelectorScheme)
+            .AddPolicyScheme(SelectorScheme, null, options => options.ForwardDefaultSelector = http =>
+                AccessTokenAuthHandler.Handles(http.Request) ? AccessTokenAuthHandler.SchemeName : primaryScheme)
+            .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthHandler>(AccessTokenAuthHandler.SchemeName, _ => { });
 
         if (hasEntra)
         {
@@ -43,29 +59,28 @@ public static class AuthExtensions
             authentication.AddScheme<AuthenticationSchemeOptions, DevHeaderAuthHandler>(DevScheme, _ => { });
         }
 
-        if (!hasEntra)
-        {
-            services.AddAuthorizationBuilder()
-                .AddPolicy(ApiScopePolicy, policy => policy.RequireAuthenticatedUser());
-
-            return services;
-        }
-
         services.AddAuthorizationBuilder()
-            .AddPolicy(ApiScopePolicy, policy =>
-            {
-                policy.RequireAuthenticatedUser();
-                policy.RequireAssertion(ctx =>
-                {
-                    var scopes = ctx.User.FindAll("scp")
-                        .Concat(ctx.User.FindAll("http://schemas.microsoft.com/identity/claims/scope"))
-                        .SelectMany(c => c.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-                    return scopes.Contains("access_as_user", StringComparer.Ordinal);
-                });
-            });
+            .AddPolicy(ApiScopePolicy, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => IsSession(ctx.User)))
+            .AddPolicy(TeamResourcePolicy, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => ctx.User.IsAccessToken() || IsSession(ctx.User)))
+            .AddPolicy(AccessTokenPolicy, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(ctx => ctx.User.IsAccessToken()));
 
         return services;
+
+        // The development headers carry no scopes.
+        bool IsSession(ClaimsPrincipal user) => !user.IsAccessToken() && (!hasEntra || HasApiScope(user));
     }
+
+    private static bool HasApiScope(ClaimsPrincipal user) =>
+        user.FindAll("scp")
+            .Concat(user.FindAll("http://schemas.microsoft.com/identity/claims/scope"))
+            .SelectMany(c => c.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Contains("access_as_user", StringComparer.Ordinal);
 }
 
 public sealed class DevHeaderAuthHandler(

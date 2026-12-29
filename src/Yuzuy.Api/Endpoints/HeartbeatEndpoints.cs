@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Yuzuy.Api.Auth;
 using Yuzuy.Application.Heartbeats;
 using Yuzuy.ServiceDefaults;
 
@@ -27,15 +29,20 @@ public static class HeartbeatEndpoints
         });
 
         team.MapGet("/heartbeats/{monitorId:guid}", async (
+            ClaimsPrincipal user,
             Guid teamId,
             Guid monitorId,
             GetHeartbeatHandler handler,
             CancellationToken ct) =>
         {
             var result = await handler.HandleAsync(teamId, monitorId, ct);
-            return result.IsSuccess
-                ? Results.Ok(result.Value)
-                : ProblemDetailsMapper.ToHttpResult(result.Error!);
+            if (!result.IsSuccess)
+            {
+                return ProblemDetailsMapper.ToHttpResult(result.Error!);
+            }
+
+            // The ping URL is a credential that writes, so a read-only token doesn't get it.
+            return Results.Ok(user.CanWrite() ? result.Value : result.Value! with { PingPath = null });
         });
 
         team.MapPatch("/heartbeats/{monitorId:guid}", async (

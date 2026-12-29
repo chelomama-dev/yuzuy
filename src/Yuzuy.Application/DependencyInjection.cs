@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Yuzuy.Application.AccessTokens;
 using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Checks;
@@ -36,6 +37,12 @@ public static class DependencyInjection
         services.AddScoped<DeclineInvitationHandler>();
 
         services.AddScoped<TeamAccessService>();
+
+        services.AddScoped<AccessTokenAuthenticator>();
+        services.AddScoped<ListAccessTokensHandler>();
+        services.AddScoped<CreateAccessTokenHandler>();
+        services.AddScoped<RevokeAccessTokenHandler>();
+        services.AddScoped<GetCurrentAccessTokenHandler>();
 
         services.AddScoped<ListProjectsHandler>();
         services.AddScoped<CreateProjectHandler>();

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using Yuzuy.Api.Auth;
 using Yuzuy.Application.Common;
 using Yuzuy.ServiceDefaults;
 
@@ -74,32 +75,44 @@ public static class RequestLimits
                 var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var wait)
                     ? Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds))
                     : 1;
-                context.HttpContext.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
-                await Results.Problem(
-                        statusCode: StatusCodes.Status429TooManyRequests,
-                        title: "Too Many Requests",
-                        detail: UserMessages.TooManyRequests)
-                    .ExecuteAsync(context.HttpContext);
+                await WriteTooManyRequestsAsync(context.HttpContext, retryAfter);
             };
         });
 
         return builder;
     }
 
-    /// <summary>Health probes, and requests without a valid token, which get a 401 without reaching the database.</summary>
+    public static Task WriteTooManyRequestsAsync(HttpContext http, int retryAfterSeconds)
+    {
+        http.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+        return Results.Problem(
+                statusCode: StatusCodes.Status429TooManyRequests,
+                title: "Too Many Requests",
+                detail: UserMessages.TooManyRequests)
+            .ExecuteAsync(http);
+    }
+
+    /// <summary>Health probes, and requests without a valid session or token, which only get a 401.</summary>
     private static RateLimitPartition<string> Unlimited => RateLimitPartition.GetNoLimiter(string.Empty);
 
     private static string? PingTokenKey(HttpContext http) =>
         http.Request.Path.StartsWithSegments(Extensions.PingPath) ? http.Request.RouteValues["token"] as string : null;
 
     /// <summary>In production every request comes through Cloudflare, which sets this header itself.</summary>
-    private static string ClientAddress(HttpContext http) =>
+    internal static string ClientAddress(HttpContext http) =>
         http.Request.Headers["CF-Connecting-IP"].FirstOrDefault()
         ?? http.Connection.RemoteIpAddress?.ToString()
         ?? string.Empty;
 
-    private static string? UserKey(HttpContext http) =>
-        http.User.Identity?.IsAuthenticated == true
-            ? http.User.FindFirstValue("oid") ?? http.User.FindFirstValue("sub")
-            : null;
+    /// <summary>All of a user's access tokens share one allowance, apart from the one their own apps use.</summary>
+    private static string? UserKey(HttpContext http)
+    {
+        if (http.User.Identity?.IsAuthenticated != true)
+        {
+            return null;
+        }
+
+        var user = http.User.FindFirstValue("oid") ?? http.User.FindFirstValue("sub");
+        return http.User.IsAccessToken() ? $"tokens:{user}" : user;
+    }
 }

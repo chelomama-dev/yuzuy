@@ -61,6 +61,14 @@ public static class UserMessages
         ? $"Has alcanzado el límite de {max} comprobaciones manuales al día. Se renueva a las 00:00 UTC."
         : $"You have reached the limit of {max} manual checks per day. It resets at 00:00 UTC.";
 
+    public static string AccessTokenLimit(int max) => IsSpanish
+        ? $"Has alcanzado el límite de {max} tokens de acceso en este equipo. Revoca uno para crear otro."
+        : $"You have reached the limit of {max} access tokens in this team. Revoke one to create another.";
+
+    public static string ReadOnlyAccessToken => IsSpanish
+        ? "Este token de acceso es de solo lectura."
+        : "This access token is read-only.";
+
     public static string InvalidUnsubscribeLink => IsSpanish
         ? "El enlace para darte de baja no es válido."
         : "The unsubscribe link is not valid.";

@@ -16,6 +16,7 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<TeamInvitation> TeamInvitations => Set<TeamInvitation>();
+    public DbSet<AccessToken> AccessTokens => Set<AccessToken>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Monitor> Monitors => Set<Monitor>();
     public DbSet<MonitorAssertion> MonitorAssertions => Set<MonitorAssertion>();
@@ -119,6 +120,20 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
                 .WithMany()
                 .HasForeignKey(i => i.InvitedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<AccessToken>(b =>
+        {
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Name).HasMaxLength(80).IsRequired();
+            b.Property(t => t.Scope).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(t => t.TokenHash).HasColumnType("binary(32)").IsRequired();
+            b.HasIndex(t => t.TokenHash).IsUnique();
+            // The membership, not the user and the team: leaving a team deletes the tokens for it.
+            b.HasOne<TeamMember>()
+                .WithMany()
+                .HasForeignKey(t => new { t.TeamId, t.UserId })
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Project>(b =>
