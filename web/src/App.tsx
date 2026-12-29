@@ -10,6 +10,9 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { MonitorsPage } from './features/monitors/MonitorsPage';
 import { MonitorDetailPage } from './features/monitors/MonitorDetailPage';
 import { MonitorFormPage } from './features/monitors/MonitorFormPage';
+import { HeartbeatsPage } from './features/heartbeats/HeartbeatsPage';
+import { HeartbeatDetailPage } from './features/heartbeats/HeartbeatDetailPage';
+import { HeartbeatFormPage } from './features/heartbeats/HeartbeatFormPage';
 import { IncidentsPage } from './features/incidents/IncidentsPage';
 import { IncidentDetailPage } from './features/incidents/IncidentDetailPage';
 import { TeamsPage } from './features/teams/TeamsPage';
@@ -58,6 +61,12 @@ function AuthenticatedApp() {
   const monitorsQuery = useQuery({
     queryKey: ['monitors', activeTeamId],
     queryFn: () => apiClient.getMonitors(activeTeamId),
+    enabled: isAuthenticated && Boolean(activeTeamId),
+  });
+
+  const heartbeatsQuery = useQuery({
+    queryKey: ['heartbeats', activeTeamId],
+    queryFn: () => apiClient.getHeartbeats(activeTeamId),
     enabled: isAuthenticated && Boolean(activeTeamId),
   });
 
@@ -136,6 +145,7 @@ function AuthenticatedApp() {
             <DashboardPage
               teamName={activeTeam?.name ?? t('teams.yourTeam')}
               monitors={monitorsQuery.data ?? []}
+              heartbeats={heartbeatsQuery.data ?? []}
               projects={projectsQuery.data ?? []}
               incidents={incidentsQuery.data ?? []}
               isLoading={meQuery.isLoading || monitorsQuery.isLoading}
@@ -174,6 +184,31 @@ function AuthenticatedApp() {
           element={teamScoped(
             <MonitorFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />,
           )}
+        />
+        <Route
+          path="heartbeats"
+          element={teamScoped(
+            <HeartbeatsPage
+              teamName={activeTeam?.name ?? t('teams.yourTeam')}
+              heartbeats={heartbeatsQuery.data ?? []}
+              projects={projectsQuery.data ?? []}
+              isLoading={meQuery.isLoading || heartbeatsQuery.isLoading}
+              isError={heartbeatsQuery.isError}
+            />,
+          )}
+        />
+        {['heartbeats/new', 'heartbeats/:monitorId/edit'].map((path) => (
+          <Route
+            key={path}
+            path={path}
+            element={teamScoped(
+              <HeartbeatFormPage teamId={activeTeamId} projects={projectsQuery.data ?? []} />,
+            )}
+          />
+        ))}
+        <Route
+          path="heartbeats/:monitorId"
+          element={teamScoped(<HeartbeatDetailPage teamId={activeTeamId} />)}
         />
         <Route
           path="incidents"

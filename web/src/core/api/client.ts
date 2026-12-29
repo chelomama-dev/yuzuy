@@ -3,6 +3,8 @@ import { isNewServer } from '../isNewServer';
 import i18n, { currentLanguage } from '../../i18n';
 import {
   buildDemoStatsBuckets,
+  demoHeartbeatEvents,
+  demoHeartbeatsByTeam,
   demoChecksByMonitor,
   demoIncidentsByTeam,
   demoMeResponse,
@@ -13,7 +15,11 @@ import {
 } from './demoData';
 import type {
   CheckResult,
+  CreateHeartbeatRequest,
   CreateMonitorRequest,
+  HeartbeatDetail,
+  HeartbeatEvent,
+  HeartbeatSummary,
   IncidentDetail,
   IncidentSummary,
   MeResponse,
@@ -25,6 +31,7 @@ import type {
   TeamDetail,
   TeamInvitation,
   TeamRole,
+  UpdateHeartbeatRequest,
   UpdateMeRequest,
   UpdateMonitorRequest,
 } from './types';
@@ -70,6 +77,17 @@ export interface ApiClient {
   getMonitorChecks(teamId: string, monitorId: string, limit?: number): Promise<CheckResult[]>;
   getMonitorStats(teamId: string, monitorId: string, hours?: number): Promise<MonitorStatsResponse>;
   runCheckNow(teamId: string, monitorId: string): Promise<CheckResult>;
+  getHeartbeats(teamId: string): Promise<HeartbeatSummary[]>;
+  getHeartbeat(teamId: string, monitorId: string): Promise<HeartbeatDetail>;
+  createHeartbeat(teamId: string, payload: CreateHeartbeatRequest): Promise<HeartbeatDetail>;
+  updateHeartbeat(
+    teamId: string,
+    monitorId: string,
+    payload: UpdateHeartbeatRequest,
+  ): Promise<HeartbeatDetail>;
+  rotateHeartbeatToken(teamId: string, monitorId: string): Promise<HeartbeatDetail>;
+  deleteHeartbeat(teamId: string, monitorId: string): Promise<void>;
+  getHeartbeatEvents(teamId: string, monitorId: string): Promise<HeartbeatEvent[]>;
   getIncidents(teamId: string): Promise<IncidentSummary[]>;
   getIncident(teamId: string, incidentId: string): Promise<IncidentDetail>;
   acknowledgeIncident(teamId: string, incidentId: string): Promise<IncidentDetail>;
@@ -83,8 +101,21 @@ export function createDemoApiClient(): ApiClient {
   const monitorsByTeam = structuredClone(demoMonitorDetailsByTeam);
   const checksByMonitor = structuredClone(demoChecksByMonitor);
   const incidentsByTeam = structuredClone(demoIncidentsByTeam);
+  const heartbeatsByTeam = structuredClone(demoHeartbeatsByTeam);
+  const heartbeatEvents = structuredClone(demoHeartbeatEvents);
   let nextCheckId = 900;
   let nextSeq = 100;
+
+  function findHeartbeat(teamId: string, monitorId: string): HeartbeatDetail {
+    const found = (heartbeatsByTeam[teamId] ?? []).find((h) => h.monitorId === monitorId);
+    if (!found) throw new ApiError(404, i18n.t('demo.monitorNotFound'));
+    return found;
+  }
+
+  function assertTeamHasRoom(teamId: string) {
+    const used = (monitorsByTeam[teamId] ?? []).length + (heartbeatsByTeam[teamId] ?? []).length;
+    if (used >= 20) throw new ApiError(409, i18n.t('demo.teamFull', { max: 20 }));
+  }
 
   return {
     async getMe() {
@@ -248,6 +279,7 @@ export function createDemoApiClient(): ApiClient {
         projectId: `p-demo-${++nextSeq}`,
         name: trimmed,
         monitorCount: 0,
+        heartbeatCount: 0,
         createdAt: new Date().toISOString(),
       };
       projectsByTeam[teamId] = [...existing, created].sort((a, b) => a.name.localeCompare(b.name));
@@ -257,7 +289,7 @@ export function createDemoApiClient(): ApiClient {
       projectsByTeam[teamId] = (projectsByTeam[teamId] ?? []).filter(
         (p) => p.projectId !== projectId,
       );
-      for (const m of monitorsByTeam[teamId] ?? []) {
+      for (const m of [...(monitorsByTeam[teamId] ?? []), ...(heartbeatsByTeam[teamId] ?? [])]) {
         if (m.projectId === projectId) m.projectId = null;
       }
     },
@@ -273,9 +305,7 @@ export function createDemoApiClient(): ApiClient {
     },
     async createMonitor(teamId: string, payload: CreateMonitorRequest) {
       const list = monitorsByTeam[teamId] ?? [];
-      if (list.length >= 20) {
-        throw new ApiError(409, i18n.t('demo.teamFull', { max: 20 }));
-      }
+      assertTeamHasRoom(teamId);
       const monitorId = `m-demo-${++nextSeq}`;
       const created: MonitorDetail = {
         monitorId,
@@ -394,6 +424,55 @@ export function createDemoApiClient(): ApiClient {
       if (monitor.status === 'pending') monitor.status = result.status;
       checksByMonitor[monitorId] = [result, ...(checksByMonitor[monitorId] ?? [])];
       return structuredClone(result);
+    },
+    async getHeartbeats(teamId: string) {
+      return structuredClone(heartbeatsByTeam[teamId] ?? []);
+    },
+    async getHeartbeat(teamId: string, monitorId: string) {
+      return structuredClone(findHeartbeat(teamId, monitorId));
+    },
+    async createHeartbeat(teamId: string, payload: CreateHeartbeatRequest) {
+      assertTeamHasRoom(teamId);
+      const created: HeartbeatDetail = {
+        ...payload,
+        monitorId: `h-demo-${++nextSeq}`,
+        status: 'pending',
+        isPaused: false,
+        lastPingAt: null,
+        nextPingDueAt: null,
+        createdAt: new Date().toISOString(),
+        pingPath: `/hb/demo-token-${nextSeq}`,
+      };
+      heartbeatsByTeam[teamId] = [...(heartbeatsByTeam[teamId] ?? []), created];
+      heartbeatEvents[created.monitorId] = [];
+      return structuredClone(created);
+    },
+    async updateHeartbeat(teamId: string, monitorId: string, payload: UpdateHeartbeatRequest) {
+      const heartbeat = findHeartbeat(teamId, monitorId);
+      Object.assign(heartbeat, payload);
+      if (payload.isPaused !== undefined) {
+        heartbeat.status = payload.isPaused
+          ? 'paused'
+          : (heartbeatEvents[monitorId]?.[0]?.status ?? 'pending');
+      }
+      heartbeat.nextPingDueAt =
+        heartbeat.status === 'up'
+          ? new Date(Date.now() + (heartbeat.periodSeconds + heartbeat.graceSeconds) * 1000).toISOString()
+          : null;
+      return structuredClone(heartbeat);
+    },
+    async rotateHeartbeatToken(teamId: string, monitorId: string) {
+      const heartbeat = findHeartbeat(teamId, monitorId);
+      heartbeat.pingPath = `/hb/demo-token-${++nextSeq}`;
+      return structuredClone(heartbeat);
+    },
+    async deleteHeartbeat(teamId: string, monitorId: string) {
+      findHeartbeat(teamId, monitorId);
+      heartbeatsByTeam[teamId] = heartbeatsByTeam[teamId].filter((h) => h.monitorId !== monitorId);
+      incidentsByTeam[teamId] = (incidentsByTeam[teamId] ?? []).filter((i) => i.monitorId !== monitorId);
+    },
+    async getHeartbeatEvents(_teamId: string, monitorId: string) {
+      return structuredClone(heartbeatEvents[monitorId] ?? []);
     },
     async getIncidents(teamId: string) {
       return structuredClone(incidentsByTeam[teamId] ?? []);
@@ -557,6 +636,33 @@ export function createHttpApiClient(getAccessToken: () => Promise<string | null>
       request<CheckResult>(`/api/teams/${teamId}/monitors/${monitorId}/check-now`, {
         method: 'POST',
       }),
+    getHeartbeats: async (teamId: string) =>
+      (await request<{ heartbeats: HeartbeatSummary[] }>(`/api/teams/${teamId}/heartbeats`))
+        .heartbeats,
+    getHeartbeat: (teamId: string, monitorId: string) =>
+      request<HeartbeatDetail>(`/api/teams/${teamId}/heartbeats/${monitorId}`),
+    createHeartbeat: (teamId: string, payload: CreateHeartbeatRequest) =>
+      request<HeartbeatDetail>(`/api/teams/${teamId}/heartbeats`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    updateHeartbeat: (teamId: string, monitorId: string, payload: UpdateHeartbeatRequest) =>
+      request<HeartbeatDetail>(`/api/teams/${teamId}/heartbeats/${monitorId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    rotateHeartbeatToken: (teamId: string, monitorId: string) =>
+      request<HeartbeatDetail>(`/api/teams/${teamId}/heartbeats/${monitorId}/rotate-token`, {
+        method: 'POST',
+      }),
+    deleteHeartbeat: (teamId: string, monitorId: string) =>
+      request<void>(`/api/teams/${teamId}/heartbeats/${monitorId}`, { method: 'DELETE' }),
+    getHeartbeatEvents: async (teamId: string, monitorId: string) =>
+      (
+        await request<{ events: HeartbeatEvent[] }>(
+          `/api/teams/${teamId}/heartbeats/${monitorId}/events`,
+        )
+      ).events,
     getIncidents: async (teamId: string) =>
       (await request<{ incidents: IncidentSummary[] }>(`/api/teams/${teamId}/incidents`))
         .incidents,

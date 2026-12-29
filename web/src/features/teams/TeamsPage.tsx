@@ -323,6 +323,8 @@ export function TeamsPage({ me, activeTeamId, projects, onSelectTeam }: TeamsPag
                       <span className="font-medium">{p.name}</span>
                       <span className="text-xs text-[var(--ink-subtle)] ml-2">
                         {t('projects.monitorCount', { count: p.monitorCount })}
+                        {p.heartbeatCount > 0 &&
+                          ` ${t('projects.heartbeatCount', { count: p.heartbeatCount })}`}
                       </span>
                     </div>
                     <button

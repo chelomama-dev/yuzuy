@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { IncidentSummary, MonitorSummary, ProjectSummary } from '../../core/api/types';
+import type { HeartbeatSummary, IncidentSummary, MonitorSummary, ProjectSummary } from '../../core/api/types';
 import { MonitorsTable } from '../monitors/MonitorsTable';
 
 interface DashboardPageProps {
   teamName: string;
   monitors: MonitorSummary[];
+  heartbeats: HeartbeatSummary[];
   projects: ProjectSummary[];
   incidents: IncidentSummary[];
   isLoading: boolean;
@@ -18,6 +19,7 @@ interface DashboardPageProps {
 export function DashboardPage({
   teamName,
   monitors,
+  heartbeats,
   projects,
   incidents,
   isLoading,
@@ -26,9 +28,10 @@ export function DashboardPage({
   onCheckNow,
 }: DashboardPageProps) {
   const { t } = useTranslation();
-  const upCount = monitors.filter((m) => m.status === 'up').length;
-  const degradedCount = monitors.filter((m) => m.status === 'degraded').length;
-  const downCount = monitors.filter((m) => m.status === 'down').length;
+  const all = [...monitors, ...heartbeats];
+  const upCount = all.filter((m) => m.status === 'up').length;
+  const degradedCount = all.filter((m) => m.status === 'degraded').length;
+  const downCount = all.filter((m) => m.status === 'down').length;
   const openIncidents = incidents.filter((i) => i.status === 'open').length;
 
   return (

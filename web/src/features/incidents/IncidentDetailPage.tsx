@@ -70,6 +70,7 @@ export function IncidentDetailPage({ teamId }: IncidentDetailPageProps) {
   const incident = incidentQuery.data;
   const isOpen = incident.status === 'open';
   const isDown = incident.severity === 'down';
+  const isHeartbeat = incident.monitorKind === 'heartbeat';
 
   return (
     <div className="space-y-6">
@@ -109,9 +110,16 @@ export function IncidentDetailPage({ teamId }: IncidentDetailPageProps) {
             </span>
           </div>
 
-          <p className="font-mono text-xs text-[var(--ink-muted)] break-all">
-            {incident.monitorUrl}
-          </p>
+          {isHeartbeat ? (
+            <Link
+              to={`/heartbeats/${incident.monitorId}`}
+              className="inline-block text-xs text-[var(--ink-muted)] hover:text-[var(--ink)] underline underline-offset-2"
+            >
+              {t('heartbeats.view')}
+            </Link>
+          ) : (
+            <p className="font-mono text-xs text-[var(--ink-muted)] break-all">{incident.monitorUrl}</p>
+          )}
         </div>
 
         {isOpen && !incident.acknowledgedAt && (
@@ -168,21 +176,24 @@ export function IncidentDetailPage({ teamId }: IncidentDetailPageProps) {
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold">{t('incidents.diffTitle')}</h2>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <SnapshotPanel
-            title={t('incidents.lastOk')}
-            tone="ok"
-            snapshot={incident.lastOkSnapshot}
-          />
-          <SnapshotPanel
-            title={t('incidents.failedResponse')}
-            tone="fail"
-            snapshot={incident.failureSnapshot}
-          />
-        </div>
-      </section>
+      {/* A heartbeat has no responses to compare. */}
+      {!isHeartbeat && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold">{t('incidents.diffTitle')}</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <SnapshotPanel
+              title={t('incidents.lastOk')}
+              tone="ok"
+              snapshot={incident.lastOkSnapshot}
+            />
+            <SnapshotPanel
+              title={t('incidents.failedResponse')}
+              tone="fail"
+              snapshot={incident.failureSnapshot}
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

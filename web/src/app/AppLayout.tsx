@@ -1,6 +1,7 @@
 import {
   Activity,
   AlertTriangle,
+  HeartPulse,
   LogOut,
   Menu,
   Moon,
@@ -32,6 +33,7 @@ interface AppLayoutProps {
 const navItems = [
   { to: '/', labelKey: 'nav.dashboard', icon: Activity, end: true },
   { to: '/monitors', labelKey: 'nav.monitors', icon: ShieldCheck, end: false },
+  { to: '/heartbeats', labelKey: 'nav.heartbeats', icon: HeartPulse, end: false },
   { to: '/incidents', labelKey: 'nav.incidents', icon: AlertTriangle, end: false },
   { to: '/teams', labelKey: 'nav.teams', icon: Users, end: false },
   { to: '/settings', labelKey: 'nav.settings', icon: Settings, end: false },
