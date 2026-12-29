@@ -1,6 +1,6 @@
 # Yuzuy
 
-API and website monitoring for developers and small teams: a .NET 10 API and check worker on Azure, a Flutter app (Android first), a React SPA (`app.getyuzuy.com`) and an Astro landing (`getyuzuy.com`). It is **live in production**, and Android 1.0.0 is on Google Play.
+API and website monitoring for developers and small teams: a .NET 10 API and check worker on Azure, a Flutter app (Android first), a React SPA (`app.getyuzuy.com`), a native CLI (`cli/`) and an Astro landing (`getyuzuy.com`). It is **live in production**, and Android 1.0.0 is on Google Play.
 
 This file holds only what the code doesn't tell you. Product scope is in `PRODUCT.md`; Azure and deploys are in `infra/README.md`.
 
@@ -11,6 +11,7 @@ Run the ones for what you touched before committing.
 | Area | Commands |
 |---|---|
 | Backend (root) | `dotnet build`, `dotnet test`. `tests/Yuzuy.Api.Tests` needs Docker running (Testcontainers). One class: `dotnet test tests/Yuzuy.UnitTests --filter AssertionEvaluatorTests` |
+| CLI (`cli/`) | Its tests run with the backend's. Alone: `dotnet test cli/Yuzuy.Cli.Tests`. Update `cli/SKILL.md` with the commands |
 | App (`mobile/`) | `dart run build_runner build --delete-conflicting-outputs`, `flutter analyze --fatal-infos`, `flutter test` |
 | Web (`web/`) | `npm run check`, `npm run test`, `npm run build` |
 | Landing (`landing/`) | `npm run check`, `npm run build` |
@@ -20,11 +21,11 @@ Run the ones for what you touched before committing.
 ## How to work
 
 - Do the work yourself in this session, including tasks that span backend, web and app. Use subagents only when the owner asks for them.
-- An API change also updates its integration tests, the clients in `web/` and `mobile/`, and their demo data.
-- **The API must keep working for app versions already on Google Play.** Adding a field is safe. Removing or renaming one, or returning `null` where it never was, is not (that is why `timeZone` is never `null`).
+- An API change also updates its integration tests, the clients in `web/`, `mobile/` and `cli/`, and their demo data.
+- **The API must keep working for app versions already on Google Play and for released CLIs.** The CLI's exit codes and `--json` output are a contract too. Adding a field is safe. Removing or renaming one, or returning `null` where it never was, is not (that is why `timeZone` is never `null`).
 - Don't write design documents or plans in the repo. Explain a non-obvious decision in a comment next to the code or in the PR.
 - Git, PRs and merges follow the `github-flow` skill.
-- Code, comments, commits and docs are in English. Every UI string exists in English and Spanish.
+- Code, comments, commits and docs are in English. Every UI string exists in English and Spanish, except in the CLI, which is only in English so that its output is the same for scripts and agents.
 - A new NuGet, pub or npm package needs a reason in the PR. Check current docs before pinning a Microsoft or Azure version.
 
 ## Security rules
