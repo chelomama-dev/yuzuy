@@ -38,6 +38,13 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
                 type: "datetimeoffset",
                 nullable: true);
 
+            migrationBuilder.AddColumn<string>(
+                name: "LastSignalStatus",
+                table: "Monitors",
+                type: "nvarchar(16)",
+                maxLength: 16,
+                nullable: true);
+
             migrationBuilder.AddColumn<byte[]>(
                 name: "PingTokenHash",
                 table: "Monitors",
@@ -73,6 +80,10 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
 
             migrationBuilder.DropColumn(
                 name: "LastPingAtUtc",
+                table: "Monitors");
+
+            migrationBuilder.DropColumn(
+                name: "LastSignalStatus",
                 table: "Monitors");
 
             migrationBuilder.DropColumn(

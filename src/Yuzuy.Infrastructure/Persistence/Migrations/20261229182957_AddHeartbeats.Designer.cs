@@ -12,7 +12,7 @@ using Yuzuy.Infrastructure.Persistence;
 namespace Yuzuy.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(YuzuyDbContext))]
-    [Migration("20261229182016_AddHeartbeats")]
+    [Migration("20261229182957_AddHeartbeats")]
     partial class AddHeartbeats
     {
         /// <inheritdoc />
@@ -214,6 +214,10 @@ namespace Yuzuy.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset?>("LastPingAtUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastSignalStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
 
                     b.Property<DateTimeOffset?>("LastSslAlertExpiresAtUtc")
                         .HasColumnType("datetimeoffset");

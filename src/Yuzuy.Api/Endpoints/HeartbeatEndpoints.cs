@@ -98,8 +98,7 @@ public static class HeartbeatEndpoints
     public static IEndpointRouteBuilder MapPingEndpoints(this IEndpointRouteBuilder app)
     {
         var ping = app.MapGroup($"{Extensions.PingPath}/{{token:length({PingToken.Length})}}")
-            .AllowAnonymous()
-            .RequireRateLimiting(RequestLimits.PingPolicy);
+            .AllowAnonymous();
 
         ping.MapPost("", (string token, PingHandler handler, CancellationToken ct) => PingAsync(token, false, handler, ct));
         ping.MapPost("/fail", (string token, PingHandler handler, CancellationToken ct) => PingAsync(token, true, handler, ct));

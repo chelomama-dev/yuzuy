@@ -8,7 +8,7 @@ namespace Yuzuy.Application.Heartbeats;
 
 /// <summary>
 /// Takes a ping. Anyone with the token can send as many as they like, and each recorded one is a row and maybe an
-/// alert to the whole team, so repeated pings only move the deadline and the rest have an hourly cap.
+/// alert to the whole team, so repeated pings only move the deadline and new failures have an hourly cap.
 /// </summary>
 public sealed class PingHandler(
     IHeartbeatRepository heartbeats,
@@ -34,16 +34,19 @@ public sealed class PingHandler(
         var now = clock.GetUtcNow();
         var status = failed ? MonitorStatus.Down : MonitorStatus.Up;
         var nextDeadline = Monitor.PingDeadline(now, target.PeriodSeconds, target.GraceSeconds);
-        var recent = await heartbeats.ListResultTimesAsync(target.MonitorId, now.AddHours(-1), ct);
+        var recent = await heartbeats.ListResultTimesAsync(target.TeamId, target.MonitorId, now.AddHours(-1), ct);
 
-        var isRepeated = target.Status == status && recent.Any(at => at > now - MinRecordGap);
+        var isCapped = recent.Count >= MaxRecordsPerHour;
+        var isRepeated = target.Status == status && (isCapped || recent.Any(at => at > now - MinRecordGap));
         if ((target.IsPaused || isRepeated)
-            && await heartbeats.TryExtendAsync(target.MonitorId, status, now, nextDeadline, ct))
+            && await heartbeats.TryExtendAsync(target.TeamId, target.MonitorId, status, now, nextDeadline, ct))
         {
             return Result.Success();
         }
 
-        if (recent.Count >= MaxRecordsPerHour)
+        // Only new failures are refused. A recovery is always taken, or a healthy job would stay down; there can't be
+        // more of them than failures.
+        if (isCapped && failed)
         {
             return Result.Failure(AppError.TooManyRequests(UserMessages.TooManyRequests));
         }

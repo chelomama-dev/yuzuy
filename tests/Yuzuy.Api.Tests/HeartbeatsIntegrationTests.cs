@@ -148,8 +148,79 @@ public sealed class HeartbeatsIntegrationTests(YuzuyApiFixture fixture) : IAsync
         });
 
         await PingAsync(heartbeat, "/fail", HttpStatusCode.TooManyRequests);
+
+        // The cap never costs a healthy job its deadline or its recovery.
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await PingAsync(heartbeat);
+        Assert.Equal(_clock.Now.AddSeconds(3900), await DeadlineAsync(heartbeat), TimeSpan.FromSeconds(1));
+        await WithDbAsync(db => db.Monitors.Where(m => m.Id == target)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.Status, MonitorStatus.Down)));
+        await PingAsync(heartbeat);
+        Assert.Equal("up", (await GetAsync(heartbeat)).Id("status"));
+
         _clock.Advance(TimeSpan.FromMinutes(61));
         await PingAsync(heartbeat, "/fail");
+    }
+
+    [Fact]
+    public async Task ReleasingTheLease_KeepsADeadlineMovedByAPing()
+    {
+        var heartbeat = await CreateAsync();
+        await PingAsync(heartbeat);
+        _clock.Advance(TimeSpan.FromHours(2));
+        var claimed = Assert.Single(await ClaimAsync());
+        await PingAsync(heartbeat);
+
+        await WithServiceAsync<ICheckStore, bool>(async store =>
+        {
+            await store.RescheduleAsync(claimed, _clock.Now.AddMinutes(1), CancellationToken.None);
+            return true;
+        });
+
+        Assert.Equal(_clock.Now.AddSeconds(3900), await DeadlineAsync(heartbeat), TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task RecoveringWhilePaused_ResolvesTheIncidentOnResume()
+    {
+        var heartbeat = await CreateAsync();
+        await PingAsync(heartbeat, "/fail");
+        await _client.PatchAsync(Url(heartbeat), new { isPaused = true }, HttpStatusCode.OK);
+        await PingAsync(heartbeat);
+
+        var resumed = await _client.PatchAsync(Url(heartbeat), new { isPaused = false }, HttpStatusCode.OK);
+
+        Assert.Equal("up", resumed.Id("status"));
+        Assert.Equal("resolved", (await SingleIncidentAsync()).Id("status"));
+    }
+
+    [Fact]
+    public async Task ResumingAfterTheHistoryIsPruned_StaysDown()
+    {
+        var heartbeat = await CreateAsync();
+        await PingAsync(heartbeat, "/fail");
+        await _client.PatchAsync(Url(heartbeat), new { isPaused = true }, HttpStatusCode.OK);
+        await WithDbAsync(db => db.CheckResults.ExecuteDeleteAsync());
+
+        var resumed = await _client.PatchAsync(Url(heartbeat), new { isPaused = false }, HttpStatusCode.OK);
+
+        Assert.Equal("down", resumed.Id("status"));
+        Assert.Equal("open", (await SingleIncidentAsync()).Id("status"));
+    }
+
+    [Fact]
+    public async Task Projects_CountHeartbeatsApart()
+    {
+        var project = await _client.PostAsync($"/api/teams/{_teamId}/projects", new { name = "Jobs" }, HttpStatusCode.Created);
+        var projectId = project.Id("projectId");
+        await _client.PostAsync(
+            $"/api/teams/{_teamId}/heartbeats", new { projectId, name = "h", periodSeconds = 3600 }, HttpStatusCode.Created);
+
+        var listed = Assert.Single((await _client.GetAsync($"/api/teams/{_teamId}/projects", HttpStatusCode.OK))
+            .GetProperty("projects").EnumerateArray());
+
+        Assert.Equal(0, listed.GetProperty("monitorCount").GetInt32());
+        Assert.Equal(1, listed.GetProperty("heartbeatCount").GetInt32());
     }
 
     [Fact]
@@ -162,7 +233,17 @@ public sealed class HeartbeatsIntegrationTests(YuzuyApiFixture fixture) : IAsync
             await PingAsync(noisy);
         }
 
-        await PingAsync(noisy, "", HttpStatusCode.TooManyRequests);
+        // More than the address allows, and all from the same one: the loop must not take its neighbour down.
+        var refused = 0;
+        for (var i = 0; i < RequestLimits.PingAddressBurst * 2; i++)
+        {
+            using var response = await _job.PostAsync(noisy.Id("pingPath"), null);
+            refused += response.StatusCode == HttpStatusCode.TooManyRequests ? 1 : 0;
+        }
+
+        // A few get through as the token's allowance refills.
+        Assert.InRange(refused, RequestLimits.PingAddressBurst, RequestLimits.PingAddressBurst * 2);
+
         await PingAsync(other);
     }
 
@@ -174,7 +255,7 @@ public sealed class HeartbeatsIntegrationTests(YuzuyApiFixture fixture) : IAsync
         await _client.PatchAsync(Url(heartbeat), new { isPaused = true }, HttpStatusCode.OK);
         _clock.Advance(TimeSpan.FromDays(3));
         Assert.Empty(await ClaimAsync());
-        await PingAsync(heartbeat, "/fail");
+        await PingAsync(heartbeat);
         Assert.Equal("paused", (await GetAsync(heartbeat)).Id("status"));
 
         var resumed = await _client.PatchAsync(Url(heartbeat), new { isPaused = false }, HttpStatusCode.OK);
@@ -291,6 +372,9 @@ public sealed class HeartbeatsIntegrationTests(YuzuyApiFixture fixture) : IAsync
 
     private async Task PingAsync(JsonElement heartbeat, string suffix = "", HttpStatusCode expected = HttpStatusCode.NoContent) =>
         Assert.Equal(expected, (await _job.PostAsync(heartbeat.Id("pingPath") + suffix, null)).StatusCode);
+
+    private async Task<DateTimeOffset> DeadlineAsync(JsonElement heartbeat) =>
+        (await GetAsync(heartbeat)).GetProperty("nextPingDueAt").GetDateTimeOffset();
 
     private async Task<JsonElement> SingleIncidentAsync() =>
         Assert.Single((await _client.GetAsync($"/api/teams/{_teamId}/incidents", HttpStatusCode.OK)).GetProperty("incidents").EnumerateArray());

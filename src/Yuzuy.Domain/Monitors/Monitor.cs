@@ -63,6 +63,11 @@ public sealed class Monitor
     /// <summary>Certificate expiry timestamp associated with <see cref="LastSslAlertThresholdDays"/>.</summary>
     public DateTimeOffset? LastSslAlertExpiresAtUtc { get; private set; }
 
+    /// <summary>
+    /// Heartbeats only: what the last ping or missed deadline said, also while paused. Null before the first ping.
+    /// </summary>
+    public MonitorStatus? LastSignalStatus { get; init; }
+
     /// <summary>When the worker looks at it next. For a heartbeat, the deadline of the next ping.</summary>
     public DateTimeOffset NextRunAtUtc { get; set; }
 
@@ -120,11 +125,11 @@ public sealed class Monitor
         RestartPingDeadline(nowUtc);
     }
 
-    /// <summary>Resumes a heartbeat with a whole period to send the next ping.</summary>
-    public void ResumeHeartbeat(MonitorStatus lastKnownStatus, DateTimeOffset nowUtc)
+    /// <summary>Resumes a heartbeat as its last signal left it, with a whole period to send the next ping.</summary>
+    public void ResumeHeartbeat(DateTimeOffset nowUtc)
     {
         IsPaused = false;
-        Status = lastKnownStatus;
+        Status = LastSignalStatus ?? MonitorStatus.Pending;
         RestartPingDeadline(nowUtc);
     }
 

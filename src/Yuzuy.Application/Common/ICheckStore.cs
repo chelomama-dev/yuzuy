@@ -38,7 +38,7 @@ public interface ICheckStore
         HeartbeatSignal? heartbeat,
         CancellationToken ct);
 
-    /// <summary>Gives the lease back without a result.</summary>
+    /// <summary>Gives the lease back without a result. A heartbeat keeps its deadline if it is later.</summary>
     Task RescheduleAsync(MonitorRef monitor, DateTimeOffset nextRunAtUtc, CancellationToken ct);
 }
 

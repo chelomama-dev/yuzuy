@@ -1,6 +1,7 @@
-using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using Yuzuy.ServiceDefaults;
 
-namespace Yuzuy.ServiceDefaults;
+namespace Yuzuy.Api;
 
 /// <summary>
 /// Keeps heartbeat tokens out of the logs. ASP.NET Core attaches the request path to every log of a request, and takes
@@ -13,7 +14,23 @@ internal sealed class PingTokenScopeProvider : IExternalScopeProvider
 
     private readonly LoggerExternalScopeProvider _inner = new();
 
-    public void ForEachScope<TState>(Action<object?, TState> callback, TState state) => _inner.ForEachScope(callback, state);
+    public void ForEachScope<TState>(Action<object?, TState> callback, TState state)
+    {
+        // The default provider, which this one replaces, adds the trace ids.
+        if (Activity.Current is { } activity)
+        {
+            callback(
+                new KeyValuePair<string, object?>[]
+                {
+                    new("SpanId", activity.SpanId.ToHexString()),
+                    new("TraceId", activity.TraceId.ToHexString()),
+                    new("ParentId", activity.ParentSpanId.ToHexString())
+                },
+                state);
+        }
+
+        _inner.ForEachScope(callback, state);
+    }
 
     public IDisposable Push(object? state) => _inner.Push(IsPing(state) ? Redacted : state);
 

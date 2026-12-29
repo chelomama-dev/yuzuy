@@ -144,6 +144,7 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.Property(m => m.SslIssuer).HasMaxLength(512);
             // The default also covers inserts from an API version that doesn't know the column, during a deploy.
             b.Property(m => m.Kind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(MonitorKind.Http).IsRequired();
+            b.Property(m => m.LastSignalStatus).HasConversion<string>().HasMaxLength(16);
             b.Property(m => m.GraceSeconds).HasDefaultValue(0);
             b.Property(m => m.PingTokenHash).HasColumnType("binary(32)");
             b.HasIndex(m => m.PingTokenHash).IsUnique();

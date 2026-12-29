@@ -12,6 +12,7 @@ using Yuzuy.ServiceDefaults;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.Services.AddSingleton<IExternalScopeProvider, PingTokenScopeProvider>();
 builder.Services.AddProblemDetails();
 // Malformed input is a 400 in every environment; by default Development throws, which surfaces as a 500.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);

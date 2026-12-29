@@ -167,10 +167,12 @@ public sealed class UpdateHeartbeatHandler(
         }
         else if (request.IsPaused.Value is false && monitor.IsPaused)
         {
-            var last = await monitors.ListChecksAsync(teamId, monitorId, 1, ct);
-            // Pings received while paused leave no result, and old results are pruned.
-            var withoutResults = monitor.LastPingAtUtc is null ? MonitorStatus.Pending : MonitorStatus.Up;
-            monitor.ResumeHeartbeat(last.Count > 0 ? last[0].Status : withoutResults, now);
+            monitor.ResumeHeartbeat(now);
+            if (monitor.Status == MonitorStatus.Up)
+            {
+                // The job recovered while paused. Left open, the incident would swallow the next alert.
+                (await heartbeats.GetOpenIncidentAsync(teamId, monitorId, ct))?.Resolve(now);
+            }
         }
 
         await monitors.SaveChangesAsync(ct);

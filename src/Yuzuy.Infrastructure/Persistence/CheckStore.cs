@@ -113,6 +113,11 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                     s.SetProperty(m => m.LastCheckedAtUtc, result.ExecutedAtUtc);
                     s.SetProperty(m => m.LastTotalMs, result.TotalMs);
 
+                    if (heartbeat is not null)
+                    {
+                        s.SetProperty(m => m.LastSignalStatus, result.Status);
+                    }
+
                     if (heartbeat == HeartbeatSignal.Ping)
                     {
                         s.SetProperty(m => m.LastPingAtUtc, result.ExecutedAtUtc);
@@ -192,7 +197,9 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
             .Where(m => m.TeamId == monitor.TeamId && m.Id == monitor.MonitorId)
             .ExecuteUpdateAsync(
                 s => s
-                    .SetProperty(m => m.NextRunAtUtc, nextRunAtUtc)
+                    // A ping may have moved the deadline since the claim; bringing it back would raise a false alert.
+                    .SetProperty(m => m.NextRunAtUtc, m =>
+                        m.Kind == MonitorKind.Heartbeat && m.NextRunAtUtc > nextRunAtUtc ? m.NextRunAtUtc : nextRunAtUtc)
                     .SetProperty(m => m.LockedUntilUtc, (DateTimeOffset?)null),
                 ct);
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Yuzuy.Application.Common;
+using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
 
 namespace Yuzuy.Infrastructure.Persistence;
@@ -34,25 +35,32 @@ public sealed class HeartbeatRepository(YuzuyDbContext db) : IHeartbeatRepositor
             .FirstOrDefaultAsync(ct);
 
     public async Task<IReadOnlyList<DateTimeOffset>> ListResultTimesAsync(
+        Guid teamId,
         Guid monitorId,
         DateTimeOffset sinceUtc,
         CancellationToken ct) =>
         await db.CheckResults
-            .Where(c => c.MonitorId == monitorId && c.ExecutedAtUtc > sinceUtc)
+            .Where(c => c.TeamId == teamId && c.MonitorId == monitorId && c.ExecutedAtUtc > sinceUtc)
             .Select(c => c.ExecutedAtUtc)
             .ToListAsync(ct);
 
+    public Task<Incident?> GetOpenIncidentAsync(Guid teamId, Guid monitorId, CancellationToken ct) =>
+        db.Incidents.FirstOrDefaultAsync(
+            i => i.TeamId == teamId && i.MonitorId == monitorId && i.Status == IncidentStatus.Open, ct);
+
     public async Task<bool> TryExtendAsync(
+        Guid teamId,
         Guid monitorId,
         MonitorStatus status,
         DateTimeOffset pingAtUtc,
         DateTimeOffset nextDeadlineUtc,
         CancellationToken ct) =>
-        await db.Monitors
+        await Heartbeats(teamId)
             .Where(m => m.Id == monitorId && (m.IsPaused || m.Status == status))
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(m => m.LastPingAtUtc, pingAtUtc)
+                    .SetProperty(m => m.LastSignalStatus, status)
                     .SetProperty(m => m.NextRunAtUtc, nextDeadlineUtc)
                     .SetProperty(m => m.LockedUntilUtc, (DateTimeOffset?)null),
                 ct) > 0;
