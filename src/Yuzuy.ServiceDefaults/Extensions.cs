@@ -19,6 +19,9 @@ public static class Extensions
     private const string HealthPath = "/health";
     private const string AlivePath = "/alive";
 
+    /// <summary>Heartbeat pings: <c>/hb/{token}</c>.</summary>
+    public const string PingPath = "/hb";
+
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         builder.ConfigureOpenTelemetry();
@@ -53,9 +56,11 @@ public static class Extensions
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
                     // Probes call the health endpoints every few seconds and would bury the real requests.
+                    // Pings would too, and their path carries a token.
                     .AddAspNetCoreInstrumentation(options => options.Filter = context =>
                         !context.Request.Path.StartsWithSegments(HealthPath)
-                        && !context.Request.Path.StartsWithSegments(AlivePath))
+                        && !context.Request.Path.StartsWithSegments(AlivePath)
+                        && !context.Request.Path.StartsWithSegments(PingPath))
                     // Graph URLs carry the id of the user whose account is being deleted.
                     .AddHttpClientInstrumentation(options => options.FilterHttpRequestMessage = request =>
                         request.RequestUri?.Host != "graph.microsoft.com");

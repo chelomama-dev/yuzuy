@@ -89,6 +89,30 @@ internal sealed class MonitorValidator
         return value ?? 0;
     }
 
+    public int PeriodSeconds(int? value)
+    {
+        if (value is null or < FreePlanLimits.MinIntervalSeconds or > FreePlanLimits.MaxPingPeriodSeconds)
+        {
+            Fail(
+                "periodSeconds",
+                $"Period must be between {FreePlanLimits.MinIntervalSeconds} and {FreePlanLimits.MaxPingPeriodSeconds} seconds.");
+        }
+
+        return value ?? 0;
+    }
+
+    public int GraceSeconds(int? value)
+    {
+        if (value is null or < FreePlanLimits.MinPingGraceSeconds or > FreePlanLimits.MaxPingGraceSeconds)
+        {
+            Fail(
+                "graceSeconds",
+                $"Grace must be between {FreePlanLimits.MinPingGraceSeconds} and {FreePlanLimits.MaxPingGraceSeconds} seconds.");
+        }
+
+        return value ?? 0;
+    }
+
     public int TimeoutMs(int? value)
     {
         if (value is null or < 1000 or > 30000)

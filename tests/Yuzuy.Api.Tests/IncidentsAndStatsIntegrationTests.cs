@@ -374,6 +374,7 @@ public sealed class IncidentsAndStatsIntegrationTests(YuzuyApiFixture fixture)
             new CheckOutcome { HttpStatusCode = status == MonitorStatus.Up ? 200 : 503, TotalMs = 1, ResponseBody = "body" },
             status == MonitorStatus.Up ? null : "full error",
             null,
+            null,
             CancellationToken.None);
         Assert.True(recorded.Recorded);
     }

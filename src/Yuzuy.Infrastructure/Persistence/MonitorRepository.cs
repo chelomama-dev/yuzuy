@@ -7,13 +7,16 @@ namespace Yuzuy.Infrastructure.Persistence;
 
 public sealed class MonitorRepository(YuzuyDbContext db) : IMonitorRepository
 {
+    private IQueryable<Monitor> HttpMonitors(Guid teamId) =>
+        db.Monitors.Where(m => m.TeamId == teamId && m.Kind == MonitorKind.Http);
+
     public async Task<IReadOnlyList<MonitorListItem>> ListAsync(
         Guid teamId,
         Guid? projectId,
         MonitorStatus? status,
         CancellationToken ct)
     {
-        var query = db.Monitors.AsNoTracking().Where(m => m.TeamId == teamId);
+        var query = HttpMonitors(teamId).AsNoTracking();
         if (projectId is not null)
         {
             query = query.Where(m => m.ProjectId == projectId);
@@ -45,12 +48,12 @@ public sealed class MonitorRepository(YuzuyDbContext db) : IMonitorRepository
     }
 
     public Task<Monitor?> GetAsync(Guid teamId, Guid monitorId, CancellationToken ct) =>
-        db.Monitors
+        HttpMonitors(teamId)
             .Include(m => m.Assertions)
-            .FirstOrDefaultAsync(m => m.TeamId == teamId && m.Id == monitorId, ct);
+            .FirstOrDefaultAsync(m => m.Id == monitorId, ct);
 
     public Task<bool> ExistsAsync(Guid teamId, Guid monitorId, CancellationToken ct) =>
-        db.Monitors.AnyAsync(m => m.TeamId == teamId && m.Id == monitorId, ct);
+        HttpMonitors(teamId).AnyAsync(m => m.Id == monitorId, ct);
 
     public Task<int> CountAsync(Guid teamId, CancellationToken ct) =>
         db.Monitors.CountAsync(m => m.TeamId == teamId, ct);
@@ -60,8 +63,8 @@ public sealed class MonitorRepository(YuzuyDbContext db) : IMonitorRepository
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 
     public async Task<bool> DeleteAsync(Guid teamId, Guid monitorId, CancellationToken ct) =>
-        await db.Monitors
-            .Where(m => m.TeamId == teamId && m.Id == monitorId)
+        await HttpMonitors(teamId)
+            .Where(m => m.Id == monitorId)
             .ExecuteDeleteAsync(ct) > 0;
 
     public async Task<IReadOnlyDictionary<Guid, double>> GetUptimeAsync(

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Checks;
+using Yuzuy.Application.Heartbeats;
 using Yuzuy.Application.Incidents;
 using Yuzuy.Application.Me;
 using Yuzuy.Application.Monitors;
@@ -48,6 +49,16 @@ public static class DependencyInjection
         services.AddScoped<CreateMonitorHandler>();
         services.AddScoped<UpdateMonitorHandler>();
         services.AddScoped<DeleteMonitorHandler>();
+
+        services.AddScoped<HeartbeatPresenter>();
+        services.AddScoped<ListHeartbeatsHandler>();
+        services.AddScoped<GetHeartbeatHandler>();
+        services.AddScoped<CreateHeartbeatHandler>();
+        services.AddScoped<UpdateHeartbeatHandler>();
+        services.AddScoped<RotatePingTokenHandler>();
+        services.AddScoped<DeleteHeartbeatHandler>();
+        services.AddScoped<ListHeartbeatEventsHandler>();
+        services.AddScoped<PingHandler>();
 
         services.AddScoped<CheckExecutor>();
         services.AddScoped<CheckNowHandler>();

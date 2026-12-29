@@ -1,4 +1,5 @@
 using Yuzuy.Application.Projects;
+using Yuzuy.Domain.Monitors;
 using Yuzuy.Domain.Projects;
 
 namespace Yuzuy.Application.Common;
@@ -13,7 +14,7 @@ public interface IProjectRepository
 
     Task<int> CountAsync(Guid teamId, CancellationToken ct);
 
-    Task<int> CountMonitorsAsync(Guid teamId, Guid projectId, CancellationToken ct);
+    Task<int> CountMonitorsAsync(Guid teamId, Guid projectId, MonitorKind kind, CancellationToken ct);
 
     void Add(Project project);
 

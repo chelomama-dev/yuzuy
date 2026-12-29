@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Common;
@@ -43,7 +44,39 @@ public sealed class CheckExecutor(
             return null;
         }
 
-        return await RunAsync(monitor, isScheduled: true, ct);
+        return monitor.Kind == MonitorKind.Heartbeat
+            ? await RecordMissedPingAsync(monitor, ct)
+            : await RunAsync(monitor, isScheduled: true, ct);
+    }
+
+    /// <summary>
+    /// The worker only claims a heartbeat once its deadline has passed. Later periods without a ping are recorded too,
+    /// so the history shows every one. Null when a ping arrived meanwhile.
+    /// </summary>
+    private async Task<CheckResult?> RecordMissedPingAsync(Monitor monitor, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var summary = monitor.LastPingAtUtc is { } last
+            ? string.Create(CultureInfo.InvariantCulture, $"No ping arrived in time. Last one: {last.UtcDateTime:yyyy-MM-dd HH:mm} UTC.")
+            : "No ping arrived in time.";
+        var result = new CheckResult
+        {
+            TeamId = monitor.TeamId,
+            MonitorId = monitor.Id,
+            ExecutedAtUtc = now,
+            Status = MonitorStatus.Down,
+            ErrorSummary = summary
+        };
+
+        var recorded = await store.TryRecordAsync(
+            result, new CheckOutcome(), summary, now.AddSeconds(monitor.IntervalSeconds), HeartbeatSignal.Missed, ct);
+        if (!recorded.Recorded)
+        {
+            return null;
+        }
+
+        await alerts.DispatchAllAsync(recorded.Alerts, logger, ct);
+        return result;
     }
 
     private async Task<CheckResult?> RunAsync(Monitor monitor, bool isScheduled, CancellationToken ct)
@@ -78,28 +111,13 @@ public sealed class CheckExecutor(
         };
 
         DateTimeOffset? nextRunAt = isScheduled ? startedAt.AddSeconds(monitor.IntervalSeconds) : null;
-        var recorded = await store.TryRecordAsync(result, outcome, evaluation.ErrorSummary, nextRunAt, ct);
+        var recorded = await store.TryRecordAsync(result, outcome, evaluation.ErrorSummary, nextRunAt, heartbeat: null, ct);
         if (!recorded.Recorded)
         {
             return null;
         }
 
-        foreach (var alert in recorded.Alerts)
-        {
-            try
-            {
-                await alerts.DispatchAsync(alert, ct);
-            }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
-            {
-                logger.LogWarning(
-                    ex,
-                    "Alert dispatch failed for {AlertType} on monitor {MonitorId}.",
-                    alert.TypeKey,
-                    monitor.Id);
-            }
-        }
-
+        await alerts.DispatchAllAsync(recorded.Alerts, logger, ct);
         return result;
     }
 

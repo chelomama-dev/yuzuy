@@ -3,6 +3,10 @@ using Yuzuy.Domain.Monitors;
 
 namespace Yuzuy.Application.Common;
 
+/// <summary>
+/// HTTP monitors. Heartbeats have <see cref="IHeartbeatRepository"/> and their own routes, because the apps already
+/// published expect every monitor to have a URL.
+/// </summary>
 public interface IMonitorRepository
 {
     Task<IReadOnlyList<MonitorListItem>> ListAsync(
@@ -16,7 +20,7 @@ public interface IMonitorRepository
 
     Task<bool> ExistsAsync(Guid teamId, Guid monitorId, CancellationToken ct);
 
-    /// <summary>All the team's monitors, paused ones included.</summary>
+    /// <summary>All the team's monitors, paused ones and heartbeats included.</summary>
     Task<int> CountAsync(Guid teamId, CancellationToken ct);
 
     void Add(Monitor monitor);
