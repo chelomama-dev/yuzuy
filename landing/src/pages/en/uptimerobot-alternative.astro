@@ -7,13 +7,13 @@ import GuideLayout from '../../layouts/GuideLayout.astro';
   guide="uptimerobot"
   title="Open source UptimeRobot alternative — Yuzuy"
   heading="Yuzuy, an open source UptimeRobot alternative"
-  description="Yuzuy and UptimeRobot compared: monitors, APIs, SSL, team access and price. What each one includes for free, and when UptimeRobot is the better choice."
-  updated="2026-12-24"
+  description="Yuzuy and UptimeRobot compared: monitors, APIs, SSL, cron jobs, team access and price. What each one includes for free, and when UptimeRobot is the better choice."
+  updated="2026-12-30"
 >
   <p>
     <strong>Yuzuy is an open source UptimeRobot alternative built for APIs.</strong> Its free plan includes what
-    UptimeRobot keeps for paid ones: validating an API's response, watching SSL certificates and warning you when
-    something is slow. In return, UptimeRobot gives you more free monitors, more kinds of checks and many more
+    UptimeRobot keeps for paid ones: validating an API's response, watching SSL certificates and scheduled
+    jobs, and warning you when something is slow. In return, UptimeRobot gives you more free monitors, more kinds of checks and many more
     integrations.
   </p>
   <p>Yuzuy is ours, so we are not neutral. That is why we also say when we would pick UptimeRobot.</p>
@@ -31,17 +31,19 @@ import GuideLayout from '../../layouts/GuideLayout.astro';
         <tr><th scope="row">Custom headers</th><td>Yes, encrypted</td><td>No, from Solo</td></tr>
         <tr><th scope="row">SSL certificate expiry</th><td>Yes</td><td>No, from Solo</td></tr>
         <tr><th scope="row">Slow response alerts</th><td>Yes</td><td>No, from Solo</td></tr>
+        <tr><th scope="row">Cron jobs and backups (heartbeats)</th><td>Yes</td><td>No, from Solo</td></tr>
         <tr><th scope="row">Teammates with access</th><td>Yes</td><td>No, from Team</td></tr>
         <tr><th scope="row">Ping, port and keyword checks</th><td>HTTP(S) only, with regex for text</td><td>Yes</td></tr>
         <tr><th scope="row">Public status page</th><td>No</td><td>1, basic</td></tr>
         <tr><th scope="row">Integrations</th><td>Email and push on Android</td><td>5, plus its iOS and Android apps</td></tr>
+        <tr><th scope="row">Terminal and AI agents</th><td>CLI with JSON output and an agent skill</td><td>API and MCP server</td></tr>
         <tr><th scope="row">Open source</th><td>Yes, AGPL-3.0</td><td>No</td></tr>
       </tbody>
     </table>
   </div>
   <p>
     UptimeRobot's Solo plan starts at €9 a month billed annually (10 monitors), and Team at €35 (100 monitors and 3
-    users). These figures come from its <a href="https://uptimerobot.com/pricing.md" rel="noopener noreferrer" target="_blank">pricing page</a> on December 24, 2026; check them there before you decide. Yuzuy has no paid plans for now.
+    users). These figures come from its <a href="https://uptimerobot.com/pricing.md" rel="noopener noreferrer" target="_blank">pricing page</a> on December 30, 2026; check them there before you decide. Yuzuy has no paid plans for now.
   </p>
 
   <h2>When to choose UptimeRobot</h2>
@@ -49,7 +51,7 @@ import GuideLayout from '../../layouts/GuideLayout.astro';
     <li><strong>You need checks more often than every 5 minutes.</strong> Its paid plans go down to 15 seconds.</li>
     <li><strong>You want checks from several regions.</strong> Yuzuy checks from a single place, in France.</li>
     <li><strong>You want alerts in Slack, Telegram, PagerDuty, by SMS or by phone call.</strong> Yuzuy only sends email and push on Android.</li>
-    <li><strong>You monitor something other than HTTP:</strong> ping, ports, DNS or scheduled jobs.</li>
+    <li><strong>You monitor something other than HTTP:</strong> ping, ports or DNS.</li>
     <li><strong>You need a public status page</strong> or an iPhone app.</li>
     <li><strong>You want a service with a long track record.</strong> Yuzuy is just starting: version 1.0.0 of its Android app came out in December 2026.</li>
   </ul>
@@ -59,6 +61,8 @@ import GuideLayout from '../../layouts/GuideLayout.astro';
     <li><strong>Your API can fail while returning a 200.</strong> You check the content with JSONPath, regex or headers (<a href="/en/api-returns-200-with-error/">why it matters</a>).</li>
     <li><strong>You want to know what changed.</strong> Every incident compares the last good response with the one that failed.</li>
     <li><strong>You want to know which part is slow.</strong> Every check separates DNS, TCP, TLS and time to first byte.</li>
+    <li><strong>You have jobs without a URL,</strong> such as a cron job or a backup: you get an alert if they fail or don't finish in time.</li>
+    <li><strong>You work in the terminal.</strong> The <a href="/en/#terminal">CLI</a> creates monitors, checks them after a deployment and looks into incidents.</li>
     <li><strong>Several people need access</strong> and you don't want to pay per user to see the same thing.</li>
     <li><strong>You would rather be able to read the code</strong> of the service you give your API credentials to.</li>
   </ul>

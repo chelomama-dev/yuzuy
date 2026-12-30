@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import { guideIds, guides, type GuideId } from '../i18n/guides';
+import { appUrl, githubUrl } from '../i18n/home';
 import { localizedPath, type Lang } from '../i18n/ui';
 
 interface Props {
@@ -55,19 +56,22 @@ const structuredData = {
 ---
 
 <BaseLayout lang={lang} title={title} description={description} path={paths} structuredData={structuredData}>
-  <article class="prose-page">
-    <div class="container prose">
-      <h1>{heading}</h1>
-      <p class="prose-meta">{copy.updated} <time datetime={updated}>{updatedText}</time></p>
-
+  <article>
+    <header class="band band-yuzu guide-head">
+      <div class="container">
+        <h1>{heading}</h1>
+        <p>{copy.updated} <time datetime={updated}>{updatedText}</time></p>
+      </div>
+    </header>
+    <div class="container prose prose-page">
       <slot />
 
       <aside class="guide-cta">
         <h2>{copy.ctaTitle}</h2>
         <p>{copy.ctaText}</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://app.getyuzuy.com">{copy.ctaButton}</a>
-          <a class="btn btn-secondary" href="https://github.com/chelomama-dev/yuzuy" rel="noopener noreferrer" target="_blank">{copy.code}</a>
+          <a class="btn btn-primary" href={appUrl}>{copy.ctaButton}</a>
+          <a class="btn btn-text" href={githubUrl} rel="noopener noreferrer" target="_blank">{copy.code}</a>
         </div>
       </aside>
 

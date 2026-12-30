@@ -8,7 +8,7 @@ Static landing page and Google Play legal pages (`/privacy`, `/delete-account`,
 Spanish lives at the root (`src/pages/*.astro`) and English under `/en/`
 (`src/pages/en/*.astro`); the shared header, footer and switcher strings are in
 `src/i18n/ui.ts`, and the home page copy for both languages is in
-`src/components/Home.astro`. A first visit follows the browser language and the
+`src/i18n/home.ts`. A first visit follows the browser language and the
 switcher's choice is remembered. Every text change goes into both
 languages; for the legal pages the Spanish text prevails.
 
@@ -33,8 +33,8 @@ date.
 
 - `public/robots.txt` lets every crawler in and points to the sitemap Astro generates. Having our own file also
   replaces the one Cloudflare serves when a site has none.
-- `src/components/Home.astro` publishes schema.org data (JSON-LD). Keep it, and the free plan limits next to it, true
-  to `FreePlanLimits.cs`.
+- `src/i18n/home.ts` feeds the home page, its schema.org data (JSON-LD) and `/llms.txt`, the plain summary for AI
+  assistants. Keep its limits true to `FreePlanLimits.cs`, and `cliInstall` on the latest CLI release.
 - Internal links end in `/`, the URL Cloudflare serves without a redirect.
 - `public/og-es.png` and `public/og-en.png` are the previews shown when a link is shared. Their sources are in `og/`;
   export them again at 1200×630, with the site fonts, after a change: social networks don't render SVG.

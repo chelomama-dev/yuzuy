@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { LANGUAGE_STORAGE_KEY, LANGS, localizedPath, ui, type Lang, type PagePath } from '../i18n/ui';
 import { guideIds, guides } from '../i18n/guides';
+import { appUrl, cliUrl, githubUrl, playStoreUrl } from '../i18n/home';
 
 interface Props {
   lang: Lang;
@@ -24,6 +25,10 @@ const switchPath = localizedPath(otherLang, path ?? '/');
 const ogImageUrl = new URL(`/og-${lang}.png`, site).toString();
 const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
 const current = (p: string) => (currentPath === href(p) ? 'page' : undefined);
+const sections = (['detects', 'terminal', 'plan', 'faq'] as const).map((id) => ({
+  href: `${href('/')}#${t.anchors[id]}`,
+  label: t.nav[id],
+}));
 ---
 
 <!doctype html>
@@ -59,6 +64,7 @@ const current = (p: string) => (currentPath === href(p) ? 'page' : undefined);
     {alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={a.url} />)}
     {path && <link rel="alternate" hreflang="x-default" href={new URL(localizedPath('en', path), site).toString()} />}
 
+    <meta name="theme-color" content="#d9e021" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
@@ -92,29 +98,33 @@ const current = (p: string) => (currentPath === href(p) ? 'page' : undefined);
     <a class="skip-link" href={`#${t.contentAnchor}`}>{t.skipToContent}</a>
 
     <header class="site-header">
-      <div class="container header-inner">
-        <a class="brand" href={href('/')}>
-          <img src="/icon-512.png" alt="" width="28" height="28" />
-          <span>Yuzuy</span>
-        </a>
+      <a class="brand" href={href('/')}>
+        <img src="/icon-512.png" alt="" width="52" height="52" />
+        <span>Yuzuy</span>
+      </a>
+      <div class="header-side">
         <nav class="nav" aria-label={t.mainNav}>
-          <a href={`${href('/')}#${t.featuresAnchor}`}>{t.nav.features}</a>
-          <a href={`${href('/')}#${t.securityAnchor}`}>{t.nav.security}</a>
-          <a href={href('/privacy')} aria-current={current('/privacy')}>{t.nav.privacy}</a>
-          <a href={href('/delete-account')} aria-current={current('/delete-account')}>{t.nav.deleteAccount}</a>
-          <a href="https://github.com/chelomama-dev/yuzuy" rel="noopener noreferrer" target="_blank">GitHub</a>
-          <a
-            class="nav-lang"
-            href={switchPath}
-            hreflang={otherLang}
-            lang={otherLang}
-            title={t.switchTitle}
-            data-lang-switch={otherLang}
-          >
-            {t.switchLabel}
-          </a>
-          <a class="nav-cta" href="https://app.getyuzuy.com">{t.nav.openWebApp}</a>
+          {sections.map((l) => <a href={l.href}>{l.label}</a>)}
         </nav>
+        <a
+          class="nav-lang"
+          href={switchPath}
+          hreflang={otherLang}
+          lang={otherLang}
+          title={t.switchTitle}
+          aria-label={t.switchLabel}
+          data-lang-switch={otherLang}>{otherLang.toUpperCase()}</a
+        >
+        <a class="btn btn-yuzu btn-small" href={appUrl}>{t.nav.openWebApp}</a>
+        <details class="menu">
+          <summary>{t.menu}</summary>
+          <nav aria-label={t.mainNav}>
+            {sections.map((l) => <a href={l.href}>{l.label}</a>)}
+            <a class="menu-lang" href={switchPath} hreflang={otherLang} lang={otherLang} data-lang-switch={otherLang}>
+              {t.switchLabel}
+            </a>
+          </nav>
+        </details>
       </div>
     </header>
 
@@ -124,15 +134,20 @@ const current = (p: string) => (currentPath === href(p) ? 'page' : undefined);
 
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span>© {new Date().getFullYear()} Yuzuy · {t.footerTagline}</span>
-        <nav class="footer-links" aria-label={t.guides}>
+        <p>© {new Date().getFullYear()} Yuzuy<br />{t.footerTagline}</p>
+        <nav aria-label={t.guides}>
           {guideIds.map((id) => <a href={localizedPath(lang, guides[id].paths)}>{guides[id].title[lang]}</a>)}
         </nav>
-        <div class="footer-links">
-          <a href={href('/privacy')}>{t.footer.privacy}</a>
-          <a href={href('/terms')}>{t.footer.terms}</a>
-          <a href={href('/delete-account')}>{t.footer.deleteAccount}</a>
+        <div>
+          <a href={githubUrl} rel="noopener noreferrer" target="_blank">GitHub</a>
+          <a href={playStoreUrl} rel="noopener noreferrer" target="_blank">Google Play</a>
+          <a href={cliUrl} rel="noopener noreferrer" target="_blank">CLI</a>
           <a href="mailto:hola@getyuzuy.com">hola@getyuzuy.com</a>
+        </div>
+        <div>
+          <a href={href('/privacy')} aria-current={current('/privacy')}>{t.footer.privacy}</a>
+          <a href={href('/terms')} aria-current={current('/terms')}>{t.footer.terms}</a>
+          <a href={href('/delete-account')} aria-current={current('/delete-account')}>{t.footer.deleteAccount}</a>
         </div>
       </div>
     </footer>
@@ -145,6 +160,16 @@ const current = (p: string) => (currentPath === href(p) ? 'page' : undefined);
             localStorage.setItem(storageKey, link.getAttribute('data-lang-switch'));
           } catch (e) {}
         });
+      });
+      // The small-screen menu closes on choosing a link, on Escape and on clicking elsewhere.
+      var menu = document.querySelector('.menu');
+      document.addEventListener('click', function (event) {
+        if (!menu.contains(event.target) || event.target.closest('a')) menu.open = false;
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || !menu.open) return;
+        menu.open = false;
+        menu.querySelector('summary').focus();
       });
     </script>
   </body>
