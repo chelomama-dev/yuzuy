@@ -2,184 +2,28 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { localizedPath, ui, type Lang } from '../i18n/ui';
 import { guideIds, guides } from '../i18n/guides';
+import { accessTokensUrl, appUrl, cliInstall, cliUrl, githubUrl, home, playStoreUrl } from '../i18n/home';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
-const anchors = ui[lang];
-const playStoreUrl = 'https://play.google.com/store/apps/details?id=dev.chelomama.yuzuy';
-const githubUrl = 'https://github.com/chelomama-dev/yuzuy';
+const anchors = ui[lang].anchors;
+const copy = home[lang];
 
-const copy = {
-  es: {
-    title: 'Yuzuy — Monitorización de APIs, webs y SSL open source',
-    description:
-      'Monitoriza gratis tus APIs y webs 24/7: caídas, errores ocultos tras un 200 OK, latencia y certificados SSL. Open source, en la web y en Android.',
-    eyebrow: 'Monitorización 24/7 · Web y Android',
-    heading: 'Monitoriza tus APIs más allá del 200 OK.',
-    lead: 'Yuzuy es una herramienta open source de monitorización de APIs y webs. Detecta regresiones de contrato, degradaciones de latencia antes de una caída, certificados SSL próximos a caducar y te muestra el diff exacto de la incidencia, en el navegador o en tu móvil.',
-    startWeb: 'Empezar en la web',
-    getAndroid: 'Descargar para Android',
-    viewCode: 'Ver código en GitHub',
-    meta: 'Gratis · Sin rastreadores · Código abierto (AGPL-3.0)',
-    previewLabel: 'Vista previa de una comprobación de Yuzuy',
-    latencyTitle: 'Desglose de latencia',
-    diffTitle: 'Diff móvil · Último OK vs. Fallo',
-    featuresTitle: 'Diseñada para desarrolladores y equipos pequeños',
-    featuresLead: 'Señal técnica clara en segundos desde el teléfono, sin paneles sobrecargados ni suites empresariales.',
-    features: [
-      {
-        kicker: 'Contratos',
-        title: 'Aserciones combinables',
-        text: 'Valida código HTTP, expresiones JSONPath, regex en el cuerpo, cabeceras, latencia máxima y días de validez SSL. Detecta errores envueltos en un 200 OK.',
-      },
-      {
-        kicker: 'Telemetría real',
-        title: 'DNS, TCP, TLS y TTFB',
-        text: 'Cada comprobación mide fase a fase dónde está el cuello de botella y marca el monitor como DEGRADED antes de que caiga del todo.',
-      },
-      {
-        kicker: 'Certificados',
-        title: 'Vigilancia SSL automática',
-        text: 'Inspección directa del certificado X.509 del servidor con avisos anticipados a 14, 7 y 1 día de su caducidad.',
-      },
-      {
-        kicker: 'Alertas',
-        title: 'Push y email al caer y al recuperarse',
-        text: 'Te avisamos con una notificación push y un email cuando un monitor falla y otra vez cuando se recupera. Desde la alerta ves el diff entre la última respuesta correcta y la fallida, y confirmas la incidencia para que tu equipo sepa quién la atiende.',
-      },
-      {
-        kicker: 'Equipos',
-        title: 'Multi-equipo y horas de silencio',
-        text: 'Organiza monitores por equipo y proyecto con invitaciones verificadas por correo, roles y horas de silencio personales en tu zona horaria.',
-      },
-      {
-        kicker: 'Productividad',
-        title: 'Importación desde cURL',
-        text: 'Pega un comando cURL para rellenar método, URL, cabeceras y cuerpo en segundos, o ejecuta una comprobación inmediata desde Azure o tu dispositivo.',
-      },
-    ],
-    securityTitle: 'Privacidad y seguridad por defecto',
-    securityLead: 'Construida sobre .NET 10, Azure y Flutter con el principio de mínimos datos y máxima transparencia.',
-    trust: [
-      {
-        title: 'Secretos de monitores cifrados en reposo',
-        text: 'Las cabeceras sensibles (Authorization, X-API-Key) y los cuerpos de petición se cifran con Azure Key Vault y nunca se devuelven en texto plano.',
-      },
-      {
-        title: 'Protección SSRF a nivel de socket',
-        text: 'El worker valida cada dirección IP resuelta antes de abrir la conexión, bloqueando rangos privados, loopback y metadatos cloud incluso tras redirecciones.',
-      },
-      {
-        title: 'Aislamiento estricto por equipo',
-        text: 'Cada recurso pertenece a un equipo y exige pertenencia verificada. Los usuarios ajenos siempre reciben 404 para evitar enumeración de identificadores.',
-      },
-      {
-        title: 'Sin anuncios ni analítica de terceros',
-        text: 'Firebase se utiliza exclusivamente para entregar notificaciones push. Puedes eliminar tu cuenta y todos tus datos desde Ajustes o desde esta web.',
-      },
-    ],
-    planTitle: 'Gratis para tus proyectos y tu equipo',
-    planLead: 'Hoy Yuzuy tiene un único plan, y es gratuito. No pedimos tarjeta.',
-    plan: [
-      { title: '20 monitores por equipo', text: 'APIs, webs y certificados SSL, con todas las aserciones.' },
-      { title: 'Comprobaciones desde cada 5 minutos', text: 'Las 24 horas, y con reintentos de confirmación antes de avisarte.' },
-      { title: '10 comprobaciones manuales al día', text: 'Por persona, desde Azure. Desde tu propio móvil no hay límite.' },
-      { title: 'Alertas y equipos incluidos', text: 'Email, push en Android, incidencias con diff e invitaciones a tu equipo.' },
-    ],
-    androidTitle: 'Yuzuy 1.0.0, ya en Google Play',
-    androidLeadBefore:
-      'Instala la app de Android gratis y recibe las alertas en tu móvil. Usa la misma cuenta que en la web, con los mismos equipos y monitores. Si algo no funciona, escríbenos a ',
-    openPlayStore: 'Ver en Google Play',
-    readPrivacy: 'Leer política de privacidad',
-  },
-  en: {
-    title: 'Yuzuy — Open source API, website and SSL monitoring',
-    description:
-      'Free 24/7 monitoring for your APIs and websites: outages, errors hidden behind a 200 OK, latency and SSL certificates. Open source, on the web and Android.',
-    eyebrow: '24/7 monitoring · Web and Android',
-    heading: 'Monitor your APIs beyond 200 OK.',
-    lead: 'Yuzuy is an open source monitoring tool for APIs and websites. It catches contract regressions, latency that degrades before an outage and SSL certificates about to expire, and shows you the exact diff of the incident, in your browser or on your phone.',
-    startWeb: 'Start on the web',
-    getAndroid: 'Get the Android app',
-    viewCode: 'View the code on GitHub',
-    meta: 'Free · No trackers · Open source (AGPL-3.0)',
-    previewLabel: 'Preview of a Yuzuy check',
-    latencyTitle: 'Latency breakdown',
-    diffTitle: 'Mobile diff · Last OK vs. failure',
-    featuresTitle: 'Built for developers and small teams',
-    featuresLead: 'A clear technical signal in seconds from your phone, without cluttered dashboards or enterprise suites.',
-    features: [
-      {
-        kicker: 'Contracts',
-        title: 'Combinable assertions',
-        text: 'Check the HTTP status, JSONPath expressions, regex on the body, headers, maximum latency and days of SSL validity. Catches errors wrapped in a 200 OK.',
-      },
-      {
-        kicker: 'Real telemetry',
-        title: 'DNS, TCP, TLS and TTFB',
-        text: 'Every check measures each phase to find the bottleneck, and marks the monitor DEGRADED before it goes down completely.',
-      },
-      {
-        kicker: 'Certificates',
-        title: 'Automatic SSL watch',
-        text: "Direct inspection of the server's X.509 certificate, with early warnings 14, 7 and 1 day before it expires.",
-      },
-      {
-        kicker: 'Alerts',
-        title: 'Push and email when it fails and recovers',
-        text: 'You get a push notification and an email when a monitor fails, and again when it recovers. From the alert you see the diff between the last good response and the failed one, and you acknowledge the incident so your team knows who is on it.',
-      },
-      {
-        kicker: 'Teams',
-        title: 'Multiple teams and quiet hours',
-        text: 'Organize monitors by team and project, with email-verified invitations, roles and personal quiet hours in your time zone.',
-      },
-      {
-        kicker: 'Productivity',
-        title: 'Import from cURL',
-        text: 'Paste a cURL command to fill in the method, URL, headers and body in seconds, or run a check right away from Azure or from your device.',
-      },
-    ],
-    securityTitle: 'Private and secure by default',
-    securityLead: 'Built on .NET 10, Azure and Flutter, collecting as little data as possible and being open about it.',
-    trust: [
-      {
-        title: 'Monitor secrets encrypted at rest',
-        text: 'Sensitive headers (Authorization, X-API-Key) and request bodies are encrypted with Azure Key Vault and are never returned in plain text.',
-      },
-      {
-        title: 'Socket-level SSRF protection',
-        text: 'The worker checks every resolved IP address before opening the connection, blocking private ranges, loopback and cloud metadata, even after redirects.',
-      },
-      {
-        title: 'Strict team isolation',
-        text: 'Every resource belongs to a team and requires verified membership. Outsiders always get a 404, so IDs cannot be probed.',
-      },
-      {
-        title: 'No ads and no third-party analytics',
-        text: 'Firebase is used only to deliver push notifications. You can delete your account and all your data from Settings or from this website.',
-      },
-    ],
-    planTitle: 'Free for your projects and your team',
-    planLead: 'Yuzuy has a single plan today, and it is free. No card required.',
-    plan: [
-      { title: '20 monitors per team', text: 'APIs, websites and SSL certificates, with every kind of assertion.' },
-      { title: 'Checks as often as every 5 minutes', text: 'Around the clock, with confirmation retries before you get an alert.' },
-      { title: '10 manual checks a day', text: 'Per person, from Azure. From your own phone there is no limit.' },
-      { title: 'Alerts and teams included', text: 'Email, push on Android, incidents with a diff and team invitations.' },
-    ],
-    androidTitle: 'Yuzuy 1.0.0 is out on Google Play',
-    androidLeadBefore:
-      'Install the Android app for free and get alerts on your phone. It uses the same account as the web app, with the same teams and monitors. If something does not work, write to ',
-    openPlayStore: 'View on Google Play',
-    readPrivacy: 'Read the privacy policy',
-  },
-}[lang];
+const actionsExample = `- run: yuzuy monitors pause "Payments API"
+- run: ./deploy.sh
+- if: always()
+  run: yuzuy monitors resume "Payments API"
+- run: yuzuy monitors check "Payments API"`;
+const agentExample = `mkdir -p ~/.claude/skills/yuzuy
+yuzuy skill > ~/.claude/skills/yuzuy/SKILL.md
+
+yuzuy incidents list --status open --json`;
 
 const site = Astro.site ?? new URL('https://getyuzuy.com');
+const pageUrl = new URL(localizedPath(lang, '/'), site).toString();
 const organizationId = new URL('/#organization', site).toString();
 const structuredData = {
   '@context': 'https://schema.org',
@@ -191,7 +35,7 @@ const structuredData = {
       url: site.toString(),
       logo: new URL('/icon-512.png', site).toString(),
       email: 'hola@getyuzuy.com',
-      sameAs: [githubUrl],
+      sameAs: [githubUrl, playStoreUrl],
     },
     {
       '@type': 'WebSite',
@@ -203,16 +47,26 @@ const structuredData = {
     {
       '@type': 'SoftwareApplication',
       name: 'Yuzuy',
-      description: copy.description,
-      url: new URL(localizedPath(lang, '/'), site).toString(),
+      description: copy.summary,
+      url: pageUrl,
       applicationCategory: 'DeveloperApplication',
-      operatingSystem: 'Web, Android',
+      operatingSystem: 'Web, Android, Linux, macOS, Windows',
       installUrl: playStoreUrl,
       license: 'https://www.gnu.org/licenses/agpl-3.0.html',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' },
-      featureList: copy.features.map((f) => f.title),
+      featureList: copy.plan.includes,
       publisher: { '@id': organizationId },
+    },
+    {
+      '@type': 'FAQPage',
+      url: pageUrl,
+      inLanguage: lang,
+      mainEntity: copy.faq.map((f) => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: { '@type': 'Answer', text: f.answer },
+      })),
     },
   ],
 };
@@ -220,172 +74,236 @@ const structuredData = {
 
 <BaseLayout lang={lang} title={copy.title} description={copy.description} path="/" structuredData={structuredData}>
   <section class="hero">
-    <div class="container hero-grid">
-      <div>
-        <p class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          {copy.eyebrow}
-        </p>
-        <h1>{copy.heading}</h1>
-        <p class="hero-lead">{copy.lead}</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="https://app.getyuzuy.com">{copy.startWeb}</a>
-          <a class="btn btn-secondary" href={playStoreUrl} rel="noopener noreferrer" target="_blank">{copy.getAndroid}</a>
-          <a class="btn btn-secondary" href={githubUrl} rel="noopener noreferrer" target="_blank">{copy.viewCode}</a>
-        </div>
-        <p class="hero-meta">{copy.meta}</p>
+    <div class="split">
+      <h1>
+        <span class="say-good">{copy.hero.good[0]} <br />{copy.hero.good[1]}</span>{' '}
+        <span class="say-bad">{copy.hero.bad[0]} <br />{copy.hero.bad[1]}</span>
+      </h1>
+      <div class="response response-good">
+        <pre><code>{'HTTP/1.1 200 OK\n'}<span class="wide">{'\n'}</span>{'{\n  "status": "ok",\n'}<span class="wide">{'  "orders": 128,\n'}</span>{'  "gateway": "ready"\n}'}</code></pre>
+        <p class="verdict">{copy.hero.goodVerdict}</p>
       </div>
-
-      <aside class="telemetry-panel" aria-label={copy.previewLabel}>
-        <div class="telemetry-head">
-          <div class="endpoint-label mono">
-            <span class="method-pill">POST</span>
-            <span>api.acme.dev/v1/checkout</span>
-          </div>
-          <span class="status-pill status-degraded mono">DEGRADED · 612 ms</span>
-        </div>
-
-        <div class="telemetry-body">
-          <div>
-            <p class="timing-block-title mono">{copy.latencyTitle}</p>
-            <div class="waterfall mono">
-              <div class="waterfall-row">
-                <span>DNS</span>
-                <div class="waterfall-track"><span class="waterfall-bar bar-dns"></span></div>
-                <span>14 ms</span>
-              </div>
-              <div class="waterfall-row">
-                <span>TCP</span>
-                <div class="waterfall-track"><span class="waterfall-bar bar-tcp"></span></div>
-                <span>28 ms</span>
-              </div>
-              <div class="waterfall-row">
-                <span>TLS</span>
-                <div class="waterfall-track"><span class="waterfall-bar bar-tls"></span></div>
-                <span>49 ms</span>
-              </div>
-              <div class="waterfall-row">
-                <span>TTFB</span>
-                <div class="waterfall-track"><span class="waterfall-bar bar-ttfb"></span></div>
-                <span>521 ms</span>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <p class="timing-block-title mono">{copy.diffTitle}</p>
-            <div class="diff-box mono">
-              <span class="diff-line diff-ok">- &#123; "status": "ok", "gateway": "ready" &#125;</span>
-              <span class="diff-line diff-fail">+ &#123; "status": "error", "code": "UPSTREAM_TIMEOUT" &#125;</span>
-            </div>
-          </div>
-
-          <div class="assertion-row mono">
-            <span class="assertion-tag">HTTP 200</span>
-            <span class="assertion-tag">$.status == "ok"</span>
-            <span class="assertion-tag">TTFB &lt; 500ms</span>
-            <span class="assertion-tag">SSL &gt; 14d (42d)</span>
-          </div>
-        </div>
-      </aside>
-    </div>
-  </section>
-
-  <section id={anchors.featuresAnchor} class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>{copy.featuresTitle}</h2>
-        <p class="section-lead">{copy.featuresLead}</p>
-      </div>
-
-      <div class="feature-grid">
-        {
-          copy.features.map((f) => (
-            <article class="feature-card">
-              <span class="feature-kicker">{f.kicker}</span>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </article>
-          ))
-        }
+      <div class="response response-bad">
+        <pre><code>{'HTTP/1.1 200 OK\n'}<span class="wide">{'\n'}</span>{'{\n  '}<span class="difference">"status": "error"<svg viewBox="0 0 370 76" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M40 44C52 6 330 0 352 32 372 68 60 80 22 54 6 38 60 14 150 10" /></svg></span>{',\n'}<span class="wide">{'  "orders": 128,\n'}</span>{'  "gateway": "ready"\n}'}</code></pre>
+        <p class="verdict">{copy.hero.badVerdict}</p>
       </div>
     </div>
-  </section>
 
-  <section id={anchors.securityAnchor} class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>{copy.securityTitle}</h2>
-        <p class="section-lead">{copy.securityLead}</p>
-      </div>
-
-      <div class="trust-grid">
-        {
-          copy.trust.map((item) => (
-            <div class="trust-item">
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section id="plan" class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>{copy.planTitle}</h2>
-        <p class="section-lead">{copy.planLead}</p>
-      </div>
-
-      <div class="trust-grid">
-        {
-          copy.plan.map((item) => (
-            <div class="trust-item">
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section id="guides" class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>{anchors.guides}</h2>
-      </div>
-
-      <div class="feature-grid">
-        {
-          guideIds.map((id) => (
-            <article class="feature-card">
-              <h3>
-                <a href={localizedPath(lang, guides[id].paths)}>{guides[id].title[lang]}</a>
-              </h3>
-              <p>{guides[id].summary[lang]}</p>
-            </article>
-          ))
-        }
-      </div>
-    </div>
-  </section>
-
-  <section id="android" class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>{copy.androidTitle}</h2>
-        <p class="section-lead">
-          {copy.androidLeadBefore}<a href="mailto:hola@getyuzuy.com">hola@getyuzuy.com</a>.
-        </p>
-      </div>
-
+    <div class="hero-offer container">
+      <p>{copy.hero.lead}</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href={playStoreUrl} rel="noopener noreferrer" target="_blank">{copy.openPlayStore}</a>
-        <a class="btn btn-secondary" href={localizedPath(lang, '/privacy')}>{copy.readPrivacy}</a>
+        <a class="btn btn-primary" href={appUrl}>{copy.hero.signUp}</a>
+        <a class="btn btn-text" href={playStoreUrl} rel="noopener noreferrer" target="_blank">Android</a>
+        <a class="btn btn-text" href={`#${anchors.terminal}`}>{copy.hero.terminal}</a>
       </div>
     </div>
   </section>
+
+  <section id={anchors.detects} class="section container">
+    <div class="section-header">
+      <h2>{copy.detects.title}</h2>
+      <p>{copy.detects.lead}</p>
+    </div>
+    <table class="detects">
+      <thead>
+        <tr>{copy.detects.columns.map((c) => <th scope="col">{c}</th>)}</tr>
+      </thead>
+      <tbody>
+        {
+          copy.detects.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.failure}</th>
+              <td data-label={copy.detects.columns[1]}>{row.basic}</td>
+              <td data-label={copy.detects.columns[2]}>{row.yuzuy}</td>
+              <td><span class={`status status-${row.tone}`}>{row.verdict}</span></td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <section class="band band-yuzu">
+    <div class="section container incident">
+      <div>
+        <h2>{copy.incident.title}</h2>
+        <p class="lead">{copy.incident.lead}</p>
+        <ol class="steps">
+          {
+            copy.incident.steps.map((step) => (
+              <li>
+                <strong>{step.title}</strong>
+                {step.text}
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <figure class="phases">
+        <h3>{copy.incident.exampleTitle}</h3>
+        <table>
+          <thead>
+            <tr><td></td><th scope="col">{copy.incident.before}</th><th scope="col">{copy.incident.now}</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">DNS</th><td>14 ms</td><td>13 ms</td></tr>
+            <tr><th scope="row">TCP</th><td>28 ms</td><td>29 ms</td></tr>
+            <tr><th scope="row">TLS</th><td>49 ms</td><td>47 ms</td></tr>
+            <tr class="slow"><th scope="row">TTFB</th><td>118 ms</td><td><mark>1140 ms</mark></td></tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">Total</th><td>220 ms</td><td>1240 ms</td></tr>
+          </tfoot>
+        </table>
+        <figcaption>{copy.incident.exampleNote}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id={anchors.terminal} class="band band-black">
+    <div class="section container">
+      <div class="terminal-top">
+        <div>
+          <h2>{copy.terminal.title}</h2>
+          <p class="lead">{copy.terminal.lead}</p>
+        </div>
+        <pre class="session" tabindex="0" role="region" aria-label={copy.terminal.session}><code><span class="prompt">$</span> yuzuy monitors check "Payments API"
+Monitor:  Payments API
+Status:   <span class="down">down</span>
+HTTP:     200
+Total:    182 ms
+Error:    jsonPath $.status equals ok failed.
+<span class="prompt">$</span> echo $?
+5</code></pre>
+      </div>
+
+      <div class="install">
+        <code id="cli-install" tabindex="0">{cliInstall}</code>
+        <button class="btn btn-primary" type="button" data-copy="cli-install" data-copied={copy.terminal.copied} hidden>
+          {copy.terminal.copy}
+        </button>
+      </div>
+      <p class="install-note">
+        {copy.terminal.signIn[0]}<a href={accessTokensUrl}>{copy.terminal.signIn[1]}</a>{copy.terminal.signIn[2]}
+        {' '}{copy.terminal.windows}
+        {' '}<a href={cliUrl} rel="noopener noreferrer" target="_blank">{copy.terminal.docs}</a>
+      </p>
+
+      <div class="uses">
+        <div>
+          <h3>{copy.terminal.ciTitle}</h3>
+          <p>{copy.terminal.ciText}</p>
+          <pre tabindex="0" role="region" aria-label="GitHub Actions"><code>{actionsExample}</code></pre>
+        </div>
+        <div>
+          <h3>{copy.terminal.agentTitle}</h3>
+          <p>{copy.terminal.agentText}</p>
+          <pre tabindex="0" role="region" aria-label="SKILL.md"><code>{agentExample}</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id={anchors.plan} class="section container">
+    <div class="section-header">
+      <h2>{copy.plan.title}</h2>
+      <p>{copy.plan.lead}</p>
+    </div>
+    <div class="plan">
+      <div>
+        <h3>{copy.plan.includesTitle}</h3>
+        <ul>{copy.plan.includes.map((item) => <li>{item}</li>)}</ul>
+      </div>
+      <div>
+        <h3>{copy.plan.missingTitle}</h3>
+        <ul>{copy.plan.missing.map((item) => <li>{item}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section id={anchors.security} class="section section-ruled container aside-layout">
+    <div>
+      <h2>{copy.security.title}</h2>
+      <a href={localizedPath(lang, '/privacy')}>{copy.security.privacy}</a>
+    </div>
+    <dl class="security">
+      {
+        copy.security.items.map((item) => (
+          <div>
+            <dt>{item.title}</dt>
+            <dd>{item.text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <section id={anchors.faq} class="section section-ruled container aside-layout">
+    <h2>{copy.faqTitle}</h2>
+    <div class="faq">
+      {
+        copy.faq.map((f, i) => (
+          <details open={i === 0}>
+            <summary><h3>{f.question}</h3></summary>
+            <p>
+              {f.answer}
+              {f.guide && <> <a href={localizedPath(lang, guides[f.guide].paths)}>{copy.readMore}<span class="visually-hidden">: {guides[f.guide].title[lang]}</span></a></>}
+            </p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="guides" class="section section-ruled container aside-layout">
+    <h2>{copy.guidesTitle}</h2>
+    <ul class="guides">
+      {
+        guideIds.map((id) => (
+          <li>
+            <a href={localizedPath(lang, guides[id].paths)}>{guides[id].title[lang]}</a>
+            <span>{guides[id].summary[lang]}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="close-frame">
+    <div class="close">
+      <div class="close-main">
+        <h2>{copy.close.title}</h2>
+        <p>{copy.close.lead}</p>
+        <a class="btn btn-primary" href={appUrl}>{copy.hero.signUp}</a>
+      </div>
+      <div class="close-side">
+        <h3>{copy.close.elsewhere}</h3>
+        <ul>
+          <li><a href={playStoreUrl} rel="noopener noreferrer" target="_blank">{copy.close.android}</a></li>
+          <li><a href={`#${anchors.terminal}`}>CLI</a></li>
+          <li><a href={githubUrl} rel="noopener noreferrer" target="_blank">{copy.close.code}</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // The button only appears where it can work.
+    document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+      const source = document.getElementById(button.dataset.copy ?? '');
+      if (!source || !navigator.clipboard) return;
+      const label = button.textContent;
+      button.hidden = false;
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(source.textContent ?? '');
+          button.textContent = button.dataset.copied ?? label;
+          setTimeout(() => (button.textContent = label), 2000);
+        } catch {
+          // Clipboard refused: select the command so it can be copied by hand.
+          getSelection()?.selectAllChildren(source);
+        }
+      });
+    });
+  </script>
 </BaseLayout>

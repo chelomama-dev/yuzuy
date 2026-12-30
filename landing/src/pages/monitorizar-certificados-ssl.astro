@@ -8,7 +8,7 @@ import GuideLayout from '../layouts/GuideLayout.astro';
   title="Monitorizar certificados SSL y su caducidad — Yuzuy"
   heading="Cómo monitorizar certificados SSL antes de que caduquen"
   description="Comprueba cuándo caduca un certificado SSL con un comando y recibe avisos gratis 14, 7 y 1 día antes. Con los nuevos plazos de validez hasta 2029."
-  updated="2026-12-24"
+  updated="2026-12-30"
 >
   <p>
     <strong>Para monitorizar un certificado SSL, conéctate al servidor cada cierto tiempo, lee la fecha de caducidad
@@ -72,6 +72,6 @@ import GuideLayout from '../layouts/GuideLayout.astro';
   <p>
     Yuzuy solo comprueba direcciones HTTPS accesibles desde internet. No revisa certificados de correo, de bases de datos
     ni de redes internas, y tampoco la caducidad del dominio. Para un servidor interno, usa el comando de arriba en
-    una tarea programada.
+    una tarea programada y vigílala con un heartbeat de Yuzuy, que te avisa si la tarea falla o deja de ejecutarse.
   </p>
 </GuideLayout>

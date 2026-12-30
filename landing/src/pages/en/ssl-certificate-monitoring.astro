@@ -8,7 +8,7 @@ import GuideLayout from '../../layouts/GuideLayout.astro';
   title="Free SSL certificate expiry monitoring — Yuzuy"
   heading="How to monitor SSL certificates before they expire"
   description="Check when an SSL certificate expires with one command, and get free alerts 14, 7 and 1 day before. Includes the new validity limits up to 2029."
-  updated="2026-12-24"
+  updated="2026-12-30"
 >
   <p>
     <strong>To monitor an SSL certificate, connect to the server regularly, read the expiry date of the certificate it
@@ -72,6 +72,6 @@ import GuideLayout from '../../layouts/GuideLayout.astro';
   <p>
     Yuzuy only checks HTTPS addresses that are reachable from the internet. It doesn't check mail, database or internal
     network certificates, or when your domain name expires. For an internal server, run the command above in a
-    scheduled job.
+    scheduled job and watch it with a Yuzuy heartbeat, which alerts you if the job fails or stops running.
   </p>
 </GuideLayout>

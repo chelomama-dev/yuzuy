@@ -59,4 +59,4 @@ YUZUY_API_URL=http://localhost:5080 dotnet run --project cli/Yuzuy.Cli -- status
 dotnet publish cli/Yuzuy.Cli -p:Aot=true -r linux-x64 -o out    # the released binary; needs clang
 ```
 
-To release, set `<Version>` in `Yuzuy.Cli.csproj` and the version in the install command above, merge, and push the tag `cli-v<version>`. The workflow leaves a draft release to publish by hand.
+To release, set `<Version>` in `Yuzuy.Cli.csproj` and the version in the install command above and in `landing/src/i18n/home.ts`, merge, and push the tag `cli-v<version>`. The workflow leaves a draft release to publish by hand.

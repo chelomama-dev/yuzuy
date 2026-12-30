@@ -1,17 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Yuzuy — API and service monitoring">
-  <rect width="1200" height="630" fill="#11130E"/>
-  <rect x="48" y="48" width="1104" height="534" rx="20" fill="#171A13" stroke="#292E22" stroke-width="2"/>
-  <circle cx="128" cy="132" r="24" fill="#D9E021"/>
-  <path d="M116 132h7l4-10 6 20 4-10h7" fill="none" stroke="#1A1D00" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="168" y="144" fill="#F4F6EE" font-family="'Archivo Variable', 'Archivo', sans-serif" font-size="36" font-weight="700" letter-spacing="-0.02em">Yuzuy</text>
-  <rect x="960" y="110" width="144" height="40" rx="20" fill="#1B2E20" stroke="#24B45E" stroke-width="1.5"/>
-  <circle cx="984" cy="130" r="6" fill="#24B45E"/>
-  <text x="1002" y="136" fill="#9EE7B8" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="16" font-weight="600">99.98% UP</text>
-  <text x="104" y="274" fill="#F4F6EE" font-family="'Archivo Variable', 'Archivo', sans-serif" font-size="60" font-weight="700" letter-spacing="-0.03em">API monitoring</text>
-  <text x="104" y="346" fill="#D9E021" font-family="'Archivo Variable', 'Archivo', sans-serif" font-size="60" font-weight="700" letter-spacing="-0.03em">beyond 200 OK.</text>
-  <text x="104" y="418" fill="#A6AD9A" font-family="'Archivo Variable', 'Archivo', sans-serif" font-size="26">JSONPath assertions · DNS/TCP/TLS/TTFB latency · SSL · Open source</text>
-  <rect x="104" y="476" width="992" height="58" rx="12" fill="#11130E" stroke="#292E22" stroke-width="1.5"/>
-  <text x="128" y="512" fill="#D9E021" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="20" font-weight="600">POST /v1/checkout</text>
-  <text x="392" y="512" fill="#A6AD9A" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="19">DNS 12ms · TCP 21ms · TLS 34ms · TTFB 86ms · SSL 42d</text>
-  <text x="104" y="562" fill="#7D8471" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="18">getyuzuy.com</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Both say 200 OK. One is broken. Yuzuy, API and website monitoring">
+  <rect width="600" height="510" fill="#D9E021"/>
+  <rect x="600" width="600" height="510" fill="#11130E"/>
+  <rect y="510" width="1200" height="120" fill="#FFFFFF"/>
+  <text x="48" y="118" fill="#11130E" font-family="'Archivo Variable', Archivo, sans-serif" font-size="75" font-weight="800" font-stretch="106%" letter-spacing="-2.6">Both say</text>
+  <text x="48" y="196" fill="#11130E" font-family="'Archivo Variable', Archivo, sans-serif" font-size="75" font-weight="800" font-stretch="106%" letter-spacing="-2.6">200 OK.</text>
+  <text x="648" y="118" fill="#D9E021" font-family="'Archivo Variable', Archivo, sans-serif" font-size="75" font-weight="800" font-stretch="106%" letter-spacing="-2.6">One is</text>
+  <text x="648" y="196" fill="#D9E021" font-family="'Archivo Variable', Archivo, sans-serif" font-size="75" font-weight="800" font-stretch="106%" letter-spacing="-2.6">broken.</text>
+  <text x="48" y="282" fill="#11130E" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">HTTP/1.1 200 OK</text>
+  <text x="48" y="328" fill="#11130E" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">"status": "ok",</text>
+  <text x="48" y="374" fill="#11130E" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">"gateway": "ready",</text>
+  <text x="48" y="420" fill="#11130E" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">"orders": 128</text>
+  <text x="648" y="282" fill="#F4F6EE" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">HTTP/1.1 200 OK</text>
+  <text x="648" y="328" fill="#F4F6EE" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">"status": "error",</text>
+  <text x="648" y="374" fill="#F4F6EE" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">"gateway": "ready",</text>
+  <text x="648" y="420" fill="#F4F6EE" font-family="'JetBrains Mono Variable', 'JetBrains Mono', monospace" font-size="29" font-weight="600" xml:space="preserve">"orders": 128</text>
+  <path transform="translate(616 283) scale(1.04 .95)" d="M40 44C52 6 330 0 352 32 372 68 60 80 22 54 6 38 60 14 150 10" fill="none" stroke="#F2554E" stroke-width="6" stroke-linecap="round"/>
+  <text x="48" y="582" fill="#11130E" font-family="'Archivo Variable', Archivo, sans-serif" font-size="34" font-weight="700" letter-spacing="-0.7">Yuzuy, API and website monitoring</text>
+  <text x="1152" y="582" fill="#4B5142" font-family="'Archivo Variable', Archivo, sans-serif" font-size="28" font-weight="500" text-anchor="end">Free and open source</text>
 </svg>
