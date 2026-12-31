@@ -39,7 +39,8 @@ public sealed class MonitorPresenter(IMonitorRepository monitors, TimeProvider c
             i.LastTotalMs,
             uptime.TryGetValue(i.Id, out var percent) ? percent : null,
             Monitor.DaysUntil(i.SslExpiresAtUtc, now),
-            i.CreatedAtUtc)).ToList());
+            i.CreatedAtUtc,
+            Monitor.CurrentBlockedInSpainBy(i.BlockedInSpainBy, i.BlockedInSpainSeenAtUtc, now))).ToList());
     }
 
     public async Task<MonitorDetail> ToDetailAsync(Monitor monitor, CancellationToken ct)
@@ -73,7 +74,8 @@ public sealed class MonitorPresenter(IMonitorRepository monitors, TimeProvider c
                 MonitorEnums.ToApi(a.Operator),
                 a.ExpectedValue,
                 MonitorEnums.ToApi(a.Severity))).ToList(),
-            monitor.CreatedAtUtc);
+            monitor.CreatedAtUtc,
+            Monitor.CurrentBlockedInSpainBy(monitor.BlockedInSpainBy, monitor.BlockedInSpainSeenAtUtc, now));
     }
 }
 

@@ -54,6 +54,14 @@ public static class DependencyInjection
         services.AddIdentityDirectory(configuration);
         services.AddSingleton<ICheckAddressPolicy, PublicAddressPolicy>();
         services.AddSingleton<ICheckRunner, SocketsHttpCheckRunner>();
+        services.AddSingleton<SpainBlockList>();
+        services.AddSingleton(sp => new SpainBlockFeed(
+            new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
+            {
+                Timeout = TimeSpan.FromSeconds(15),
+                MaxResponseContentBufferSize = SpainBlockFeed.MaxListBytes
+            },
+            sp.GetRequiredService<TimeProvider>()));
 
         return services;
     }

@@ -64,6 +64,14 @@ public sealed class Monitor
     public DateTimeOffset? LastSslAlertExpiresAtUtc { get; private set; }
 
     /// <summary>
+    /// Spanish operators blocking one of its addresses at <see cref="BlockedInSpainSeenAtUtc"/>, separated by commas.
+    /// Empty when none does, null when unknown.
+    /// </summary>
+    public string? BlockedInSpainBy { get; private set; }
+
+    public DateTimeOffset? BlockedInSpainSeenAtUtc { get; private set; }
+
+    /// <summary>
     /// Heartbeats only: what the last ping or missed deadline said, also while paused. Null before the first ping.
     /// </summary>
     public MonitorStatus? LastSignalStatus { get; init; }
@@ -160,10 +168,22 @@ public sealed class Monitor
         SslIssuer = null;
         LastSslAlertThresholdDays = null;
         LastSslAlertExpiresAtUtc = null;
+        BlockedInSpainBy = null;
+        BlockedInSpainSeenAtUtc = null;
     }
 
     private static bool HasSameOrigin(string left, string right) =>
         Uri.Compare(new Uri(left), new Uri(right), UriComponents.SchemeAndServer, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) == 0;
+
+    /// <summary>Blocks come and go in hours, so an older answer (long interval, paused monitor) says nothing.</summary>
+    public static readonly TimeSpan BlockedInSpainMaxAge = TimeSpan.FromHours(2);
+
+    /// <summary>The operators blocking it now; null when unknown.</summary>
+    public static IReadOnlyList<string>? CurrentBlockedInSpainBy(
+        string? blockedBy, DateTimeOffset? seenAtUtc, DateTimeOffset nowUtc) =>
+        blockedBy is null || seenAtUtc is not { } seenAt || nowUtc - seenAt > BlockedInSpainMaxAge
+            ? null
+            : blockedBy.Split(',', StringSplitOptions.RemoveEmptyEntries);
 
     public static int? DaysUntil(DateTimeOffset? expiresAtUtc, DateTimeOffset nowUtc) =>
         expiresAtUtc is { } expiry ? (int)Math.Floor((expiry - nowUtc).TotalDays) : null;

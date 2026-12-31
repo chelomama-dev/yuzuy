@@ -274,6 +274,7 @@ class FakeMonitorsRepository implements MonitorsRepository {
       List<String> headerNames = const [],
       bool hasBody = false,
       List<Assertion> extra = const [],
+      List<String> blockedInSpainBy = const [],
     }) {
       final record = _Record(
         monitorId: 'demo-monitor-${++_nextMonitor}',
@@ -301,6 +302,7 @@ class FakeMonitorsRepository implements MonitorsRepository {
         ..sslDays = sslDays
         ..sslIssuer = "CN=R11, O=Let's Encrypt, C=US"
         ..uptime = uptime
+        ..blockedInSpainBy = blockedInSpainBy
         ..baseTtfbMs = baseTtfbMs;
 
       // Oldest first, so check ids grow with time. An unhealthy monitor was
@@ -375,6 +377,7 @@ class FakeMonitorsRepository implements MonitorsRepository {
       interval: 300,
       baseTtfbMs: 120,
       sslDays: 9,
+      blockedInSpainBy: const ['Movistar', 'DIGI'],
       uptime: 100,
       extra: const [
         Assertion(
@@ -455,6 +458,7 @@ class _Record {
   int? sslDays;
   String? sslIssuer;
   double? uptime;
+  List<String>? blockedInSpainBy;
 
   MonitorStatus get status {
     if (isPaused) return MonitorStatus.paused;
@@ -480,6 +484,7 @@ class _Record {
       uptime24hPercent: uptime,
       sslDaysRemaining: days,
       createdAt: createdAt,
+      blockedInSpainBy: blockedInSpainBy,
       headerNames: List.of(headerNames),
       hasBody: hasBody,
       sslIssuer: days == null ? null : sslIssuer,

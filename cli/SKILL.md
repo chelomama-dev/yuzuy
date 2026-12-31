@@ -54,6 +54,8 @@ JSON
 - Operators: `equals`, `notEquals`, `contains`, `matches`, `exists`, `lessThanOrEqual`, `greaterThanOrEqual`. Severity: `down` or `degraded`.
 - `expectedValue` is always a string.
 
+`blockedInSpainBy` in a monitor lists the Spanish operators blocking its IP address, which happens during football matches: the site can be `up` and still not load for people in Spain. `[]` means none, `null` unknown.
+
 ## Rules
 
 - Ask the person before `delete` or `rotate-url`: neither can be undone. Only then pass `--yes`.

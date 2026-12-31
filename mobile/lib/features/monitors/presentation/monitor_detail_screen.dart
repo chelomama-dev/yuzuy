@@ -17,6 +17,7 @@ import 'package:yuzuy/features/monitors/presentation/check_history_bar.dart';
 import 'package:yuzuy/features/monitors/presentation/latency_breakdown.dart';
 import 'package:yuzuy/features/monitors/presentation/local_check_sheet.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
+import 'package:yuzuy/features/monitors/presentation/spain_block_card.dart';
 import 'package:yuzuy/features/monitors/presentation/ssl_card.dart';
 import 'package:yuzuy/l10n/l10n.dart';
 
@@ -229,6 +230,10 @@ class _MonitorDetailScreenState extends ConsumerState<MonitorDetailScreen> {
                 children: [
                   _Header(monitor: data),
                   const SizedBox(height: 16),
+                  if (data.isBlockedInSpain) ...[
+                    SpainBlockCard(operators: data.blockedInSpainBy!),
+                    const SizedBox(height: 16),
+                  ],
                   FilledButton.icon(
                     onPressed: _checking ? null : _checkNow,
                     icon: _checking

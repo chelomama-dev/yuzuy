@@ -7,7 +7,10 @@ public enum AlertEventType
     IncidentOpened,
     IncidentEscalated,
     IncidentResolved,
-    SslExpiring
+    SslExpiring,
+
+    /// <summary>Push only, and only for members in Spain.</summary>
+    BlockedInSpain
 }
 
 public sealed record AlertEvent(
@@ -18,7 +21,8 @@ public sealed record AlertEvent(
     Guid? IncidentId = null,
     MonitorStatus? Severity = null,
     string? ErrorSummary = null,
-    int? SslDaysRemaining = null)
+    int? SslDaysRemaining = null,
+    IReadOnlyList<string>? BlockedBy = null)
 {
     public string TypeKey => Type switch
     {
@@ -26,6 +30,7 @@ public sealed record AlertEvent(
         AlertEventType.IncidentEscalated => "incident_escalated",
         AlertEventType.IncidentResolved => "incident_resolved",
         AlertEventType.SslExpiring => "ssl_expiring",
+        AlertEventType.BlockedInSpain => "blocked_in_spain",
         _ => throw new ArgumentOutOfRangeException(nameof(Type), Type, null)
     };
 }

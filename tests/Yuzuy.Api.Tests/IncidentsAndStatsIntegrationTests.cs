@@ -375,6 +375,7 @@ public sealed class IncidentsAndStatsIntegrationTests(YuzuyApiFixture fixture)
             status == MonitorStatus.Up ? null : "full error",
             null,
             null,
+            null,
             CancellationToken.None);
         Assert.True(recorded.Recorded);
     }

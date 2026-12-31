@@ -42,7 +42,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Equal(created.GetRawText(), detail.GetRawText());
         Assert.Equal(
             ["monitorId", "projectId", "name", "url", "httpMethod", "headerNames", "hasBody", "intervalSeconds", "timeoutMs", "status",
-             "isPaused", "lastCheckedAt", "lastTotalMs", "uptime24hPercent", "sslDaysRemaining", "sslIssuer", "sslExpiresAt", "assertions", "createdAt"],
+             "isPaused", "lastCheckedAt", "lastTotalMs", "uptime24hPercent", "sslDaysRemaining", "sslIssuer", "sslExpiresAt", "assertions", "createdAt", "blockedInSpainBy"],
             detail.EnumerateObject().Select(p => p.Name));
         Assert.Equal("API Pagos /health", detail.Id("name"));
         Assert.Equal("POST", detail.Id("httpMethod"));
@@ -358,7 +358,7 @@ public sealed class MonitorsIntegrationTests(YuzuyApiFixture fixture)
         Assert.Equal(["A", "B"], all.Select(m => m.Id("name")));
         Assert.Equal(
             ["monitorId", "projectId", "name", "url", "httpMethod", "intervalSeconds", "timeoutMs", "status", "isPaused",
-             "lastCheckedAt", "lastTotalMs", "uptime24hPercent", "sslDaysRemaining", "createdAt"],
+             "lastCheckedAt", "lastTotalMs", "uptime24hPercent", "sslDaysRemaining", "createdAt", "blockedInSpainBy"],
             all[0].EnumerateObject().Select(p => p.Name));
         Assert.Equal("B", Assert.Single(await ListAsync($"?projectId={projectId}")).Id("name"));
         Assert.Equal("A", Assert.Single(await ListAsync("?status=paused")).Id("name"));

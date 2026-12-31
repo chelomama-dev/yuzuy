@@ -63,7 +63,7 @@ public sealed class PingHandler(
 
         // From here on, a job that hangs up must not lose its alert.
         var recorded = await store.TryRecordAsync(
-            result, new CheckOutcome(), summary, nextDeadline, HeartbeatSignal.Ping, CancellationToken.None);
+            result, new CheckOutcome(), summary, nextDeadline, HeartbeatSignal.Ping, spainBlock: null, CancellationToken.None);
         await alerts.DispatchAllAsync(recorded.Alerts, logger, CancellationToken.None);
         return Result.Success();
     }

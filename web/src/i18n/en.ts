@@ -227,6 +227,9 @@ export const en = {
     tagline: 'API monitoring, real latency and SSL certificates',
   },
   monitorDetail: {
+    blockedInSpainBody: 'The monitor may be working and still not load for visitors on those networks. During football matches, Spanish operators block IP addresses that many websites share, usually Cloudflare’s.',
+    blockedInSpainSource: 'Seen by volunteers, so it may have errors. Source:',
+    blockedInSpainTitle: 'Blocked in Spain on {{operators}}',
     back: 'Back to monitors',
     barTooltip: '{{period}} — Usually: {{avg}} ms · At its slowest: up to {{p95}} ms · Available: {{uptime}}%',
     bodyEncrypted: 'Yes (encrypted at rest)',
@@ -308,6 +311,7 @@ export const en = {
     timeout: 'Timeout',
   },
   monitors: {
+    blockedInSpain: 'Blocked in Spain',
     allProjects: 'All projects',
     check: 'Check',
     checkNowFailed: 'The manual check failed.',

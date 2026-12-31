@@ -39,6 +39,7 @@ Run the ones for what you touched before committing.
 
 ## Gotchas
 
+- The worker runs in France and can't see the blocks Spanish operators apply during football matches. `blockedInSpainBy` comes from hayahora.futbol, run by volunteers; `getyuzuy.com` itself, behind Cloudflare, gets blocked too.
 - Merging to `main` deploys the web and the landing, but **not** the API or the worker: see "Deploy a new version" in `infra/README.md`.
 - An app feature that needs a new endpoint can't be released on Play until that API version is in production.
 - `version:` in `mobile/pubspec.yaml` and `AppConfig.appVersion` change together; a test fails otherwise.
@@ -60,13 +61,14 @@ Run the ones for what you touched before committing.
 Delete an item when it ships.
 
 **Next: developer features**
-- Team alert channels: Discord, Slack, Telegram, generic webhooks
+- Team alert channels: Discord, Slack and generic webhooks
 - Multi-step checks: sign in, extract a token, call a protected endpoint
-- Manual remediation webhooks per monitor (for example, redeploy with GitHub Actions)
-- Home screen widgets
 - MCP server, if the CLI gets used
+- Manual remediation webhooks per monitor (for example, redeploy with GitHub Actions)
 
 **Later**
+- Local checks from the CLI, to see blocks from the user's own network
+- Telegram alerts and home screen widgets
 - App Store release
 - Public status pages
 - OpenAPI import and JSON schema drift detection

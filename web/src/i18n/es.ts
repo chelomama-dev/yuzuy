@@ -229,6 +229,9 @@ export const es: Translation = {
     tagline: 'Monitorización de APIs, latencia real y certificados SSL',
   },
   monitorDetail: {
+    blockedInSpainBody: 'El monitor puede funcionar y aun así no cargar para quien use esas redes. Durante los partidos de fútbol, las operadoras bloquean IP que comparten muchas webs, sobre todo de Cloudflare.',
+    blockedInSpainSource: 'Lo miden voluntarios y puede tener errores. Fuente:',
+    blockedInSpainTitle: 'Bloqueado en España en {{operators}}',
     back: 'Volver a monitores',
     barTooltip: '{{period}} — Normalmente: {{avg}} ms · En los momentos más lentos: hasta {{p95}} ms · Disponible: {{uptime}}%',
     bodyEncrypted: 'Sí (cifrado en reposo)',
@@ -310,6 +313,7 @@ export const es: Translation = {
     timeout: 'Tiempo de espera',
   },
   monitors: {
+    blockedInSpain: 'Bloqueado en España',
     allProjects: 'Todos los proyectos',
     check: 'Comprobar',
     checkNowFailed: 'Error al ejecutar la comprobación manual.',

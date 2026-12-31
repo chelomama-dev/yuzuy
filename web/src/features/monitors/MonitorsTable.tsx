@@ -150,6 +150,14 @@ export function MonitorsTable({
                         />
                         {t(`status.${monitor.status}`)}
                       </span>
+                      {monitor.blockedInSpainBy != null && monitor.blockedInSpainBy.length > 0 && (
+                        <span
+                          className="mt-1 block w-fit px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap bg-[var(--degraded-bg)] text-[var(--degraded-ink)]"
+                          title={monitor.blockedInSpainBy.join(', ')}
+                        >
+                          {t('monitors.blockedInSpain')}
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-3.5">
                       <Link

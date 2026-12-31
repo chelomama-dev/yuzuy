@@ -212,6 +212,10 @@ The default sending limit for a custom domain is 30 emails a minute and 100 an h
 
 Before the first real email, the privacy policy has to name ACS as a processor of the email address.
 
+## Addresses blocked in Spain
+
+The worker reads the lists of hayahora.futbol every 5 minutes. To stop it (they ask us to, or the data is wrong), set `SpainBlocks__Enabled=false` in the worker: monitors go back to "unknown" within two hours.
+
 ## 7. Delete Entra users with deleted accounts (Microsoft Graph)
 
 `DELETE /api/me` queues the user's Entra External ID account, and `yuzuy-<env>-worker` deletes it for good through Microsoft Graph. It uses the `yuzuy-graph` app registration in the External ID tenant, with the **application** permissions `User.ReadWrite.All` and `User.DeleteRestore.All` and admin consent. Until this is set up the rows wait in `IdentityDeletions` and nothing is lost.

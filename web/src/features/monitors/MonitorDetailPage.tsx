@@ -224,6 +224,24 @@ export function MonitorDetailPage({ teamId }: MonitorDetailPageProps) {
         </div>
       )}
 
+      {monitor.blockedInSpainBy != null && monitor.blockedInSpainBy.length > 0 && (
+        <section
+          aria-labelledby="blocked-in-spain"
+          className="rounded-xl border border-[var(--degraded)] bg-[var(--degraded-bg)] text-[var(--degraded-ink)] px-4 py-3 text-sm space-y-1"
+        >
+          <h2 id="blocked-in-spain" className="font-semibold">
+            {t('monitorDetail.blockedInSpainTitle', { operators: monitor.blockedInSpainBy.join(', ') })}
+          </h2>
+          <p>{t('monitorDetail.blockedInSpainBody')}</p>
+          <p className="text-xs">
+            {t('monitorDetail.blockedInSpainSource')}{' '}
+            <a href="https://hayahora.futbol/" target="_blank" rel="noreferrer" className="underline">
+              hayahora.futbol
+            </a>
+          </p>
+        </section>
+      )}
+
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
           label={t('monitors.columns.uptime24h')}

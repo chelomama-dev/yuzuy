@@ -43,6 +43,8 @@ public sealed class MonitorRepository(YuzuyDbContext db) : IMonitorRepository
                 m.LastCheckedAtUtc,
                 m.LastTotalMs,
                 m.SslExpiresAtUtc,
+                m.BlockedInSpainBy,
+                m.BlockedInSpainSeenAtUtc,
                 m.CreatedAtUtc))
             .ToListAsync(ct);
     }
