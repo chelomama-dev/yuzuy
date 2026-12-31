@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Yuzuy.Application.Common;
 
-/// <summary>Encrypts monitor headers and bodies at rest. Never log what it returns from or takes in plaintext.</summary>
+/// <summary>Encrypts monitor headers and bodies, ping tokens and alert channel URLs at rest. Never log what it returns from or takes in plaintext.</summary>
 public interface ISecretProtector
 {
     string Protect(string plaintext);

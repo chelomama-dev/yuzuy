@@ -17,6 +17,8 @@ public interface ITeamRepository
 
     Task<bool> IsMemberAsync(Guid teamId, Guid userId, CancellationToken ct);
 
+    Task<bool> IsAdminAsync(Guid teamId, Guid userId, CancellationToken ct);
+
     Task<Team?> GetWithMembersAsync(Guid teamId, CancellationToken ct);
 
     Task<IReadOnlyList<Team>> GetTeamsWithMembersForUserAsync(Guid userId, CancellationToken ct);

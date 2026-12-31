@@ -30,6 +30,9 @@ public interface IUserRepository
     /// </summary>
     Task<bool> TryUseManualCheckAsync(Guid userId, DateOnly todayUtc, int dailyLimit, CancellationToken ct);
 
+    /// <summary>Same as <see cref="TryUseManualCheckAsync"/>, for test messages to alert channels.</summary>
+    Task<bool> TryUseChannelTestAsync(Guid userId, DateOnly todayUtc, int dailyLimit, CancellationToken ct);
+
     /// <summary>Turns email alerts off in a single update; no-op when the user doesn't exist.</summary>
     Task DisableEmailAlertsAsync(Guid userId, CancellationToken ct);
 

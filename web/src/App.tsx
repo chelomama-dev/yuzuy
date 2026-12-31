@@ -7,6 +7,7 @@ import { useProfileSync } from './core/profileSync';
 import { AppLayout } from './app/AppLayout';
 import { LoginPage } from './features/auth/LoginPage';
 import { AccessTokensPage } from './features/accessTokens/AccessTokensPage';
+import { AlertChannelsPage } from './features/alertChannels/AlertChannelsPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { MonitorsPage } from './features/monitors/MonitorsPage';
 import { MonitorDetailPage } from './features/monitors/MonitorDetailPage';
@@ -235,6 +236,18 @@ function AuthenticatedApp() {
               onSelectTeam={setSelectedTeamId}
             />
           }
+        />
+        <Route
+          path="alert-channels"
+          element={teamScoped(
+            // Keyed, like the tokens: it can be showing a signing secret.
+            <AlertChannelsPage
+              key={activeTeamId}
+              teamId={activeTeamId}
+              teamName={activeTeam?.name ?? t('teams.yourTeam')}
+              isAdmin={activeTeam?.role === 'admin'}
+            />,
+          )}
         />
         <Route
           path="access-tokens"

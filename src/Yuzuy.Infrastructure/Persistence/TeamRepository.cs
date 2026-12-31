@@ -61,6 +61,9 @@ public sealed class TeamRepository(YuzuyDbContext db) : ITeamRepository
     public Task<bool> IsMemberAsync(Guid teamId, Guid userId, CancellationToken ct) =>
         db.TeamMembers.AnyAsync(m => m.TeamId == teamId && m.UserId == userId, ct);
 
+    public Task<bool> IsAdminAsync(Guid teamId, Guid userId, CancellationToken ct) =>
+        db.TeamMembers.AnyAsync(m => m.TeamId == teamId && m.UserId == userId && m.Role == TeamRole.Admin, ct);
+
     public Task<Team?> GetWithMembersAsync(Guid teamId, CancellationToken ct) =>
         db.Teams
             .Include(t => t.Members)

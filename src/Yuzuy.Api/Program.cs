@@ -94,7 +94,8 @@ api.MapTeamEndpoints();
 
 api.MapGroup("/teams/{teamId:guid}")
     .AddEndpointFilter<TeamMembershipFilter>()
-    .MapAccessTokenEndpoints();
+    .MapAccessTokenEndpoints()
+    .MapAlertChannelEndpoints();
 
 app.MapCurrentAccessTokenEndpoint();
 

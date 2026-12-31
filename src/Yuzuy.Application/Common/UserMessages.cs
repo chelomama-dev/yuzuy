@@ -65,6 +65,14 @@ public static class UserMessages
         ? $"Has alcanzado el límite de {max} tokens de acceso en este equipo. Revoca uno para crear otro."
         : $"You have reached the limit of {max} access tokens in this team. Revoke one to create another.";
 
+    public static string AlertChannelLimit(int max) => IsSpanish
+        ? $"El equipo ha alcanzado el límite de {max} canales de alertas."
+        : $"The team has reached its limit of {max} alert channels.";
+
+    public static string ChannelTestDailyLimit(int max) => IsSpanish
+        ? $"Has alcanzado el límite de {max} pruebas de canales al día. Se renueva a las 00:00 UTC."
+        : $"You have reached the limit of {max} channel tests per day. It resets at 00:00 UTC.";
+
     public static string ReadOnlyAccessToken => IsSpanish
         ? "Este token de acceso es de solo lectura."
         : "This access token is read-only.";

@@ -56,5 +56,14 @@ public sealed class UserRepository(YuzuyDbContext db) : IUserRepository
         return updated == 1;
     }
 
+    public async Task<bool> TryUseChannelTestAsync(Guid userId, DateOnly todayUtc, int dailyLimit, CancellationToken ct) =>
+        await db.Users
+            .Where(u => u.Id == userId && (u.ChannelTestsDayUtc != todayUtc || u.ChannelTestsUsed < dailyLimit))
+            .ExecuteUpdateAsync(
+                s => s
+                    .SetProperty(u => u.ChannelTestsUsed, u => u.ChannelTestsDayUtc == todayUtc ? u.ChannelTestsUsed + 1 : 1)
+                    .SetProperty(u => u.ChannelTestsDayUtc, todayUtc),
+                ct) == 1;
+
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

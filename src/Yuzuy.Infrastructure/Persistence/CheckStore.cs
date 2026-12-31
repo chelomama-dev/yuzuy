@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Yuzuy.Application.Alerts;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Common;
+using Yuzuy.Application.Monitors;
 using Yuzuy.Domain.Incidents;
 using Yuzuy.Domain.Monitors;
 using Yuzuy.Domain.Notifications;
@@ -50,6 +51,44 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                 });
             }
         }
+    }
+
+    private async Task EnqueueChannelAlertsAsync(
+        Guid teamId,
+        DateTimeOffset occurredAtUtc,
+        List<AlertEvent> alerts,
+        CancellationToken ct)
+    {
+        if (alerts.Count == 0)
+        {
+            return;
+        }
+
+        // The lock lasts until this transaction ends: a channel deleted in between would break the foreign key and take
+        // the check result down with it.
+        var channelIds = await db.AlertChannels
+            .FromSql($"SELECT * FROM AlertChannels WITH (REPEATABLEREAD) WHERE TeamId = {teamId}")
+            .Where(c => c.DisabledAtUtc == null
+                && db.ChannelOutbox.Count(m => m.ChannelId == c.Id) < FreePlanLimits.MaxPendingAlertsPerChannel)
+            .Select(c => c.Id)
+            .ToListAsync(ct);
+
+        db.ChannelOutbox.AddRange(
+            from alert in alerts
+            from channelId in channelIds
+            select new ChannelOutboxMessage
+            {
+                ChannelId = channelId,
+                MonitorId = alert.MonitorId,
+                IncidentId = alert.IncidentId,
+                AlertType = alert.TypeKey,
+                MonitorName = alert.MonitorName,
+                Severity = alert.Severity?.ToString(),
+                ErrorSummary = Truncate(alert.ErrorSummary, 1024),
+                SslDaysRemaining = alert.SslDaysRemaining,
+                OccurredAtUtc = occurredAtUtc,
+                NextAttemptAtUtc = occurredAtUtc
+            });
     }
 
     private static string? Truncate(string? value, int max) =>
@@ -180,6 +219,7 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
 
         // Same transaction as the incident change: no incident without its emails, no email for a rolled-back one.
         await EnqueueAlertEmailsAsync(result.TeamId, result.ExecutedAtUtc, alerts, ct);
+        await EnqueueChannelAlertsAsync(result.TeamId, result.ExecutedAtUtc, alerts, ct);
 
         await db.SaveChangesAsync(ct);
 
