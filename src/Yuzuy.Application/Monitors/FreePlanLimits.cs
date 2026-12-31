@@ -38,4 +38,12 @@ public static class FreePlanLimits
 
     /// <summary>On-demand checks (<c>check-now</c>) per user per UTC day, across all their teams.</summary>
     public const int MaxManualChecksPerUserPerDay = 10;
+
+    public const int MaxAlertChannelsPerTeam = 5;
+
+    /// <summary>Alerts waiting for one channel. A server that stops answering must not fill the table.</summary>
+    public const int MaxPendingAlertsPerChannel = 100;
+
+    /// <summary>Test messages per user per UTC day, across all their teams: they go to any server the user names.</summary>
+    public const int MaxChannelTestsPerUserPerDay = 20;
 }

@@ -283,6 +283,39 @@ export interface CreatedAccessToken extends Omit<AccessToken, 'lastUsedAt'> {
   token: string;
 }
 
+export type AlertChannelKind = 'discord' | 'slack' | 'webhook';
+
+/** The URL is a credential, so the API only says its host. */
+export interface AlertChannel {
+  channelId: string;
+  kind: AlertChannelKind;
+  name: string;
+  host: string;
+  language: 'en' | 'es';
+  createdAt: string;
+  lastSentAt: string | null;
+  lastError: string | null;
+  isDisabled: boolean;
+}
+
+export interface CreateAlertChannelRequest {
+  kind: AlertChannelKind;
+  name: string;
+  url: string;
+  language: 'en' | 'es';
+}
+
+/** The only response with the signing secret; `null` except for generic webhooks. */
+export interface CreatedAlertChannel {
+  channel: AlertChannel;
+  signingSecret: string | null;
+}
+
+export interface AlertChannelTest {
+  delivered: boolean;
+  error: string | null;
+}
+
 export interface ProblemDetails {
   type?: string;
   title?: string;

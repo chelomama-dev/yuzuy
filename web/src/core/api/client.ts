@@ -4,6 +4,7 @@ import i18n, { currentLanguage } from '../../i18n';
 import {
   buildDemoStatsBuckets,
   demoAccessTokensByTeam,
+  demoAlertChannelsByTeam,
   demoHeartbeatEvents,
   demoHeartbeatsByTeam,
   demoChecksByMonitor,
@@ -16,9 +17,13 @@ import {
 } from './demoData';
 import type {
   AccessToken,
+  AlertChannel,
+  AlertChannelTest,
   CheckResult,
   CreateAccessTokenRequest,
+  CreateAlertChannelRequest,
   CreatedAccessToken,
+  CreatedAlertChannel,
   CreateHeartbeatRequest,
   CreateMonitorRequest,
   HeartbeatDetail,
@@ -69,6 +74,10 @@ export interface ApiClient {
   getAccessTokens(teamId: string): Promise<AccessToken[]>;
   createAccessToken(teamId: string, payload: CreateAccessTokenRequest): Promise<CreatedAccessToken>;
   revokeAccessToken(teamId: string, tokenId: string): Promise<void>;
+  getAlertChannels(teamId: string): Promise<AlertChannel[]>;
+  createAlertChannel(teamId: string, payload: CreateAlertChannelRequest): Promise<CreatedAlertChannel>;
+  testAlertChannel(teamId: string, channelId: string): Promise<AlertChannelTest>;
+  deleteAlertChannel(teamId: string, channelId: string): Promise<void>;
   getProjects(teamId: string): Promise<ProjectSummary[]>;
   createProject(teamId: string, name: string): Promise<ProjectSummary>;
   deleteProject(teamId: string, projectId: string): Promise<void>;
@@ -109,6 +118,7 @@ export function createDemoApiClient(): ApiClient {
   const checksByMonitor = structuredClone(demoChecksByMonitor);
   const incidentsByTeam = structuredClone(demoIncidentsByTeam);
   const accessTokensByTeam = structuredClone(demoAccessTokensByTeam);
+  const alertChannelsByTeam = structuredClone(demoAlertChannelsByTeam);
   const heartbeatsByTeam = structuredClone(demoHeartbeatsByTeam);
   const heartbeatEvents = structuredClone(demoHeartbeatEvents);
   let nextCheckId = 900;
@@ -293,6 +303,35 @@ export function createDemoApiClient(): ApiClient {
     },
     async revokeAccessToken(teamId: string, tokenId: string) {
       accessTokensByTeam[teamId] = (accessTokensByTeam[teamId] ?? []).filter((t) => t.tokenId !== tokenId);
+    },
+    async getAlertChannels(teamId: string) {
+      return structuredClone(alertChannelsByTeam[teamId] ?? []);
+    },
+    async createAlertChannel(teamId: string, payload: CreateAlertChannelRequest) {
+      const channel: AlertChannel = {
+        channelId: `ac-demo-${++nextSeq}`,
+        kind: payload.kind,
+        name: payload.name,
+        host: new URL(payload.url).host,
+        language: payload.language,
+        createdAt: new Date().toISOString(),
+        lastSentAt: null,
+        lastError: null,
+        isDisabled: false,
+      };
+      alertChannelsByTeam[teamId] = [...(alertChannelsByTeam[teamId] ?? []), channel];
+      return {
+        channel: structuredClone(channel),
+        signingSecret: payload.kind === 'webhook' ? `whsec_demo${nextSeq}` : null,
+      };
+    },
+    async testAlertChannel(teamId: string, channelId: string) {
+      const channel = (alertChannelsByTeam[teamId] ?? []).find((c) => c.channelId === channelId);
+      if (channel) channel.lastSentAt = new Date().toISOString();
+      return { delivered: true, error: null };
+    },
+    async deleteAlertChannel(teamId: string, channelId: string) {
+      alertChannelsByTeam[teamId] = (alertChannelsByTeam[teamId] ?? []).filter((c) => c.channelId !== channelId);
     },
     async getProjects(teamId: string) {
       return structuredClone(projectsByTeam[teamId] ?? []);
@@ -634,6 +673,17 @@ export function createHttpApiClient(getAccessToken: () => Promise<string | null>
       }),
     revokeAccessToken: (teamId: string, tokenId: string) =>
       request<void>(`/api/teams/${teamId}/access-tokens/${tokenId}`, { method: 'DELETE' }),
+    getAlertChannels: async (teamId: string) =>
+      (await request<{ channels: AlertChannel[] }>(`/api/teams/${teamId}/alert-channels`)).channels,
+    createAlertChannel: (teamId: string, payload: CreateAlertChannelRequest) =>
+      request<CreatedAlertChannel>(`/api/teams/${teamId}/alert-channels`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    testAlertChannel: (teamId: string, channelId: string) =>
+      request<AlertChannelTest>(`/api/teams/${teamId}/alert-channels/${channelId}/test`, { method: 'POST' }),
+    deleteAlertChannel: (teamId: string, channelId: string) =>
+      request<void>(`/api/teams/${teamId}/alert-channels/${channelId}`, { method: 'DELETE' }),
     getProjects: async (teamId: string) =>
       (await request<{ projects: ProjectSummary[] }>(`/api/teams/${teamId}/projects`)).projects,
     createProject: (teamId: string, name: string) =>

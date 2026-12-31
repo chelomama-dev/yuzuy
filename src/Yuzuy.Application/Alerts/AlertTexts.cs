@@ -29,6 +29,9 @@ public abstract class AlertTexts
 
     public abstract string Unsubscribe { get; }
 
+    /// <summary>What the test button of a channel sends.</summary>
+    public abstract (string Title, string Body) ChannelTest { get; }
+
     public abstract string FormatDate(DateTimeOffset local);
 
     public (string Title, string Body) Push(AlertEvent alert) => alert.Type switch
@@ -69,6 +72,9 @@ public abstract class AlertTexts
         public override string WhyYouGetThis => "You get this email because you are a member of a team in Yuzuy.";
         public override string Unsubscribe => "Stop getting alert emails";
 
+        public override (string Title, string Body) ChannelTest =>
+            ("Test alert", "This channel works. Your team's alerts will arrive here.");
+
         public override string FormatDate(DateTimeOffset local) =>
             local.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
@@ -99,6 +105,9 @@ public abstract class AlertTexts
         public override string ViewInYuzuy => "Ver en Yuzuy";
         public override string WhyYouGetThis => "Recibes este email porque eres miembro de un equipo en Yuzuy.";
         public override string Unsubscribe => "Dejar de recibir alertas por email";
+
+        public override (string Title, string Body) ChannelTest =>
+            ("Alerta de prueba", "Este canal funciona. Aquí llegarán las alertas de tu equipo.");
 
         public override string FormatDate(DateTimeOffset local) => local.ToString("dd/MM/yyyy HH:mm", Culture);
 

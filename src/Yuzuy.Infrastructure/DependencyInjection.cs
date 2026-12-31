@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.Alerts;
+using Yuzuy.Application.Alerts.Channels;
 using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Common;
@@ -46,6 +47,8 @@ public static class DependencyInjection
         services.AddScoped<IMonitorStatsRepository, MonitorStatsRepository>();
         services.AddScoped<IAlertRecipientRepository, AlertRecipientRepository>();
         services.AddScoped<IEmailOutbox, EmailOutbox>();
+        services.AddScoped<IAlertChannelRepository, AlertChannelRepository>();
+        services.AddScoped<IChannelOutbox, ChannelOutbox>();
         services.AddScoped<IIdentityDeletionQueue, IdentityDeletionQueue>();
 
         services.AddSecretProtection(configuration);
@@ -54,6 +57,7 @@ public static class DependencyInjection
         services.AddIdentityDirectory(configuration);
         services.AddSingleton<ICheckAddressPolicy, PublicAddressPolicy>();
         services.AddSingleton<ICheckRunner, SocketsHttpCheckRunner>();
+        services.AddSingleton<IChannelSender, HttpChannelSender>();
 
         return services;
     }

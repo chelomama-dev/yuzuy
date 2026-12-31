@@ -17,9 +17,7 @@ public sealed class EmailAlertComposer(EmailOptions settings, IEmailUnsubscribeT
         var texts = AlertTexts.For(email.RecipientLanguage);
         var push = AlertDispatcher.BuildMessage(ToAlertEvent(email), email.RecipientLanguage);
         var token = Uri.EscapeDataString(tokens.Create(email.UserId));
-        var viewUrl = email.IncidentId is { } incidentId && email.AlertType != "ssl_expiring"
-            ? $"{webBase}/incidents/{incidentId}?teamId={email.TeamId}"
-            : $"{webBase}/monitors/{email.MonitorId}?teamId={email.TeamId}";
+        var viewUrl = AlertLinks.View(webBase, email.TeamId, email.MonitorId, email.IncidentId);
         var unsubscribePageUrl = $"{webBase}/baja?token={token}";
         var oneClickUrl = $"{apiBase}/api/email/unsubscribe?token={token}";
         var when = FormatLocalTime(email.OccurredAtUtc, email.RecipientTimeZone, texts);
@@ -68,14 +66,7 @@ public sealed class EmailAlertComposer(EmailOptions settings, IEmailUnsubscribeT
     }
 
     private static AlertEvent ToAlertEvent(ClaimedEmail email) => new(
-        email.AlertType switch
-        {
-            "incident_opened" => AlertEventType.IncidentOpened,
-            "incident_escalated" => AlertEventType.IncidentEscalated,
-            "incident_resolved" => AlertEventType.IncidentResolved,
-            "ssl_expiring" => AlertEventType.SslExpiring,
-            _ => throw new ArgumentOutOfRangeException(nameof(email), email.AlertType, "Unknown alert type.")
-        },
+        AlertEvent.ParseTypeKey(email.AlertType),
         email.TeamId,
         email.MonitorId,
         email.MonitorName,

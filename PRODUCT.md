@@ -18,7 +18,8 @@
 5. **Watch a job with a heartbeat:** for cron jobs, backups and pipelines without a URL, the job calls a secret ping URL when it finishes, and the team is alerted if it reports a failure or the ping doesn't arrive in time.
 6. **Triage an incident:** open a push notification directly into the incident detail, inspect the exact failure reason and **Last OK vs. Failed** payload diff, and acknowledge it for the team.
 7. **Work from the terminal:** create an access token for one team on the web, and use the `yuzuy` CLI in scripts, CI and AI agents to manage monitors, check them after a deploy and look into incidents.
-8. **Personal & team settings:** manage push notifications, personal quiet hours, registered devices, and team membership/roles.
+8. **Alert the whole team at once:** an admin connects a Discord or Slack channel, or a signed webhook, and the team's alerts arrive there too.
+9. **Personal & team settings:** manage push notifications, personal quiet hours, registered devices, and team membership/roles.
 
 ## Design principles
 

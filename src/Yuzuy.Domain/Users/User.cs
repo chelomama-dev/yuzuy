@@ -29,6 +29,11 @@ public sealed class User
     /// <summary>On-demand checks used on <see cref="ManualChecksDayUtc"/>.</summary>
     public int ManualChecksUsed { get; set; }
 
+    /// <summary>The UTC day <see cref="ChannelTestsUsed"/> counts; null until the first test of an alert channel.</summary>
+    public DateOnly? ChannelTestsDayUtc { get; set; }
+
+    public int ChannelTestsUsed { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; init; }
 
     public DateTimeOffset UpdatedAtUtc { get; set; }

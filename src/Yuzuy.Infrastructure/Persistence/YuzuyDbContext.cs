@@ -26,6 +26,9 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
     public DbSet<MonitorHourlyStat> MonitorHourlyStats => Set<MonitorHourlyStat>();
     public DbSet<EmailOutboxMessage> EmailOutbox => Set<EmailOutboxMessage>();
 
+    public DbSet<AlertChannel> AlertChannels => Set<AlertChannel>();
+    public DbSet<ChannelOutboxMessage> ChannelOutbox => Set<ChannelOutboxMessage>();
+
     /// <summary>Entra users waiting to be deleted through Graph. No foreign key: the user row is gone.</summary>
     public DbSet<IdentityDeletion> IdentityDeletions => Set<IdentityDeletion>();
 
@@ -62,6 +65,37 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AlertChannel>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.Property(c => c.Kind).HasConversion<string>().HasMaxLength(16).IsRequired();
+            b.Property(c => c.Name).HasMaxLength(80).IsRequired();
+            b.Property(c => c.Host).HasMaxLength(255).IsRequired();
+            b.Property(c => c.Language).HasMaxLength(8).IsRequired();
+            b.Property(c => c.LastError).HasMaxLength(100);
+            b.HasIndex(c => c.TeamId);
+            b.HasOne<Team>()
+                .WithMany()
+                .HasForeignKey(c => c.TeamId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ChannelOutboxMessage>(b =>
+        {
+            b.ToTable("ChannelOutbox");
+            b.HasKey(m => m.Id);
+            b.Property(m => m.AlertType).HasMaxLength(32).IsRequired();
+            b.Property(m => m.MonitorName).HasMaxLength(200).IsRequired();
+            b.Property(m => m.Severity).HasMaxLength(16);
+            b.Property(m => m.ErrorSummary).HasMaxLength(1024);
+            b.HasIndex(m => m.NextAttemptAtUtc);
+            b.HasIndex(m => m.ChannelId);
+            b.HasOne<AlertChannel>()
+                .WithMany()
+                .HasForeignKey(m => m.ChannelId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 

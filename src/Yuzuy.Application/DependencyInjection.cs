@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Yuzuy.Application.AccessTokens;
 using Yuzuy.Application.Alerts;
+using Yuzuy.Application.Alerts.Channels;
 using Yuzuy.Application.Alerts.Email;
 using Yuzuy.Application.Checks;
 using Yuzuy.Application.Heartbeats;
@@ -83,6 +84,12 @@ public static class DependencyInjection
         services.AddScoped<EmailAlertComposer>();
         services.AddScoped<EmailOutboxProcessor>();
 
+        services.AddScoped<ChannelComposer>();
+        services.AddScoped<ChannelOutboxProcessor>();
+        services.AddScoped<ListAlertChannelsHandler>();
+        services.AddScoped<CreateAlertChannelHandler>();
+        services.AddScoped<DeleteAlertChannelHandler>();
+        services.AddScoped<TestAlertChannelHandler>();
 
         return services;
     }

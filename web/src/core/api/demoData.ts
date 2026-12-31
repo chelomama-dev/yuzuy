@@ -1,6 +1,7 @@
 import type {
   CheckResult,
   AccessToken,
+  AlertChannel,
   HeartbeatDetail,
   HeartbeatEvent,
   HourlyStatBucket,
@@ -447,6 +448,22 @@ export function buildDemoStatsBuckets(monitorId: string, hours: number): HourlyS
 
   return buckets;
 }
+
+export const demoAlertChannelsByTeam: Record<string, AlertChannel[]> = {
+  '11111111-1111-1111-1111-111111111111': [
+    {
+      channelId: 'ac-1',
+      kind: 'discord',
+      name: '#ops',
+      host: 'discord.com',
+      language: 'en',
+      createdAt: new Date(now - 20 * day).toISOString(),
+      lastSentAt: new Date(now - 3 * hour).toISOString(),
+      lastError: null,
+      isDisabled: false,
+    },
+  ],
+};
 
 export const demoAccessTokensByTeam: Record<string, AccessToken[]> = {
   '11111111-1111-1111-1111-111111111111': [

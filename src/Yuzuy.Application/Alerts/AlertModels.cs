@@ -28,6 +28,15 @@ public sealed record AlertEvent(
         AlertEventType.SslExpiring => "ssl_expiring",
         _ => throw new ArgumentOutOfRangeException(nameof(Type), Type, null)
     };
+
+    public static AlertEventType ParseTypeKey(string typeKey) => typeKey switch
+    {
+        "incident_opened" => AlertEventType.IncidentOpened,
+        "incident_escalated" => AlertEventType.IncidentEscalated,
+        "incident_resolved" => AlertEventType.IncidentResolved,
+        "ssl_expiring" => AlertEventType.SslExpiring,
+        _ => throw new ArgumentOutOfRangeException(nameof(typeKey), typeKey, "Unknown alert type.")
+    };
 }
 
 public sealed record PushNotificationMessage(
