@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace Yuzuy.Application.Checks;
 
 public sealed record CheckRequest(
@@ -34,6 +36,9 @@ public sealed record CheckOutcome
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     public string ResponseBody { get; init; } = string.Empty;
+
+    /// <summary>Every address the request's hosts resolved to, redirects included. Internal: never shown to users.</summary>
+    public IReadOnlyList<IPAddress> Addresses { get; init; } = [];
 
     /// <summary>User-facing failure text. Must never contain request headers, body, or resolved IPs.</summary>
     public string? Error { get; init; }

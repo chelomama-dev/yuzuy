@@ -161,6 +161,7 @@ export const demoMonitorDetailsByTeam: Record<string, MonitorDetail[]> = {
       sslDaysRemaining: 64,
       sslIssuer: "CN=R11, O=Let's Encrypt, C=US",
       sslExpiresAt: new Date(now + 64 * day).toISOString(),
+      blockedInSpainBy: ['Movistar', 'DIGI'],
       createdAt: new Date(now - 30 * day).toISOString(),
       assertions: [
         {
@@ -207,6 +208,7 @@ export const demoMonitorDetailsByTeam: Record<string, MonitorDetail[]> = {
       sslDaysRemaining: 11,
       sslIssuer: "CN=R11, O=Let's Encrypt, C=US",
       sslExpiresAt: new Date(now + 11 * day).toISOString(),
+      blockedInSpainBy: [],
       createdAt: new Date(now - 25 * day).toISOString(),
       assertions: [
         {
@@ -253,6 +255,7 @@ export const demoMonitorDetailsByTeam: Record<string, MonitorDetail[]> = {
       sslDaysRemaining: 52,
       sslIssuer: 'CN=WE1, O=Google Trust Services, C=US',
       sslExpiresAt: new Date(now + 52 * day).toISOString(),
+      blockedInSpainBy: [],
       createdAt: new Date(now - 14 * day).toISOString(),
       assertions: [
         {
@@ -285,6 +288,7 @@ export const demoMonitorDetailsByTeam: Record<string, MonitorDetail[]> = {
       sslDaysRemaining: 81,
       sslIssuer: "CN=R11, O=Let's Encrypt, C=US",
       sslExpiresAt: new Date(now + 81 * day).toISOString(),
+      blockedInSpainBy: [],
       createdAt: new Date(now - 20 * day).toISOString(),
       assertions: [
         {

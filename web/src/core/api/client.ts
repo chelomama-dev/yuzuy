@@ -353,6 +353,7 @@ export function createDemoApiClient(): ApiClient {
         sslDaysRemaining: null,
         sslIssuer: null,
         sslExpiresAt: null,
+        blockedInSpainBy: null,
         createdAt: new Date().toISOString(),
         assertions: payload.assertions.map((a, idx) => ({
           ...a,

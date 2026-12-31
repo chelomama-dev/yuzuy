@@ -97,7 +97,7 @@ public sealed class HeartbeatsIntegrationTests(YuzuyApiFixture fixture) : IAsync
         await PingAsync(heartbeat);
         var recorded = await WithServiceAsync<ICheckStore, RecordCheckResult>(store => store.TryRecordAsync(
             new CheckResult { TeamId = claimed.TeamId, MonitorId = claimed.MonitorId, ExecutedAtUtc = _clock.Now, Status = MonitorStatus.Down },
-            new CheckOutcome(), "late", _clock.Now, HeartbeatSignal.Missed, CancellationToken.None));
+            new CheckOutcome(), "late", _clock.Now, HeartbeatSignal.Missed, null, CancellationToken.None));
 
         Assert.False(recorded.Recorded);
         Assert.Equal("up", (await GetAsync(heartbeat)).Id("status"));

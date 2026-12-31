@@ -265,6 +265,7 @@ public sealed class SocketsHttpCheckRunner(ICheckAddressPolicy addressPolicy) : 
         private DateTimeOffset? _sslExpiresAtUtc;
         private string? _sslIssuer;
         private SslPolicyErrors _sslErrors;
+        private readonly List<IPAddress> _addresses = [];
 
         public int? HttpStatusCode { get; set; }
 
@@ -280,7 +281,8 @@ public sealed class SocketsHttpCheckRunner(ICheckAddressPolicy addressPolicy) : 
             TtfbMs = ToMs(_ttfb),
             TotalMs = (int)Stopwatch.GetElapsedTime(_started).TotalMilliseconds,
             SslExpiresAtUtc = _sslExpiresAtUtc,
-            SslIssuer = _sslIssuer
+            SslIssuer = _sslIssuer,
+            Addresses = _addresses
         };
 
         public CheckOutcome Fail(string error) => Complete() with { Error = error };
@@ -305,6 +307,8 @@ public sealed class SocketsHttpCheckRunner(ICheckAddressPolicy addressPolicy) : 
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, runToken);
             var endPoint = context.DnsEndPoint;
             var addresses = await ResolveAsync(endPoint.Host, linked.Token);
+
+            _addresses.AddRange(addresses);
 
             if (!addresses.All(addressPolicy.IsAllowed))
             {

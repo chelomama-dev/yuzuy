@@ -80,6 +80,7 @@ class MonitorSummary implements Monitored {
     required this.uptime24hPercent,
     required this.sslDaysRemaining,
     required this.createdAt,
+    this.blockedInSpainBy,
   });
 
   factory MonitorSummary.fromJson(Map<String, dynamic> json) =>
@@ -104,6 +105,12 @@ class MonitorSummary implements Monitored {
   final double? uptime24hPercent;
   final int? sslDaysRemaining;
   final DateTime createdAt;
+
+  /// Spanish operators blocking its address: empty when none does, `null`
+  /// when unknown.
+  final List<String>? blockedInSpainBy;
+
+  bool get isBlockedInSpain => blockedInSpainBy?.isNotEmpty ?? false;
 }
 
 /// A monitor with its configuration. Secret values are never returned.
@@ -124,6 +131,7 @@ class MonitorDetail extends MonitorSummary {
     required super.uptime24hPercent,
     required super.sslDaysRemaining,
     required super.createdAt,
+    super.blockedInSpainBy,
     required this.headerNames,
     required this.hasBody,
     required this.sslIssuer,

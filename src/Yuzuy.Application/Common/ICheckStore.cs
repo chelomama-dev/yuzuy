@@ -28,7 +28,8 @@ public interface ICheckStore
     /// reschedules the monitor and releases its lease. <paramref name="incidentErrorSummary"/> is the full error text;
     /// the check result has a short one. <paramref name="heartbeat"/> says what a heartbeat's result comes from; null
     /// for HTTP checks. A <see cref="HeartbeatSignal.Missed"/> is only recorded while the deadline has still passed,
-    /// so a ping that arrives after the worker claimed the monitor wins.
+    /// so a ping that arrives after the worker claimed the monitor wins. <paramref name="spainBlock"/> is null when the
+    /// caller doesn't follow the block list; what is stored then stays.
     /// </summary>
     Task<RecordCheckResult> TryRecordAsync(
         CheckResult result,
@@ -36,6 +37,7 @@ public interface ICheckStore
         string? incidentErrorSummary,
         DateTimeOffset? nextRunAtUtc,
         HeartbeatSignal? heartbeat,
+        SpainBlockUpdate? spainBlock,
         CancellationToken ct);
 
     /// <summary>Gives the lease back without a result. A heartbeat keeps its deadline if it is later.</summary>

@@ -39,6 +39,8 @@ public abstract class AlertTexts
         AlertEventType.IncidentEscalated => (Escalated(alert.MonitorName), alert.ErrorSummary ?? EscalatedBody),
         AlertEventType.IncidentResolved => (Resolved(alert.MonitorName), ResolvedBody),
         AlertEventType.SslExpiring => (SslExpiring(alert.MonitorName), SslDays(alert.SslDaysRemaining)),
+        AlertEventType.BlockedInSpain => (
+            BlockedInSpain(alert.MonitorName), BlockedInSpainBody(string.Join(", ", alert.BlockedBy ?? []))),
         _ => throw new ArgumentOutOfRangeException(nameof(alert), alert.Type, null)
     };
 
@@ -59,6 +61,10 @@ public abstract class AlertTexts
     protected abstract string SslExpiring(string monitor);
 
     protected abstract string SslDays(int? daysRemaining);
+
+    protected abstract string BlockedInSpain(string monitor);
+
+    protected abstract string BlockedInSpainBody(string operators);
 
     private sealed class EnglishAlertTexts : AlertTexts
     {
@@ -87,6 +93,11 @@ public abstract class AlertTexts
             1 => "The SSL certificate expires in 1 day.",
             _ => $"The SSL certificate expires in {daysRemaining} days."
         };
+
+        protected override string BlockedInSpain(string monitor) => $"Blocked in Spain: {monitor}";
+
+        protected override string BlockedInSpainBody(string operators) =>
+            $"It works, but its IP address appears blocked on: {operators}. Your other monitors may be affected too.";
     }
 
     private sealed class SpanishAlertTexts : AlertTexts
@@ -117,5 +128,10 @@ public abstract class AlertTexts
             1 => "El certificado SSL caduca en 1 día.",
             _ => $"El certificado SSL caduca en {daysRemaining} días."
         };
+
+        protected override string BlockedInSpain(string monitor) => $"Bloqueado en España: {monitor}";
+
+        protected override string BlockedInSpainBody(string operators) =>
+            $"Funciona, pero su IP aparece bloqueada en: {operators}. Puede afectar también a tus otros monitores.";
     }
 }

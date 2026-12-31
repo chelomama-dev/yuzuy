@@ -49,6 +49,15 @@ class MonitorCard extends StatelessWidget {
                 style: AppTheme.mono(theme.textTheme.bodySmall)
                     .copyWith(color: muted),
               ),
+              if (monitor.isBlockedInSpain) ...[
+                const SizedBox(height: 6),
+                Text(
+                  context.l10n.blockedInSpain,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: StatusColors.from(context).degraded.text,
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               Wrap(
                 spacing: 24,

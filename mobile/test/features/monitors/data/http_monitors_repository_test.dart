@@ -74,8 +74,18 @@ void main() {
     expect(adapter.last.path, '$base/$monitorId');
     expect(monitor.headerNames, ['Authorization']);
     expect(monitor.hasBody, isFalse);
+    expect(monitor.blockedInSpainBy, ['Movistar', 'DIGI']);
     expect(monitor.assertions.single.type, AssertionType.statusCode);
     expect(monitor.assertions.single.op, AssertionOperator.equals);
+  });
+
+  test('getMonitor works with an API that predates the Spain blocks', () async {
+    adapter.json = {...monitorDetailJson}..remove('blockedInSpainBy');
+
+    final monitor = await repository.getMonitor(teamId, monitorId);
+
+    expect(monitor.blockedInSpainBy, isNull);
+    expect(monitor.isBlockedInSpain, isFalse);
   });
 
   test('createMonitor sends the contract request shape', () async {

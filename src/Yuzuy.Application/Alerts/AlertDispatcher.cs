@@ -16,6 +16,8 @@ public sealed class AlertDispatcher(
 
     private const int MaxConcurrentSends = 10;
 
+    private static readonly string?[] SpanishTimeZones = ["Europe/Madrid", "Atlantic/Canary", "Africa/Ceuta"];
+
     public async Task DispatchAsync(AlertEvent alert, CancellationToken ct)
     {
         var teamRecipients = await recipients.GetTeamRecipientsAsync(alert.TeamId, ct);
@@ -32,6 +34,12 @@ public sealed class AlertDispatcher(
         foreach (var recipient in teamRecipients)
         {
             if (recipient.Devices.Count == 0)
+            {
+                continue;
+            }
+
+            // Elsewhere the site works, so the alert would only be noise.
+            if (alert.Type == AlertEventType.BlockedInSpain && !SpanishTimeZones.Contains(recipient.TimeZone))
             {
                 continue;
             }

@@ -224,7 +224,10 @@ internal static class MonitorCommands
             ("Last check", Output.Time(m, "lastCheckedAt")),
             ("Latency", Output.Unit(m, "lastTotalMs", " ms")),
             ("Uptime 24h", Output.Unit(m, "uptime24hPercent", "%")),
-            ("SSL expires", Output.Time(m, "sslExpiresAt")));
+            ("SSL expires", Output.Time(m, "sslExpiresAt")),
+            ("Blocked in Spain", m["blockedInSpainBy"] is JsonArray blocked
+                ? blocked.Count == 0 ? "no" : string.Join(", ", blocked.Select(o => o?.ToString()))
+                : "unknown"));
         foreach (var a in m.Items("assertions"))
         {
             output.Line($"  {a.Text("severity")} unless {a.Text("type")} {a.Text("target")} {a.Text("operator")} {a.Text("expectedValue")}"

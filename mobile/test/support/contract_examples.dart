@@ -74,6 +74,7 @@ const monitorSummaryJson = <String, Object?>{
   'uptime24hPercent': 99.9,
   'sslDaysRemaining': 45,
   'createdAt': '2026-11-30T16:00:00Z',
+  'blockedInSpainBy': ['Movistar', 'DIGI'],
 };
 
 const monitorDetailJson = <String, Object?>{

@@ -15,6 +15,7 @@ builder.Services.AddHostedService<CheckSchedulerWorker>();
 builder.Services.AddHostedService<RollupAndRetentionWorker>();
 builder.Services.AddHostedService<EmailDispatchWorker>();
 builder.Services.AddHostedService<IdentityDeletionWorker>();
+builder.Services.AddHostedService<SpainBlockListWorker>();
 
 var host = builder.Build();
 host.Run();

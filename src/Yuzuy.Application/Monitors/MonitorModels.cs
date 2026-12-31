@@ -63,6 +63,7 @@ public sealed record AssertionResponse(
     string? ExpectedValue,
     string Severity);
 
+/// <param name="BlockedInSpainBy">Spanish operators blocking its address: empty when none does, null when unknown.</param>
 public sealed record MonitorSummary(
     Guid MonitorId,
     Guid? ProjectId,
@@ -77,7 +78,8 @@ public sealed record MonitorSummary(
     int? LastTotalMs,
     double? Uptime24hPercent,
     int? SslDaysRemaining,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<string>? BlockedInSpainBy);
 
 public sealed record MonitorListResponse(IReadOnlyList<MonitorSummary> Monitors);
 
@@ -100,7 +102,8 @@ public sealed record MonitorDetail(
     string? SslIssuer,
     DateTimeOffset? SslExpiresAt,
     IReadOnlyList<AssertionResponse> Assertions,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<string>? BlockedInSpainBy);
 
 /// <summary>Everything the list needs from a monitor; leaves the encrypted columns in the database.</summary>
 public sealed record MonitorListItem(
@@ -116,4 +119,6 @@ public sealed record MonitorListItem(
     DateTimeOffset? LastCheckedAtUtc,
     int? LastTotalMs,
     DateTimeOffset? SslExpiresAtUtc,
+    string? BlockedInSpainBy,
+    DateTimeOffset? BlockedInSpainSeenAtUtc,
     DateTimeOffset CreatedAtUtc);

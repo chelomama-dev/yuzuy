@@ -13,11 +13,15 @@ public sealed class CheckExecutor(
     ICheckRunner runner,
     MonitorSecrets secrets,
     IAlertDispatcher alerts,
+    SpainBlockList spainBlocks,
     TimeProvider clock,
     ILogger<CheckExecutor> logger)
 {
     /// <summary>Wait before confirming that a monitor that looked fine is really down.</summary>
     public static readonly TimeSpan ConfirmationDelay = TimeSpan.FromSeconds(2);
+
+    /// <summary>How late a block can reach us: the source measures every few minutes and we read it every five.</summary>
+    private static readonly TimeSpan BlockListDelay = TimeSpan.FromMinutes(10);
 
     /// <summary>On demand: one attempt, schedule untouched. Null when the monitor doesn't exist.</summary>
     public async Task<CheckResult?> CheckNowAsync(MonitorRef monitorRef, CancellationToken ct)
@@ -59,6 +63,14 @@ public sealed class CheckExecutor(
         var summary = monitor.LastPingAtUtc is { } last
             ? string.Create(CultureInfo.InvariantCulture, $"No ping arrived in time. Last one: {last.UtcDateTime:yyyy-MM-dd HH:mm} UTC.")
             : "No ping arrived in time.";
+
+        // Pings go through our API's addresses: a job in Spain can't deliver them while they are blocked.
+        var expectedAt = monitor.NextRunAtUtc.AddSeconds(-monitor.GraceSeconds) - BlockListDelay;
+        if (spainBlocks.OwnApiBlockedSince(expectedAt) is { Count: > 0 } operators)
+        {
+            summary += $" {string.Join(", ", operators)} blocked Yuzuy's address in Spain around that time, so a job there may have run without being able to report it.";
+        }
+
         var result = new CheckResult
         {
             TeamId = monitor.TeamId,
@@ -69,7 +81,7 @@ public sealed class CheckExecutor(
         };
 
         var recorded = await store.TryRecordAsync(
-            result, new CheckOutcome(), summary, now.AddSeconds(monitor.IntervalSeconds), HeartbeatSignal.Missed, ct);
+            result, new CheckOutcome(), summary, now.AddSeconds(monitor.IntervalSeconds), HeartbeatSignal.Missed, spainBlock: null, ct);
         if (!recorded.Recorded)
         {
             return null;
@@ -110,8 +122,13 @@ public sealed class CheckExecutor(
             ErrorSummary = AssertionEvaluator.Truncate(evaluation.ErrorSummary, AssertionEvaluator.MaxCheckSummaryLength)
         };
 
+        var spainBlock = spainBlocks.IsActive
+            ? new SpainBlockUpdate(
+                spainBlocks.OperatorsBlocking(outcome.Addresses),
+                WasReachable: monitor.Status == MonitorStatus.Down || string.IsNullOrEmpty(monitor.BlockedInSpainBy))
+            : null;
         DateTimeOffset? nextRunAt = isScheduled ? startedAt.AddSeconds(monitor.IntervalSeconds) : null;
-        var recorded = await store.TryRecordAsync(result, outcome, evaluation.ErrorSummary, nextRunAt, heartbeat: null, ct);
+        var recorded = await store.TryRecordAsync(result, outcome, evaluation.ErrorSummary, nextRunAt, heartbeat: null, spainBlock, ct);
         if (!recorded.Recorded)
         {
             return null;

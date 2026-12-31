@@ -51,6 +51,12 @@ void main() {
     expect(find.text('Authorization'), findsOneWidget);
   });
 
+  testWidgets('says which operators block it in Spain', (tester) async {
+    await open(tester, 'Web pública');
+
+    expect(find.text('Bloqueado en España en Movistar, DIGI'), findsOneWidget);
+  });
+
   testWidgets('explains why a monitor is down', (tester) async {
     await open(tester, 'Webhook de cobros');
 

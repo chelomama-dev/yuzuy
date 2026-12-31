@@ -144,6 +144,8 @@ export interface MonitorSummary {
   uptime24hPercent: number | null;
   sslDaysRemaining: number | null;
   createdAt: string;
+  /** Spanish operators blocking its address: empty when none does, null when unknown. */
+  blockedInSpainBy: string[] | null;
 }
 
 export interface MonitorAssertion {

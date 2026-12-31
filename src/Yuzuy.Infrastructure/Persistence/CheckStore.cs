@@ -10,6 +10,8 @@ namespace Yuzuy.Infrastructure.Persistence;
 
 public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
 {
+    public static readonly TimeSpan SpainBlockAlertInterval = TimeSpan.FromHours(12);
+
     private async Task EnqueueAlertEmailsAsync(
         Guid teamId,
         DateTimeOffset occurredAtUtc,
@@ -95,10 +97,12 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
         string? incidentErrorSummary,
         DateTimeOffset? nextRunAtUtc,
         HeartbeatSignal? heartbeat,
+        SpainBlockUpdate? spainBlock,
         CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+        var blockedInSpainBy = spainBlock?.Operators is { } operators ? string.Join(',', operators) : null;
         var target = db.Monitors.Where(m => m.TeamId == result.TeamId && m.Id == result.MonitorId);
         if (heartbeat == HeartbeatSignal.Missed)
         {
@@ -128,6 +132,12 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                     {
                         s.SetProperty(m => m.SslExpiresAtUtc, outcome.SslExpiresAtUtc);
                         s.SetProperty(m => m.SslIssuer, outcome.SslIssuer);
+                    }
+
+                    if (spainBlock is not null)
+                    {
+                        s.SetProperty(m => m.BlockedInSpainBy, blockedInSpainBy);
+                        s.SetProperty(m => m.BlockedInSpainSeenAtUtc, result.ExecutedAtUtc);
                     }
 
                     if (nextRunAtUtc is not null)
@@ -180,6 +190,21 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
 
         // Same transaction as the incident change: no incident without its emails, no email for a rolled-back one.
         await EnqueueAlertEmailsAsync(result.TeamId, result.ExecutedAtUtc, alerts, ct);
+
+        // After the emails, on purpose: a match day hits most teams at once, and the 100 emails an hour ACS allows are
+        // for incidents.
+        if (!monitorState.IsPaused
+            && result.Status != MonitorStatus.Down
+            && spainBlock is { WasReachable: true, Operators.Count: > 0 }
+            && await TryClaimSpainBlockAlertAsync(result.TeamId, result.ExecutedAtUtc, ct))
+        {
+            alerts.Add(new AlertEvent(
+                AlertEventType.BlockedInSpain,
+                result.TeamId,
+                result.MonitorId,
+                monitorState.Name,
+                BlockedBy: spainBlock.Operators));
+        }
 
         await db.SaveChangesAsync(ct);
 
@@ -353,6 +378,15 @@ public sealed class CheckStore(YuzuyDbContext db) : ICheckStore
                         .SetProperty(m => m.LastSslAlertExpiresAtUtc, (DateTimeOffset?)null),
                     ct);
         }
+    }
+
+    /// <summary>One alert per team and match day, whatever the number of monitors and of times the block comes back.</summary>
+    private async Task<bool> TryClaimSpainBlockAlertAsync(Guid teamId, DateTimeOffset nowUtc, CancellationToken ct)
+    {
+        var quietSince = nowUtc - SpainBlockAlertInterval;
+        return await db.Teams
+            .Where(t => t.Id == teamId && (t.LastSpainBlockAlertAtUtc == null || t.LastSpainBlockAlertAtUtc <= quietSince))
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.LastSpainBlockAlertAtUtc, nowUtc), ct) > 0;
     }
 
     private static ResponseSnapshot BuildSnapshot(DateTimeOffset executedAtUtc, CheckOutcome outcome) =>

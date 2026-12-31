@@ -157,6 +157,7 @@ public sealed class YuzuyDbContext(DbContextOptions<YuzuyDbContext> options) : D
             b.Property(m => m.HeaderNamesJson).IsRequired();
             b.Property(m => m.Status).HasConversion<string>().HasMaxLength(16).IsRequired();
             b.Property(m => m.SslIssuer).HasMaxLength(512);
+            b.Property(m => m.BlockedInSpainBy).HasMaxLength(128);
             // The default also covers inserts from an API version that doesn't know the column, during a deploy.
             b.Property(m => m.Kind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(MonitorKind.Http).IsRequired();
             b.Property(m => m.LastSignalStatus).HasConversion<string>().HasMaxLength(16);
