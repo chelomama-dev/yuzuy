@@ -1,0 +1,4 @@
+Yuzuy 1.2: canales de alertas.
+• Envía las alertas de tu equipo a un canal de Discord o Slack, o a tu propio servidor con un webhook firmado.
+• Añade, prueba y borra canales en Equipos → Canales de alertas. Cada uno tiene su idioma.
+• Si un canal deja de funcionar, la app te dice por qué.
