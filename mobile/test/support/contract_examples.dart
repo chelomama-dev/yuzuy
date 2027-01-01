@@ -179,3 +179,15 @@ const incidentDetailJson = <String, Object?>{
     'bodyTruncated': false,
   },
 };
+
+const alertChannelJson = <String, Object?>{
+  'channelId': '2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e',
+  'kind': 'discord',
+  'name': '#ops',
+  'host': 'discord.com',
+  'language': 'en',
+  'createdAt': '2026-12-31T12:00:00Z',
+  'lastSentAt': '2026-12-31T14:00:00Z',
+  'lastError': null,
+  'isDisabled': false,
+};

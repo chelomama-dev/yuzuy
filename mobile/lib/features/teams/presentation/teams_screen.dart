@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/utils/formatters.dart';
 import 'package:yuzuy/core/widgets/state_views.dart';
 import 'package:yuzuy/features/monitors/presentation/monitors_providers.dart';
@@ -88,6 +90,18 @@ class _TeamsBody extends ConsumerWidget {
             if (active != null) ...[
               SectionTitle(context.l10n.teamMembers(active.name)),
               _Members(teamId: active.teamId, myUserId: me.userId),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  key: const Key('alert-channels-tile'),
+                  leading: const Icon(Icons.campaign_outlined),
+                  title: Text(context.l10n.alertChannels),
+                  subtitle: Text(context.l10n.alertChannelsSubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      context.push(Routes.alertChannels(active.teamId)),
+                ),
+              ),
               SectionTitle(context.l10n.teamProjects(active.name)),
               TeamProjects(teamId: active.teamId),
             ],
