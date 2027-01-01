@@ -28,6 +28,11 @@ abstract final class Routes {
   static String editHeartbeat(String teamId, String monitorId) =>
       '${heartbeat(teamId, monitorId)}/edit';
 
+  static String alertChannels(String teamId) => '/teams/$teamId/alert-channels';
+
+  static String newAlertChannel(String teamId) =>
+      '${alertChannels(teamId)}/new';
+
   static String incidents(String teamId, {String? monitorId}) =>
       monitorId == null
       ? '/teams/$teamId/incidents'

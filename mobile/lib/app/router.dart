@@ -4,6 +4,8 @@ import 'package:yuzuy/app/web_link_screen.dart';
 import 'package:yuzuy/core/auth/auth_state.dart';
 import 'package:yuzuy/core/routing/routes.dart';
 import 'package:yuzuy/core/routing/web_links.dart';
+import 'package:yuzuy/features/alert_channels/presentation/alert_channel_form_screen.dart';
+import 'package:yuzuy/features/alert_channels/presentation/alert_channels_screen.dart';
 import 'package:yuzuy/features/auth/presentation/sign_in_screen.dart';
 import 'package:yuzuy/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:yuzuy/features/heartbeats/presentation/heartbeat_detail_screen.dart';
@@ -108,6 +110,19 @@ GoRouter createRouter({
               builder: (context, state) => HeartbeatFormScreen(
                 teamId: state.pathParameters['teamId']!,
                 monitorId: state.pathParameters['monitorId'],
+              ),
+            ),
+          ],
+        ),
+        GoRoute(
+          path: 'teams/:teamId/alert-channels',
+          builder: (context, state) =>
+              AlertChannelsScreen(teamId: state.pathParameters['teamId']!),
+          routes: [
+            GoRoute(
+              path: 'new',
+              builder: (context, state) => AlertChannelFormScreen(
+                teamId: state.pathParameters['teamId']!,
               ),
             ),
           ],

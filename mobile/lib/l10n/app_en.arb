@@ -7,7 +7,12 @@
   "acknowledged": "Acknowledged",
   "acknowledgedBy": "Acknowledged by",
   "addAssertion": "Add assertion",
+  "addChannel": "Add channel",
   "addHeader": "Add header",
+  "alertChannels": "Alert channels",
+  "alertChannelsAdminsOnly": "Only the team's admins can add, test or delete channels.",
+  "alertChannelsIntro": "Send the team's alerts to a Discord or Slack channel, or to your own server. They arrive at any time: quiet hours only apply to each person's phone.",
+  "alertChannelsSubtitle": "Discord, Slack and webhooks",
   "appTitle": "Yuzuy",
   "appVersion": "Yuzuy · Version {version}",
   "@appVersion": {
@@ -37,6 +42,66 @@
     }
   },
   "cancel": "Cancel",
+  "channelDisabled": "Off: its URL no longer works ({error}). Test it to turn it back on, or delete it and add a new one.",
+  "@channelDisabled": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "channelErrorBlockedAddress": "the address is private or reserved",
+  "channelErrorConnection": "could not connect",
+  "channelErrorTimeout": "no answer in time",
+  "channelErrorTls": "its TLS certificate is not valid",
+  "channelErrorUnreadable": "the saved URL can't be read; delete the channel and add it again",
+  "channelKind": "Send to",
+  "channelLanguage": "Language of the alerts",
+  "channelLastError": "Last delivery failed: {error}",
+  "@channelLastError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "channelLastSent": "Last sent: {date}",
+  "@channelLastSent": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "channelNameHint": "E.g. #ops",
+  "channelNeverSent": "Nothing sent yet",
+  "channelTestDelivered": "Test sent to \"{name}\".",
+  "@channelTestDelivered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "channelTestFailed": "The test did not reach \"{name}\": {error}",
+  "@channelTestFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "channelUrl": "Webhook URL",
+  "channelUrlHintDiscord": "In Discord: Edit channel → Integrations → Webhooks → New webhook → Copy webhook URL.",
+  "channelUrlHintSlack": "In Slack: create an app with Incoming Webhooks turned on, add it to the channel and copy the webhook URL.",
+  "channelUrlHintWebhook": "We send a signed JSON POST to this https:// address for every alert.",
+  "channelUrlInvalidDiscord": "That is not a Discord webhook URL. It starts with https://discord.com/api/webhooks/",
+  "channelUrlInvalidSlack": "That is not a Slack webhook URL. It starts with https://hooks.slack.com/services/",
+  "channelUrlInvalidWebhook": "Enter a full https:// address, without a user or password in it.",
+  "channelUrlSecret": "We store it encrypted and never show it again.",
   "checkCompleted": "Check completed: {status} in {duration}.",
   "@checkCompleted": {
     "placeholders": {
@@ -73,6 +138,7 @@
       }
     }
   },
+  "copySecret": "Copy secret",
   "create": "Create",
   "createFirstMonitor": "Create the first monitor",
   "createFirstTeam": "Create your first team",
@@ -126,6 +192,7 @@
   "deleteAccountBody": "This permanently deletes your profile, your registered devices and the teams where you are the only member. It cannot be undone.",
   "deleteAccountHint": "Permanently deletes your profile and its data.",
   "deleteAccountTitle": "Delete your account?",
+  "deleteChannelBody": "It will stop getting alerts.",
   "deleteHeartbeat": "Delete heartbeat",
   "deleteHeartbeatBody": "This deletes the heartbeat, its history and its incidents. Its ping URL stops working.",
   "deleteMonitor": "Delete monitor",
@@ -677,11 +744,13 @@
   "moreOptions": "More options",
   "name": "Name",
   "nameRequired": "Enter a name.",
+  "newChannel": "New channel",
   "newHeartbeat": "New heartbeat",
   "newMonitor": "New monitor",
   "newProject": "New project",
   "newServerNotice": "Once saved, this monitor will call another server, and any stored headers and body you don't enter again will be deleted.",
   "newTeam": "New team",
+  "noAlertChannels": "This team has no channels yet.",
   "noAssertions": "No assertions.",
   "noAssertionsHint": "Without assertions, it only checks that the server responds.",
   "noChecksYet": "No checks yet.",
@@ -797,6 +866,7 @@
   "saveChanges": "Save changes",
   "savedBodyHidden": "Saved body (hidden)",
   "savedHeadersEncrypted": "Stored encrypted. Their values can't be shown:",
+  "sendTest": "Send test",
   "serverAssertionExpected": "The expected value is not valid.",
   "serverAssertionOperator": "This condition doesn't apply to this type.",
   "serverAssertionTarget": "The expression or header name is not valid.",
@@ -812,6 +882,16 @@
   "signInTagline": "API and service monitoring with real-time alerts.",
   "signOut": "Sign out",
   "signingIn": "Signing in…",
+  "signingSecretHint": "Copy it now: it won't be shown again. Use it to check that a request comes from Yuzuy, with any Standard Webhooks library.",
+  "signingSecretSaved": "I have saved it",
+  "signingSecretTitle": "Signing secret of \"{name}\"",
+  "@signingSecretTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "someone": "Someone",
   "sslCertificate": "SSL certificate",
   "sslExpired": "Certificate expired",

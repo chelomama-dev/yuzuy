@@ -9,6 +9,9 @@ import 'package:yuzuy/core/models/monitor_status.dart';
 import 'package:yuzuy/core/preferences/language_provider.dart';
 import 'package:yuzuy/core/preferences/local_preferences.dart';
 import 'package:yuzuy/core/providers.dart';
+import 'package:yuzuy/features/alert_channels/data/alert_channels_repository.dart';
+import 'package:yuzuy/features/alert_channels/data/fake_alert_channels_repository.dart';
+import 'package:yuzuy/features/alert_channels/presentation/alert_channels_providers.dart';
 import 'package:yuzuy/features/heartbeats/data/fake_heartbeats_repository.dart';
 import 'package:yuzuy/features/heartbeats/data/heartbeat_models.dart';
 import 'package:yuzuy/features/heartbeats/presentation/heartbeats_providers.dart';
@@ -149,6 +152,7 @@ Future<void> pumpApp(
   FakeTeamsRepository? teams,
   SpyMonitorsRepository? monitors,
   SpyHeartbeatsRepository? heartbeats,
+  AlertChannelsRepository? alertChannels,
   IncidentsRepository? incidents,
   MeRepository? meRepository,
   LocalCheckRunner? localCheckRunner,
@@ -195,6 +199,9 @@ Future<void> pumpApp(
           FakeProjectsRepository(monitorsRepository, heartbeatsRepository),
         ),
         heartbeatsRepositoryProvider.overrideWithValue(heartbeatsRepository),
+        alertChannelsRepositoryProvider.overrideWithValue(
+          alertChannels ?? FakeAlertChannelsRepository(clock: () => testNow),
+        ),
         incidentsRepositoryProvider.overrideWithValue(incidentsRepository),
         meRepositoryProvider.overrideWithValue(settingsRepository),
         linkOpenerProvider.overrideWithValue(
