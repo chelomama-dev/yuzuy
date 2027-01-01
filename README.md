@@ -4,7 +4,7 @@
 
 **[Website](https://getyuzuy.com/en/)** · **[Open the web app](https://app.getyuzuy.com)** · **[Get it on Google Play](https://play.google.com/store/apps/details?id=dev.chelomama.yuzuy)**
 
-**Yuzuy 1.0.0 for Android is out on Google Play** (December 2026). It uses the same account as the web app.
+**Yuzuy 1.2.0 for Android is out on Google Play.** It uses the same account as the web app.
 
 The hosted service is free: up to 20 monitors per team, checked every 5 minutes or less often.
 
