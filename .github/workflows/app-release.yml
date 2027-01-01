@@ -1,0 +1,156 @@
+# Android releases. An app-v* tag builds and signs the app, and uploads it to Google Play's internal testing.
+# Production waits for an approval in the google-play-production environment, so the exact build that
+# goes out can be tried on a phone first. Setup and steps: mobile/fastlane/README.md.
+name: App release
+
+on:
+  push:
+    tags: ['app-v*']
+
+concurrency:
+  # One at a time: Google Play discards an open edit when another one starts.
+  group: app-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  internal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: google-play
+    permissions:
+      contents: read
+      id-token: write # Signs in to Google without a stored key.
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the release
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || fail "The tagged commit is not in main"
+          version=$(sed -n 's/^version: *//p' pubspec.yaml)
+          [[ "$GITHUB_REF_NAME" == "app-v${version%+*}" ]] || fail "The tag doesn't match version $version in pubspec.yaml"
+          for language in en-US es-ES; do
+            notes="fastlane/metadata/android/$language/changelogs/${version#*+}.txt"
+            [[ -s "$notes" ]] || fail "Missing $notes"
+            (( $(wc -m < "$notes") <= 500 )) || fail "$notes is over Google Play's 500 characters"
+          done
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # No caches in the jobs that handle the signing key.
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '3.4'
+
+      - name: Install
+        run: |
+          bundle config set --local frozen true
+          bundle install
+          flutter pub get --enforce-lockfile
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Write the private configuration
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
+          APP_CONFIG: ${{ secrets.APP_CONFIG_BASE64 }}
+        run: |
+          base64 -d <<< "$UPLOAD_KEYSTORE" > "$RUNNER_TEMP/upload.jks"
+          base64 -d <<< "$GOOGLE_SERVICES" > android/app/google-services.json
+          base64 -d <<< "$APP_CONFIG" > config/azure.json
+          # Without them the build still works, but with no push notifications or sign-in.
+          jq -e .project_info android/app/google-services.json > /dev/null
+          jq -e '.API_BASE_URL and .ENTRA_CLIENT_ID' config/azure.json > /dev/null
+
+      - name: Build
+        env:
+          YUZUY_UPLOAD_STORE_FILE: ${{ runner.temp }}/upload.jks
+          YUZUY_UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          YUZUY_UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          YUZUY_UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: flutter build appbundle --release --dart-define-from-file=config/azure.json
+
+      - name: Name the bundle
+        id: bundle
+        run: |
+          name="yuzuy-$(sed -n 's/^version: *//p' pubspec.yaml).aab"
+          cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      # Before uploading: Google Play never accepts the same version code twice.
+      - name: Keep the bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.bundle.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.bundle.outputs.name }}
+          retention-days: 90
+
+      - name: Sign in to Google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_SERVICE_ACCOUNT }}
+
+      - name: Upload to internal testing
+        run: bundle exec fastlane internal
+
+  production:
+    needs: internal
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: google-play-production
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '3.4'
+
+      - name: Install
+        run: |
+          bundle config set --local frozen true
+          bundle install
+
+      - name: Sign in to Google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_SERVICE_ACCOUNT }}
+
+      - name: Send to production
+        run: bundle exec fastlane production

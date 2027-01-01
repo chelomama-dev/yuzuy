@@ -1,59 +1,69 @@
-# Fastlane — Google Play Publishing
+# Google Play releases
 
-Yuzuy uses `fastlane supply` to upload signed Android App Bundles (`.aab`) and
-sync Play Store listing metadata from `mobile/fastlane/metadata/android/`.
+An `app-v*` tag starts `.github/workflows/app-release.yml`, which builds and signs the app, uploads it to
+**internal testing** and, once the owner approves, sends that same build to **production**.
 
-> **Zero secrets in git:** never commit `android/key.properties`, `*.jks` /
-> `*.keystore`, or `fastlane/play-service-account.json`.
+## Release a version
 
-## 1. One-time release keystore setup
+1. In a PR: bump `version:` in `pubspec.yaml` (also the number after `+`, which Google Play never accepts twice)
+   and `AppConfig.appVersion`, and write `metadata/android/{en-US,es-ES}/changelogs/<number after +>.txt`, of at
+   most 500 characters. Run the `play-policy-insights` skill.
+2. Check that production runs an API with everything the new version calls.
+3. After merging, tag `main`:
 
-Generate an upload keystore **outside** the repository (or keep it gitignored):
-
-```bash
-keytool -genkey -v \
-  -keystore ~/yuzuy-upload-keystore.jks \
-  -keyalg RSA -keysize 2048 -validity 10000 \
-  -alias yuzuy-upload
-```
-
-Create `mobile/android/key.properties` (gitignored):
-
-```properties
-storeFile=/home/<user>/yuzuy-upload-keystore.jks
-storePassword=<store-password>
-keyAlias=yuzuy-upload
-keyPassword=<key-password>
-```
-
-In CI, pass the same four values as `YUZUY_UPLOAD_STORE_FILE`,
-`YUZUY_UPLOAD_STORE_PASSWORD`, `YUZUY_UPLOAD_KEY_ALIAS`, and
-`YUZUY_UPLOAD_KEY_PASSWORD`.
-
-## 2. One-time Google Play Console setup
-
-1. Create the app (`dev.chelomama.yuzuy`) in Google Play Console and enable
-   **Play App Signing**.
-2. Build and upload the **first** signed `.aab` manually to the **Internal
-   testing** track:
    ```bash
-   cd mobile
-   flutter build appbundle --release --dart-define-from-file=config/azure.json
+   git switch main && git pull --ff-only
+   git tag app-v1.2.0 && git push origin app-v1.2.0
    ```
-3. In Google Cloud Console, enable the **Google Play Android Developer API**,
-   create a **Service Account**, download its JSON key to
-   `mobile/fastlane/play-service-account.json` (gitignored), and grant it
-   release permissions in Play Console (*Users and permissions*).
 
-## 3. Daily Fastlane commands (from `mobile/`)
+4. Install it from internal testing and try it.
+5. Approve the `google-play-production` deployment in the run. Google reviews it before publishing it.
+6. Keep the signed bundle: `gh run download <run id> -D ~/yuzuy-releases`.
 
-`build_aab` and `internal` also copy the bundle to `~/yuzuy-releases/yuzuy-<version>.aab` (change it with
-`YUZUY_RELEASES_DIR`). After a manual `flutter build appbundle`, copy it there yourself.
+To drop a version, reject the deployment: until then the next release waits in the queue. A fix needs a new
+version and a new number.
+
+The store listing (texts and images) is not part of a release. `bundle exec fastlane metadata` syncs it.
+
+## Setup
+
+Only needed once. Nothing here is a stored Google key: GitHub proves who it is with a token that lasts minutes
+(Workload Identity Federation), and Google only accepts it from this repository's `app-v*` tags and from the two
+environments below.
+
+**Google Cloud**, in [Cloud Shell](https://shell.cloud.google.com), inside the project to use:
 
 ```bash
-bundle install
-bundle exec fastlane internal               # build + upload AAB to internal track
-bundle exec fastlane metadata               # sync store listing texts & images
-bundle exec fastlane promote_to_beta        # promote internal -> beta
-bundle exec fastlane promote_to_production rollout:0.2
+PROJECT=$(gcloud config get-value project)
+NUMBER=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+ACCOUNT="play-release@$PROJECT.iam.gserviceaccount.com"
+REPO='chelomama-dev@105872623/yuzuy@1478102047'   # names and IDs, as GitHub writes them in its tokens
+
+gcloud services enable androidpublisher.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+gcloud iam service-accounts create play-release --display-name='Google Play releases'
+gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools providers create-oidc yuzuy --location=global \
+  --workload-identity-pool=github --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping='google.subject=assertion.sub' \
+  --attribute-condition="assertion.repository_id == '1478102047' && assertion.ref.startsWith('refs/tags/app-v')"
+for ENVIRONMENT in google-play google-play-production; do
+  gcloud iam service-accounts add-iam-policy-binding "$ACCOUNT" --role=roles/iam.workloadIdentityUser \
+    --member="principal://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/github/subject/repo:$REPO:environment:$ENVIRONMENT"
+done
+
+echo "GOOGLE_SERVICE_ACCOUNT=$ACCOUNT"
+echo "GOOGLE_WORKLOAD_IDENTITY_PROVIDER=projects/$NUMBER/locations/global/workloadIdentityPools/github/providers/yuzuy"
 ```
+
+**Play Console** → *Users and permissions* → *Invite new users*: the service account's email, with access to this
+app only and the permissions to view it, release to testing tracks and release to production.
+
+**GitHub**: two environments that only accept `app-v*` tags.
+
+| Environment | Reviewer | Variables | Secrets |
+|---|---|---|---|
+| `google-play` | none | the two values above | `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`, `GOOGLE_SERVICES_BASE64` (`android/app/google-services.json`), `APP_CONFIG_BASE64` (`config/azure.json`) |
+| `google-play-production` | the owner | the two values above | none |
+
+The upload key is not the key that signs what people install: Google keeps that one, and a lost or leaked upload
+key can be replaced from Play Console.

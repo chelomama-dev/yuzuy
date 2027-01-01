@@ -1,2 +1,3 @@
-json_key_file(ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON", "fastlane/play-service-account.json"))
+# No service account key: in CI this is the short-lived file that google-github-actions/auth writes.
+json_key_file(ENV["GOOGLE_APPLICATION_CREDENTIALS"])
 package_name("dev.chelomama.yuzuy")

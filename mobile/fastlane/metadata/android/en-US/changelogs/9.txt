@@ -1,0 +1,4 @@
+Yuzuy 1.2: alert channels.
+• Send your team's alerts to a Discord or Slack channel, or to your own server with a signed webhook.
+• Add, test and delete channels in Teams → Alert channels. Each one has its own language.
+• If a channel stops working, the app tells you why.

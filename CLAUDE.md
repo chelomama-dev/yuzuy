@@ -1,6 +1,6 @@
 # Yuzuy
 
-API and website monitoring for developers and small teams: a .NET 10 API and check worker on Azure, a Flutter app (Android first), a React SPA (`app.getyuzuy.com`), a native CLI (`cli/`) and an Astro landing (`getyuzuy.com`). It is **live in production**, and Android 1.0.0 is on Google Play.
+API and website monitoring for developers and small teams: a .NET 10 API and check worker on Azure, a Flutter app (Android first), a React SPA (`app.getyuzuy.com`), a native CLI (`cli/`) and an Astro landing (`getyuzuy.com`). It is **live in production**, and the Android app is on Google Play.
 
 This file holds only what the code doesn't tell you. Product scope is in `PRODUCT.md`; Azure and deploys are in `infra/README.md`.
 
@@ -44,7 +44,8 @@ Run the ones for what you touched before committing.
 - `version:` in `mobile/pubspec.yaml` and `AppConfig.appVersion` change together; a test fails otherwise.
 - A new web path that should open the app needs both `mobile/lib/core/routing/web_links.dart` and the intent filter in `AndroidManifest.xml`.
 - For API calls the app uses `dio` and `json_serializable`; `*.g.dart` files aren't committed.
-- Every AAB built for Play is kept in `~/yuzuy-releases/yuzuy-<version>.aab`, outside the repo (the fastlane lanes copy it there). `mobile/build` is disposable.
+- Android releases go through `.github/workflows/app-release.yml` with an `app-v<version>` tag, never from a laptop: see `mobile/fastlane/README.md`. Every version needs its `changelogs/<version code>.txt` in both languages.
+- Every AAB sent to Play is kept in `~/yuzuy-releases/yuzuy-<version>.aab`, outside the repo: download it from the release run, whose copy expires after 90 days. `mobile/build` is disposable.
 - The license is AGPL-3.0: dependencies must be compatible, and outside code contributions aren't merged. Don't call Yuzuy self-hosted.
 - Run the `play-policy-insights` skill before a Play release, and when touching permissions, authentication, push or data collection.
 
